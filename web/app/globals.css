@@ -13,6 +13,10 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
+:root {
+  --frame: 0 1px 2px rgb(15 23 42 / 0.06), 0 24px 48px -24px rgb(15 23 42 / 0.25);
+}
+
 [data-theme="dark"] {
   color-scheme: dark;
   --color-desk: #13141c;
@@ -24,6 +28,7 @@
   --color-body: #a3a7c2;
   --color-dim: #7d819c;
   --color-accent: #6cc4f2;
+  --frame: 0 1px 2px rgb(0 0 0 / 0.4), 0 24px 48px -24px rgb(0 0 0 / 0.7);
 }
 
 @theme inline {
