@@ -42,6 +42,10 @@ describe("windows of time", () => {
     expect(downloadsInLast(days, 7)).toBe(6);
   });
 
+  it("counts every download when the window reaches back before the first release, since all of them happened inside it", () => {
+    expect(downloadsInLast(days, 30)).toBe(11);
+  });
+
   it("buckets downloads into Monday weeks with no gaps, so a quiet week shows as an empty bar instead of vanishing", () => {
     expect(weeklyDownloads(days)).toEqual([
       { week: "2026-11-16", downloads: 5 },

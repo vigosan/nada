@@ -83,8 +83,8 @@ export function downloadsInLast(days: Day[], count: number): number {
   const last = days.at(-1);
   if (!last) return 0;
   const cutoff = dateOf(Date.parse(last.date) - count * DAY_MS);
-  const start = days.filter((d) => d.date <= cutoff).at(-1) ?? days[0];
-  return last.downloads - start.downloads;
+  const start = days.filter((d) => d.date <= cutoff).at(-1);
+  return last.downloads - (start?.downloads ?? 0);
 }
 
 export function weeklyDownloads(days: Day[]): Week[] {

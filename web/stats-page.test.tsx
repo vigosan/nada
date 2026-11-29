@@ -39,7 +39,7 @@ describe("stats page", () => {
 
   it("shows the downloads of the last seven and thirty days, so a visitor sees whether Nada is still being picked up", () => {
     expect(text(page(stats), "stats-week")).toBe("+5");
-    expect(text(page(stats), "stats-month")).toBe("+8");
+    expect(text(page(stats), "stats-month")).toBe("+11");
   });
 
   it("draws the weekly downloads as a chart", () => {

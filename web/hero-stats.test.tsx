@@ -35,7 +35,7 @@ describe("hero stats", () => {
 
   it("names one download in the singular, so a first download does not read as a typo", () => {
     const one = { ...stats, days: [{ date: "2026-11-29", downloads: 1 }] };
-    expect(render(one, "en")).toContain(`</b> ${content.en.home.downloads.one}</span>`);
+    expect(render(one, "en")).toMatch(new RegExp(`</b> ${content.en.home.downloads.one}(?!s)`));
   });
 
   it("links the stats page in each language, since the footer alone keeps it out of sight", () => {
