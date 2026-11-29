@@ -76,11 +76,11 @@ describe("stats page", () => {
     }
   });
 
-  it("serves the page at /stats and /es/stats and lists both in the sitemap, so search engines find it", () => {
+  it("serves the page at /stats and /es/estadisticas, a Spanish slug like the other Spanish pages, and lists both in the sitemap", () => {
     expect(content.en.routes.stats).toBe("/stats");
-    expect(content.es.routes.stats).toBe("/es/stats");
+    expect(content.es.routes.stats).toBe("/es/estadisticas");
     const urls = sitemap().map((entry) => entry.url);
     expect(urls).toContain(`${SITE_URL}/stats`);
-    expect(urls).toContain(`${SITE_URL}/es/stats`);
+    expect(urls).toContain(`${SITE_URL}/es/estadisticas`);
   });
 });

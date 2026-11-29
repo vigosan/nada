@@ -202,7 +202,7 @@ const es: Content = {
   other: "en",
   switchLabel: "English",
   theme: { system: "Tema: sistema", light: "Tema: claro", dark: "Tema: oscuro" },
-  routes: { home: "/es", privacy: "/es/privacidad", support: "/es/soporte", stats: "/es/stats" },
+  routes: { home: "/es", privacy: "/es/privacidad", support: "/es/soporte", stats: "/es/estadisticas" },
   meta: {
     title: "Nada: un navegador sin nada",
     description:
