@@ -1,6 +1,8 @@
 import { CONFIG_SAMPLE, DOWNLOAD, type Content } from "@/content";
+import type { Stats } from "@/stats";
 import { Demo } from "./Demo";
 import { Download } from "./Download";
+import { HeroStats } from "./HeroStats";
 import { key, Keys } from "./Keys";
 import { Page } from "./Page";
 
@@ -11,7 +13,7 @@ const rise =
 
 const heading = "text-2xl font-semibold tracking-tight text-balance text-ink";
 
-export function Home({ c }: { c: Content }) {
+export function Home({ c, stats = null }: { c: Content; stats?: Stats | null }) {
   return (
     <Page c={c} current="home">
       <div aria-hidden className="scroll-playhead">
@@ -25,6 +27,11 @@ export function Home({ c }: { c: Content }) {
         <div className={`${rise} delay-90`}>
           <Download home={c.home} url={DOWNLOAD} />
         </div>
+        {stats && (
+          <div className={`${rise} delay-105`}>
+            <HeroStats c={c} stats={stats} />
+          </div>
+        )}
         <div className={`${rise} mt-6 self-stretch delay-120`}>
           <Demo labels={c.demo} />
         </div>

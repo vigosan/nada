@@ -43,6 +43,7 @@ const en = {
     download: "Download for Mac",
     soon: "Download coming soon",
     requirements: "macOS 14 or later",
+    downloads: { one: "download", other: "downloads" },
     sections: [
       {
         title: "One box for everything",
@@ -225,6 +226,7 @@ const es: Content = {
     download: "Descargar para Mac",
     soon: "Descarga disponible pronto",
     requirements: "macOS 14 o posterior",
+    downloads: { one: "descarga", other: "descargas" },
     sections: [
       {
         title: "Una caja para todo",
