@@ -8,8 +8,9 @@ export const link = `${focus} font-medium text-ink underline-offset-4 hover:unde
 
 const quiet = `${focus} transition-colors duration-150 hover:text-ink`;
 
-export const button =
-  "inline-flex items-center rounded-lg bg-ink px-5 py-2.5 font-medium text-desk transition-[opacity,transform] duration-150 ease-out hover:opacity-85 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-desk";
+export const base =
+  "inline-flex items-center gap-3 rounded-lg px-5 py-2.5 font-medium transition-[opacity,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-desk";
+export const button = `${base} bg-ink text-desk hover:opacity-85`;
 
 type Route = keyof Content["routes"];
 

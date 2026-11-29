@@ -82,6 +82,16 @@ describe("download", () => {
     expect(html).not.toContain("<a ");
   });
 
+  it("marks the download button with a downward arrow, like every other app of the family, so it reads as a download and not a link", () => {
+    const html = renderToStaticMarkup(<Download home={content.en.home} url="https://example.com/Nada.zip" />);
+    expect(html).toMatch(/<a data-testid="download"[^>]*><svg[^>]*aria-hidden/);
+  });
+
+  it("keeps the system requirement under the button as a meta line, so it is read before downloading", () => {
+    const html = renderToStaticMarkup(<Download home={content.es.home} url="https://example.com/Nada.zip" />);
+    expect(html).toMatch(new RegExp(`data-testid="download-meta"[^>]*><span>${content.es.home.requirements}</span>`));
+  });
+
   it("offers the download once a release exists", () => {
     const html = renderToStaticMarkup(<Download home={content.en.home} url="https://example.com/Nada.dmg" />);
     expect(html).toContain('href="https://example.com/Nada.dmg"');
