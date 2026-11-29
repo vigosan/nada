@@ -36,6 +36,9 @@ export function Page({ c, current, children }: { c: Content; current: Route; chi
         <Link href={c.routes.support} className={quiet}>
           {c.footer.support}
         </Link>
+        <Link href={c.routes.stats} className={quiet}>
+          {c.footer.stats}
+        </Link>
         <a href={REPO} className={quiet}>
           {c.footer.github}
         </a>

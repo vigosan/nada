@@ -19,7 +19,7 @@ const en = {
   other: "es" as Lang,
   switchLabel: "Español",
   theme: { system: "Theme: system", light: "Theme: light", dark: "Theme: dark" },
-  routes: { home: "/", privacy: "/privacy", support: "/support" },
+  routes: { home: "/", privacy: "/privacy", support: "/support", stats: "/stats" },
   meta: {
     title: "Nada: a browser with nothing on it",
     description:
@@ -173,7 +173,25 @@ const en = {
       "Every keyboard shortcut is listed on the home page and can be changed in ~/.config/nada/config, along with the theme and the font.",
     ],
   },
-  footer: { privacy: "Privacy", support: "Support", github: "GitHub", by: "Made by" },
+  stats: {
+    title: "How many times Nada is downloaded",
+    lede: "Nada has no telemetry, so it doesn't know who uses it. What is public is how many times the app is downloaded from GitHub. These figures come from that.",
+    total: "downloads since {date}, updates included",
+    lastWeek: "in the last 7 days",
+    lastMonth: "in the last 30 days",
+    weeklyTitle: "Downloads per week",
+    versionsTitle: "Versions",
+    versionsText: "How many times each version was downloaded, newest first.",
+    versionsDownloads: "Downloads",
+    howTitle: "How it's counted",
+    how: [
+      "Every download of Nada.zip from GitHub counts: the one from this page and the one the app makes when it updates itself, since both fetch the same file. So these are downloads, not people.",
+      "Bots that fetch every file are counted too, because there is no file only they ask for.",
+      "GitHub only keeps each version's running total. The days before today are rebuilt by spreading each version's downloads over the days it was the newest, so the chart is an estimate.",
+    ],
+    error: "The figures could not be loaded. Try reloading the page.",
+  },
+  footer: { privacy: "Privacy", support: "Support", stats: "Stats", github: "GitHub", by: "Made by" },
 };
 
 export type Content = typeof en;
@@ -183,7 +201,7 @@ const es: Content = {
   other: "en",
   switchLabel: "English",
   theme: { system: "Tema: sistema", light: "Tema: claro", dark: "Tema: oscuro" },
-  routes: { home: "/es", privacy: "/es/privacidad", support: "/es/soporte" },
+  routes: { home: "/es", privacy: "/es/privacidad", support: "/es/soporte", stats: "/es/stats" },
   meta: {
     title: "Nada: un navegador sin nada",
     description:
@@ -337,7 +355,25 @@ const es: Content = {
       "Todos los atajos de teclado están en la página de inicio y se pueden cambiar en ~/.config/nada/config, igual que el tema y la fuente.",
     ],
   },
-  footer: { privacy: "Privacidad", support: "Soporte", github: "GitHub", by: "Hecho por" },
+  stats: {
+    title: "Cuántas veces se descarga Nada",
+    lede: "Nada no tiene telemetría, así que no sabe quién lo usa. Lo que sí es público es cuántas veces se descarga la app de GitHub. Con eso salen estas cifras.",
+    total: "descargas desde el {date}, actualizaciones incluidas",
+    lastWeek: "en los últimos 7 días",
+    lastMonth: "en los últimos 30 días",
+    weeklyTitle: "Descargas por semana",
+    versionsTitle: "Versiones",
+    versionsText: "Cuántas veces se descargó cada versión, de la más nueva a la más antigua.",
+    versionsDownloads: "Descargas",
+    howTitle: "Cómo se cuenta",
+    how: [
+      "Cuenta cada descarga de Nada.zip desde GitHub: la de esta página y la que hace la app cuando se actualiza sola, porque las dos bajan el mismo fichero. Así que son descargas, no personas.",
+      "También cuentan los programas automáticos que se bajan todos los ficheros, porque no hay ningún fichero que solo pidan ellos.",
+      "GitHub solo guarda el total acumulado de cada versión. Los días anteriores a hoy se reconstruyen repartiendo las descargas de cada versión entre los días en que fue la más nueva, así que la gráfica es una estimación.",
+    ],
+    error: "No se han podido cargar las cifras. Prueba a recargar la página.",
+  },
+  footer: { privacy: "Privacidad", support: "Soporte", stats: "Estadísticas", github: "GitHub", by: "Hecho por" },
 };
 
 export const content: Record<Lang, Content> = { en, es };
