@@ -47,6 +47,7 @@ const en = {
     unique: {
       title: "What other browsers don't do",
       lede: "Built in, with no extensions to install.",
+      shot: "Nada with a YouTube video of Big Buck Bunny filling the whole window, with no page around it",
       items: [
         {
           title: "Video that fills the window",
@@ -260,6 +261,7 @@ const es: Content = {
     unique: {
       title: "Lo que no hacen otros navegadores",
       lede: "De serie, sin instalar extensiones.",
+      shot: "Nada con un vídeo de Big Buck Bunny en YouTube ocupando toda la ventana, sin la página alrededor",
       items: [
         {
           title: "Vídeo a toda la ventana",

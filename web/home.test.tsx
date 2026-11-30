@@ -43,6 +43,15 @@ describe("what other browsers don't do", () => {
       expect(unique).toContain(">⇧⌘F</kbd>");
     }
   });
+
+  it("shows a real video filling the window, because a video without the page around it is hard to picture from words", () => {
+    for (const c of [content.en, content.es]) {
+      const html = renderToStaticMarkup(<Home c={c} />);
+      const unique = html.slice(html.indexOf('data-testid="unique"'), html.indexOf(c.home.sections[0].title));
+      expect(unique).toContain('data-testid="video-shot"');
+      expect(unique).toContain(`alt="${c.home.unique.shot}"`);
+    }
+  });
 });
 
 describe("demo", () => {

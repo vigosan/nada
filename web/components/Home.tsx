@@ -41,6 +41,17 @@ export function Home({ c, stats = null }: { c: Content; stats?: Stats | null }) 
           <h2 className={heading}>{c.home.unique.title}</h2>
           <p className="text-pretty">{c.home.unique.lede}</p>
         </div>
+        <div className={wide}>
+          <img
+            data-testid="video-shot"
+            src="/video.webp"
+            alt={c.home.unique.shot}
+            width={2400}
+            height={1689}
+            loading="lazy"
+            className="h-auto w-full rounded-xl border border-line shadow-(--frame)"
+          />
+        </div>
         <ul className="grid gap-x-10 border-t border-line sm:grid-cols-2">
           {c.home.unique.items.map((item) => (
             <li key={item.title} className="flex flex-col gap-2 border-b border-line py-6">
