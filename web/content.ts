@@ -42,7 +42,7 @@ const en = {
       "Nada is a Mac browser that shows the page and nothing else. No address bar, no buttons, no ads. Everything happens from the keyboard, starting with [⌘K].",
     download: "Download for Mac",
     soon: "Download coming soon",
-    requirements: "macOS 14 or later",
+    requirements: "macOS 15.4 or later",
     downloads: { one: "download", other: "downloads" },
     unique: {
       title: "What other browsers don't do",
@@ -255,7 +255,7 @@ const es: Content = {
       "Nada es un navegador para Mac que enseña la página y nada más. Sin barra de direcciones, sin botones, sin anuncios. Todo se hace con el teclado, empezando por [⌘K].",
     download: "Descargar para Mac",
     soon: "Descarga disponible pronto",
-    requirements: "macOS 14 o posterior",
+    requirements: "macOS 15.4 o posterior",
     downloads: { one: "descarga", other: "descargas" },
     unique: {
       title: "Lo que no hacen otros navegadores",

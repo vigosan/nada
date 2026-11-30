@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { CONFIG_SAMPLE, content, LANGS } from "./content";
 
 const keys = (value: unknown): string[] =>
@@ -16,6 +17,12 @@ describe("site content", () => {
       content[lang].home.shortcuts.map((group) => group.items.map((item) => item.keys));
     expect(shortcuts("es")).toEqual(shortcuts("en"));
     expect(shortcuts("en").flat().length).toBeGreaterThan(15);
+  });
+
+  it("asks for the same macOS the app needs, so nobody downloads a Nada their Mac cannot open", () => {
+    const plist = readFileSync(new URL("../App/Info.plist", import.meta.url), "utf8");
+    const minimum = plist.match(/<key>LSMinimumSystemVersion<\/key>\s*<string>([^<]+)<\/string>/)![1];
+    for (const lang of LANGS) expect(content[lang].home.requirements).toContain(`macOS ${minimum} `);
   });
 
   it("configures more than keys in the sample, so nobody thinks the file is only for shortcuts", () => {
