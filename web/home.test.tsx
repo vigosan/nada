@@ -24,6 +24,27 @@ describe("home", () => {
   });
 });
 
+describe("what other browsers don't do", () => {
+  it("comes right after the demo, so the reasons to switch are read before the general tour", () => {
+    for (const c of [content.en, content.es]) {
+      const html = renderToStaticMarkup(<Home c={c} />);
+      const unique = html.indexOf('data-testid="unique"');
+      expect(unique).toBeGreaterThan(html.indexOf('data-testid="demo"'));
+      expect(unique).toBeLessThan(html.indexOf(c.home.sections[0].title));
+    }
+  });
+
+  it("shows every item with its keys, so each claim can be tried the moment Nada is open", () => {
+    for (const c of [content.en, content.es]) {
+      const html = renderToStaticMarkup(<Home c={c} />);
+      const unique = html.slice(html.indexOf('data-testid="unique"'), html.indexOf(c.home.sections[0].title));
+      expect(c.home.unique.items.length).toBeGreaterThanOrEqual(4);
+      for (const item of c.home.unique.items) expect(unique).toContain(item.title);
+      expect(unique).toContain(">⇧⌘F</kbd>");
+    }
+  });
+});
+
 describe("demo", () => {
   it("makes every palette command a button, so a visitor without a keyboard can still run one", () => {
     const html = renderToStaticMarkup(<Home c={content.en} />);

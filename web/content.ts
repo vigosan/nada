@@ -44,6 +44,36 @@ const en = {
     soon: "Download coming soon",
     requirements: "macOS 14 or later",
     downloads: { one: "download", other: "downloads" },
+    unique: {
+      title: "What other browsers don't do",
+      lede: "Built in, with no extensions to install.",
+      items: [
+        {
+          title: "Video that fills the window",
+          text: "[⇧⌘F] stretches the video on YouTube or any site to the whole window, controls and subtitles included, without switching to the Mac's full screen. [esc] puts it back.",
+        },
+        {
+          title: "Video up to 4×",
+          text: "[⌥⌘.] and [⌥⌘,] change the speed by quarters, from 0.25× to 4×, past YouTube's 2× limit. [⌥⌘P] floats the video above every window.",
+        },
+        {
+          title: "Links without the mouse",
+          text: "[f] puts a label on every link and button: type it to press it. [v] opens the link in a pane beside the page, so you read it without losing where you were.",
+        },
+        {
+          title: "No cookie notices",
+          text: "Nada hides the cookie notices that cover the page, and on YouTube it presses \"Reject all\" for you so it stops asking on every visit.",
+        },
+        {
+          title: "Driven from the terminal",
+          text: "Turn on remote-control in the config and the Nada executable opens pages, runs JavaScript and saves the text or a screenshot of the active tab from a script.",
+        },
+        {
+          title: "Set up like Ghostty",
+          text: "Theme, font and every shortcut in one text file with Ghostty's syntax, and any Ghostty theme by its name.",
+        },
+      ],
+    },
     sections: [
       {
         title: "One box for everything",
@@ -227,6 +257,36 @@ const es: Content = {
     soon: "Descarga disponible pronto",
     requirements: "macOS 14 o posterior",
     downloads: { one: "descarga", other: "descargas" },
+    unique: {
+      title: "Lo que no hacen otros navegadores",
+      lede: "De serie, sin instalar extensiones.",
+      items: [
+        {
+          title: "Vídeo a toda la ventana",
+          text: "[⇧⌘F] estira el vídeo de YouTube o de cualquier web a toda la ventana, con sus controles y subtítulos, sin pasar a la pantalla completa del Mac. [esc] lo devuelve a su sitio.",
+        },
+        {
+          title: "Vídeo hasta 4×",
+          text: "[⌥⌘.] y [⌥⌘,] cambian la velocidad de cuarto en cuarto, de 0,25× a 4×, pasando el tope de 2× de YouTube. [⌥⌘P] saca el vídeo a flotar encima de todas las ventanas.",
+        },
+        {
+          title: "Enlaces sin ratón",
+          text: "[f] pone una etiqueta a cada enlace y botón: escríbela para pulsarlo. [v] abre el enlace en un panel al lado, para leerlo sin perder la página de la que vienes.",
+        },
+        {
+          title: "Sin avisos de cookies",
+          text: "Nada oculta los avisos de cookies que tapan la página y, en YouTube, pulsa «Rechazar todo» por ti para que no vuelva a preguntar en cada visita.",
+        },
+        {
+          title: "Se maneja desde la terminal",
+          text: "Activa remote-control en la configuración y el propio ejecutable de Nada abre páginas, ejecuta JavaScript y guarda el texto o una captura de la pestaña activa desde un script.",
+        },
+        {
+          title: "Se configura como Ghostty",
+          text: "El tema, la fuente y cada atajo en un archivo de texto con la sintaxis de Ghostty, y cualquier tema de Ghostty por su nombre.",
+        },
+      ],
+    },
     sections: [
       {
         title: "Una caja para todo",

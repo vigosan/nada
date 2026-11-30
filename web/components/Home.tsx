@@ -36,6 +36,22 @@ export function Home({ c, stats = null }: { c: Content; stats?: Stats | null }) 
           <Demo labels={c.demo} />
         </div>
       </section>
+      <section data-testid="unique" className="flex flex-col gap-6">
+        <div className="flex flex-col gap-2">
+          <h2 className={heading}>{c.home.unique.title}</h2>
+          <p className="text-pretty">{c.home.unique.lede}</p>
+        </div>
+        <ul className="grid gap-x-10 border-t border-line sm:grid-cols-2">
+          {c.home.unique.items.map((item) => (
+            <li key={item.title} className="flex flex-col gap-2 border-b border-line py-6">
+              <h3 className="font-medium text-ink">{item.title}</h3>
+              <p className="text-pretty leading-relaxed">
+                <Keys text={item.text} />
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
       {c.home.sections.map((section) => (
         <article key={section.title} className="flex flex-col gap-6">
           <h2 className={heading}>{section.title}</h2>
