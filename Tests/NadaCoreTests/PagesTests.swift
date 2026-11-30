@@ -27,6 +27,16 @@ struct PagesTests {
         #expect(!LinkClick.opensNewTab(command: false, button: 1))
     }
 
+    @Test("una página de extensión que lleva a una web la pasa a una pestaña normal, porque WebKit no carga webs en las suyas y el botón de iniciar sesión de 1Password no hacía nada")
+    func extensionPagesHandWebsToANormalPane() {
+        let page = URL(string: "webkit-extension://8dc4ca03/app/app.html#/page/welcome")
+        #expect(ExtensionPage.needsNormalPane(from: page, to: URL(string: "https://start.1password.com/signin/")))
+        #expect(ExtensionPage.needsNormalPane(from: page, to: URL(string: "http://localhost:3000/")))
+        #expect(!ExtensionPage.needsNormalPane(from: page, to: URL(string: "webkit-extension://8dc4ca03/popup/index.html")))
+        #expect(!ExtensionPage.needsNormalPane(from: URL(string: "https://example.com/"), to: URL(string: "https://start.1password.com/")))
+        #expect(!ExtensionPage.needsNormalPane(from: nil, to: URL(string: "https://example.com/")))
+    }
+
     @Test("un sitio que pide usuario y contraseña se pregunta a la persona, un certificado se revisa, y lo demás lo resuelve el sistema")
     func challengesAreSortedByWhoAnswersThem() {
         #expect(Challenge(method: NSURLAuthenticationMethodHTTPBasic) == .credentials)

@@ -27,6 +27,13 @@ extension BrowserController: WKNavigationDelegate {
         decidePolicyFor navigationAction: WKNavigationAction,
         decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
     ) {
+        if navigationAction.targetFrame?.isMainFrame == true,
+           ExtensionPage.needsNormalPane(from: webView.url, to: navigationAction.request.url),
+           let pane = pane(for: webView) {
+            decisionHandler(.cancel)
+            leaveExtensionPage(pane, for: navigationAction.request)
+            return
+        }
         let newTab = navigationAction.navigationType == .linkActivated && LinkClick.opensNewTab(
             command: navigationAction.modifierFlags.contains(.command),
             button: navigationAction.buttonNumber

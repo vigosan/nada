@@ -246,6 +246,17 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         return pane
     }
 
+    func leaveExtensionPage(_ pane: Pane, for request: URLRequest) {
+        guard let tab = tabs.tabs.first(where: { $0.panes.values.contains { $0 === pane } }),
+              let id = tab.panes.first(where: { $0.value === pane })?.key else { return }
+        let replacement = makePane(configuration: WKWebViewConfiguration())
+        extensions?.didCloseTab(pane, windowIsClosing: false)
+        tab.panes[id] = replacement
+        extensions?.didOpenTab(replacement)
+        showActiveTab()
+        whenModulesReady { replacement.webView.load(request) }
+    }
+
     func openInBackground(_ request: URLRequest) {
         let pane = makePane(configuration: WKWebViewConfiguration())
         tabs.insertAfterActive(makeTab(pane))

@@ -36,6 +36,12 @@ public enum LinkClick {
     }
 }
 
+public enum ExtensionPage {
+    public static func needsNormalPane(from page: URL?, to target: URL?) -> Bool {
+        page?.scheme == "webkit-extension" && ["http", "https"].contains(target?.scheme)
+    }
+}
+
 public enum Challenge: Equatable {
     case credentials
     case trust
