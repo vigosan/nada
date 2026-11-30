@@ -76,7 +76,7 @@ export function Home({ c, stats = null }: { c: Content; stats?: Stats | null }) 
                 src="/panes.webp"
                 alt={section.shot}
                 width={2400}
-                height={1500}
+                height={1689}
                 loading="lazy"
                 className="h-auto w-full rounded-xl border border-line shadow-(--frame)"
               />
