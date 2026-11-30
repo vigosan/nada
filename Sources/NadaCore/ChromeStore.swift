@@ -1,6 +1,49 @@
 import Foundation
 
 public enum ChromeStore {
+    public static let installMessage = "nadaStoreInstall"
+
+    public static let pageScript = #"""
+    (() => {
+      if (location.hostname !== "chromewebstore.google.com") return;
+      const agent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) \#(ExtensionShim.userAgentSuffix)";
+      Object.defineProperty(Navigator.prototype, "userAgent", { get: () => agent });
+      Object.defineProperty(Navigator.prototype, "vendor", { get: () => "Google Inc." });
+      const answer = (args, ...values) => {
+        const callback = args.find((arg) => typeof arg === "function");
+        if (callback) setTimeout(() => callback(...values), 0);
+      };
+      const events = { addListener() {}, removeListener() {} };
+      const runtime = { lastError: undefined };
+      window.chrome = {
+        runtime,
+        extension: runtime,
+        management: {
+          getAll: (...args) => answer(args, []),
+          onInstalled: events,
+          onUninstalled: events,
+          onEnabled: events,
+          onDisabled: events,
+        },
+        webstorePrivate: {
+          getReferrerChain: (...args) => answer(args, ""),
+          isInIncognitoMode: (...args) => answer(args, false),
+          shouldShowEnterprisePromotionBanner: (...args) => answer(args, false),
+          getFullChromeVersion: (...args) => answer(args, { version_number: "\#(ExtensionShim.chromeVersion).0.0.0" }),
+          getExtensionStatus: (...args) => answer(args, "installable"),
+          beginInstallWithManifest3: (details, ...args) => {
+            window.webkit.messageHandlers.\#(installMessage).postMessage(details.id).then((installed) => {
+              runtime.lastError = installed ? undefined : { message: "User cancelled install" };
+              answer(args, installed ? "" : "user_cancelled");
+              setTimeout(() => { runtime.lastError = undefined; }, 0);
+            });
+          },
+          completeInstall: (...args) => answer(args),
+        },
+      };
+    })();
+    """#
+
     public static func identifier(in text: String) -> String? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let isIdentifier: (String) -> Bool = { $0.count == 32 && $0.allSatisfy { ("a"..."p").contains($0) } }

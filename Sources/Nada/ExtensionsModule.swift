@@ -2,7 +2,7 @@ import AppKit
 import NadaCore
 import WebKit
 
-final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerDelegate {
+final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerDelegate, WKScriptMessageHandlerWithReply {
     static let folder = URL.applicationSupportDirectory.appending(path: "Nada/extensions")
     private static let popupCommand = "_execute_action"
 
@@ -13,6 +13,7 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
     }
 
     private let windows = NSHashTable<BrowserController>.weakObjects()
+    private let storePages = NSHashTable<WKUserContentController>.weakObjects()
     private var connections: [ObjectIdentifier: NativeConnection] = [:]
 
     override init() {
@@ -66,6 +67,24 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
 
     func configure(_ configuration: WKWebViewConfiguration) {
         configuration.webExtensionController = controller
+        let content = configuration.userContentController
+        guard !storePages.contains(content) else { return }
+        storePages.add(content)
+        content.addScriptMessageHandler(self, contentWorld: .page, name: ChromeStore.installMessage)
+        content.addUserScript(WKUserScript(source: ChromeStore.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page))
+    }
+
+    func userContentController(
+        _ controller: WKUserContentController,
+        didReceive message: WKScriptMessage,
+        replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void
+    ) {
+        guard message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.host == "chromewebstore.google.com",
+              let identifier = (message.body as? String).flatMap(ChromeStore.identifier(in:)) else {
+            replyHandler(false, nil)
+            return
+        }
+        Task { @MainActor in replyHandler(await install(identifier), nil) }
     }
 
     func run(_ commandID: String) {
@@ -294,27 +313,33 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
             ) { _ in }
             return
         }
-        Task { @MainActor in
-            do {
-                let (package, _) = try await URLSession.shared.data(from: ChromeStore.download(identifier))
-                guard let archive = ChromeStore.archive(in: package) else { throw CocoaError(.fileReadCorruptFile) }
-                let unpacked = FileManager.default.temporaryDirectory.appending(path: "nada-\(identifier)")
-                try? FileManager.default.removeItem(at: unpacked)
-                try unpack(archive, into: unpacked)
-                let webExtension = try await WKWebExtension(resourceBaseURL: unpacked)
-                let name = webExtension.displayName ?? identifier
-                let wanted = webExtension.requestedPermissions.map(\.rawValue).sorted().joined(separator: ", ")
+        Task { @MainActor in _ = await install(identifier) }
+    }
+
+    @MainActor
+    private func install(_ identifier: String) async -> Bool {
+        guard let browser else { return false }
+        do {
+            let (package, _) = try await URLSession.shared.data(from: ChromeStore.download(identifier))
+            guard let archive = ChromeStore.archive(in: package) else { throw CocoaError(.fileReadCorruptFile) }
+            let unpacked = FileManager.default.temporaryDirectory.appending(path: "nada-\(identifier)")
+            try? FileManager.default.removeItem(at: unpacked)
+            try unpack(archive, into: unpacked)
+            let webExtension = try await WKWebExtension(resourceBaseURL: unpacked)
+            let name = webExtension.displayName ?? identifier
+            let wanted = webExtension.requestedPermissions.map(\.rawValue).sorted().joined(separator: ", ")
+            let response = await withCheckedContinuation { continuation in
                 browser.ask(
                     "¿Instalar «\(name)»?",
                     detail: "Podrá leer y cambiar las páginas que visites.\n\nPermisos: \(wanted)",
                     buttons: ["Instalar", "Cancelar"]
-                ) { response in
-                    guard response == .alertFirstButtonReturn else { return }
-                    Task { @MainActor in await self.replace(identifier, with: unpacked) }
-                }
-            } catch {
-                browser.ask("No se pudo instalar la extensión", detail: error.localizedDescription, buttons: ["Aceptar"]) { _ in }
+                ) { continuation.resume(returning: $0) }
             }
+            guard response == .alertFirstButtonReturn else { return false }
+            return await replace(identifier, with: unpacked)
+        } catch {
+            browser.ask("No se pudo instalar la extensión", detail: error.localizedDescription, buttons: ["Aceptar"]) { _ in }
+            return false
         }
     }
 
@@ -331,7 +356,7 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
     }
 
     @MainActor
-    private func replace(_ identifier: String, with unpacked: URL) async {
+    private func replace(_ identifier: String, with unpacked: URL) async -> Bool {
         let folder = Self.folder.appending(path: identifier)
         do {
             if let loaded = contexts.first(where: { $0.uniqueIdentifier == identifier }) {
@@ -342,8 +367,10 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
             try? FileManager.default.removeItem(at: folder)
             try FileManager.default.moveItem(at: unpacked, to: folder)
             await load(folder)
+            return true
         } catch {
             browser?.ask("No se pudo instalar la extensión", detail: error.localizedDescription, buttons: ["Aceptar"]) { _ in }
+            return false
         }
     }
 
