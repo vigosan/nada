@@ -5,8 +5,13 @@ use std::{env, fs, path::Path};
 const RULES_PER_FILE: usize = 40_000;
 
 fn convert(list_text: String) -> Vec<String> {
+    let without_unhiding: String = list_text
+        .lines()
+        .filter(|line| !line.contains("#@#"))
+        .map(|line| format!("{line}\n"))
+        .collect();
     let mut filters = FilterSet::new(true);
-    filters.add_filter_list(list_text, ParseOptions::default());
+    filters.add_filter_list(without_unhiding, ParseOptions::default());
     let (rules, _) = filters
         .into_content_blocking()
         .expect("filter set keeps the raw rules");
@@ -55,6 +60,20 @@ mod tests {
         let files = convert("example.com##.ad-banner".to_owned());
         assert!(files[0].contains(r#""type":"css-display-none""#));
         assert!(files[0].contains(".ad-banner"));
+    }
+
+    #[test]
+    fn a_site_exception_to_hiding_does_not_hide_that_element_on_every_other_site() {
+        let files = convert("yahoo.com##.ads\ngemini.yahoo.com#@#.ads\n".to_owned());
+        let rules: serde_json::Value = serde_json::from_str(&files[0]).unwrap();
+        let hiding: Vec<_> = rules
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|rule| rule["action"]["selector"] == ".ads")
+            .collect();
+        assert_eq!(hiding.len(), 1, "Gmail keeps each email in a .ads box, so a hide-everywhere rule empties them: {hiding:?}");
+        assert_eq!(hiding[0]["trigger"]["if-domain"][0], "yahoo.com");
     }
 
     #[test]
