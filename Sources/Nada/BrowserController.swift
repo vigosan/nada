@@ -406,6 +406,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         case .newWindow(let isPrivate):
             onNewWindow(isPrivate)
         case .open(let url):
+            if let pane = tabs.active?.focused, pane.isGuide { return openInPane(url, from: pane.webView) }
             tabs.active?.focused?.webView.load(URLRequest(url: url))
             focusPage()
         case .newTab:
@@ -443,7 +444,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
                 closePalette()
             }
         case .openLocation:
-            openPalette(prefill: tabs.active?.focused?.address?.absoluteString ?? "")
+            openPalette(prefill: tabs.active?.focused.flatMap { $0.isGuide ? nil : $0.address?.absoluteString } ?? "")
         case .copyAddress:
             guard let address = tabs.active?.focused?.address else { return }
             NSPasteboard.general.clearContents()
