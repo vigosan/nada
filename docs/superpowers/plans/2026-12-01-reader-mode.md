@@ -14,7 +14,7 @@
 
 - Readability 0.6.0, sha256 `34dcab3d0832d0019f02990eed6b6124e029e8c32b9f0c6f2550544ff8dff174`, Apache 2.0. Licencia y versión en `ThirdParty/Readability/`.
 - Tecla ⌥⌘R (`cmd+opt+r`), orden `reader_mode`, «Reader mode» / «Modo lectura», en el menú Ver.
-- La capa: id `nada-reader`, `z-index: 2147483646` (las etiquetas de `f` usan 2147483647).
+- La capa: id `nada-reader`, `z-index: 2147483647`; las etiquetas de `f` se añaden después y quedan encima.
 - Mínimo de texto para considerar artículo: 300 caracteres.
 - Sin comentarios en el código. Un commit por task con título en inglés. `swift test` sin avisos.
 
