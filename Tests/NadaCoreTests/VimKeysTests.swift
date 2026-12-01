@@ -47,6 +47,28 @@ struct VimKeysTests {
         }
     }
 
+    private func pressTogether(_ keys: String..., in webView: WKWebView) async throws {
+        _ = try await webView.callAsyncJavaScript(
+            """
+            for (const key of keys) {
+              (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+            }
+            await new Promise((resolve) => setTimeout(resolve, 450));
+            """,
+            arguments: ["keys": keys],
+            contentWorld: .page
+        )
+    }
+
+    private func settledScroll(of webView: WKWebView, until done: (Double) -> Bool) async throws -> Double {
+        var value: Double = try #require(await evaluate("scrollY", in: webView))
+        for _ in 0..<40 where !done(value) {
+            try await Task.sleep(for: .milliseconds(50))
+            value = try #require(await evaluate("scrollY", in: webView))
+        }
+        return value
+    }
+
     private func evaluate<Value>(_ script: String, in webView: WKWebView) async throws -> Value? {
         try await webView.callAsyncJavaScript("return \(script)", contentWorld: .page) as? Value
     }
@@ -55,15 +77,15 @@ struct VimKeysTests {
     func scrolling() async throws {
         let webView = try await page("<div style='height:5000px'></div>")
         try await press("j", in: webView)
-        let afterJ: Double = try #require(await evaluate("scrollY", in: webView))
+        let afterJ = try await settledScroll(of: webView) { $0 > 0 }
         #expect(afterJ > 0)
         try await press("k", in: webView)
         #expect(try await evaluate("scrollY", in: webView) == 0.0)
         try await press("G", in: webView)
         let bottom: Double = try #require(await evaluate("scrollY", in: webView))
         #expect(bottom > 4000)
-        try await press("g", "g", in: webView)
-        #expect(try await evaluate("scrollY", in: webView) == 0.0)
+        try await pressTogether("g", "g", in: webView)
+        #expect(try await settledScroll(of: webView) { $0 == 0 } == 0)
     }
 
     @Test("mientras se escribe en un campo las teclas escriben y la página no se mueve")
