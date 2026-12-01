@@ -256,14 +256,23 @@ struct SyncTests {
         #expect(entry(for: old, in: result) == nil)
     }
 
+    @Test("el estado de la sincronización se lee en inglés: es lo único que dice si está funcionando")
+    func syncStatusReadsInEnglish() {
+        #expect(SyncStatus.off.label(now: now, .en) == "Off")
+        #expect(SyncStatus.waiting.label(now: now, .en) == "iCloud · waiting")
+        #expect(SyncStatus.synced(now.addingTimeInterval(-10)).label(now: now, .en) == "iCloud · now")
+        #expect(SyncStatus.synced(now.addingTimeInterval(-300)).label(now: now, .en) == "iCloud · 5 min ago")
+        #expect(SyncStatus.synced(now.addingTimeInterval(-7200)).label(now: now, .en) == "iCloud · 2 h ago")
+    }
+
     @Test("la fila de ajustes dice en claro si la sincronización está parada, esperando o al día, para saber si tus cambios ya llegaron")
     func statusLabels() {
-        #expect(SyncStatus.off.label(now: now) == "Desactivada")
-        #expect(SyncStatus.waiting.label(now: now) == "iCloud · esperando")
-        #expect(SyncStatus.synced(now.addingTimeInterval(-30)).label(now: now) == "iCloud · ahora")
-        #expect(SyncStatus.synced(now.addingTimeInterval(-120)).label(now: now) == "iCloud · hace 2 min")
-        #expect(SyncStatus.synced(now.addingTimeInterval(-7200)).label(now: now) == "iCloud · hace 2 h")
-        #expect(SyncStatus.failed("No se puede escribir en /x").label(now: now) == "No se puede escribir en /x")
+        #expect(SyncStatus.off.label(now: now, .es) == "Desactivada")
+        #expect(SyncStatus.waiting.label(now: now, .es) == "iCloud · esperando")
+        #expect(SyncStatus.synced(now.addingTimeInterval(-30)).label(now: now, .es) == "iCloud · ahora")
+        #expect(SyncStatus.synced(now.addingTimeInterval(-120)).label(now: now, .es) == "iCloud · hace 2 min")
+        #expect(SyncStatus.synced(now.addingTimeInterval(-7200)).label(now: now, .es) == "iCloud · hace 2 h")
+        #expect(SyncStatus.failed("No se puede escribir en /x").label(now: now, .es) == "No se puede escribir en /x")
     }
 
     @Test("una extensión que este Mac no pudo instalar sigue contando como instalada, para que no se borre en los demás Macs")

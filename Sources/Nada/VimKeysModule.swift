@@ -16,7 +16,7 @@ final class VimKeysModule: NSObject, BrowserModule, WKScriptMessageHandler {
     }
 
     var settings: [Setting] {
-        [Setting(id: "vimkeys.enabled", title: "Teclas vim", value: enabled ? "Activadas" : "Desactivadas")]
+        [Setting(id: "vimkeys.enabled", title: Strings.vimKeys[appLanguage], value: Strings.vimKeysValue(enabled)[appLanguage])]
     }
 
     func configure(_ configuration: WKWebViewConfiguration) {

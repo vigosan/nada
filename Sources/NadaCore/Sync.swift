@@ -270,24 +270,24 @@ public enum SyncStatus: Equatable {
 }
 
 extension SyncStatus {
-    public func label(now: Date) -> String {
+    public func label(now: Date, _ language: Language) -> String {
         switch self {
         case .off:
-            return "Desactivada"
+            return Strings.syncOff[language]
         case .waiting:
-            return "iCloud · esperando"
+            return Strings.syncWaiting[language]
         case .synced(let date):
-            return "iCloud · \(Self.ago(now.timeIntervalSince(date)))"
+            return "iCloud · \(Self.ago(now.timeIntervalSince(date))[language])"
         case .failed(let message):
             return message
         }
     }
 
-    private static func ago(_ seconds: TimeInterval) -> String {
+    private static func ago(_ seconds: TimeInterval) -> Text {
         switch seconds {
-        case ..<60: return "ahora"
-        case ..<3600: return "hace \(Int(seconds) / 60) min"
-        default: return "hace \(Int(seconds) / 3600) h"
+        case ..<60: return Strings.syncNow
+        case ..<3600: return Strings.minutesAgo(Int(seconds) / 60)
+        default: return Strings.hoursAgo(Int(seconds) / 3600)
         }
     }
 }

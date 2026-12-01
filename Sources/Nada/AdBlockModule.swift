@@ -23,7 +23,7 @@ final class AdBlockModule: BrowserModule {
     }
 
     var settings: [Setting] {
-        [Setting(id: "adblock.enabled", title: "Bloqueo de anuncios", value: enabled ? "Activado" : "Desactivado")]
+        [Setting(id: "adblock.enabled", title: Strings.adBlocking[appLanguage], value: Strings.adBlockingValue(enabled)[appLanguage])]
     }
 
     func run(_ commandID: String) {}

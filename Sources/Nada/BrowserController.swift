@@ -62,8 +62,8 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
     }
     private var settings: [Setting] {
         [
-            Setting(id: "search.engine", title: "Buscador", value: searchEngine.title),
-            Setting(id: "theme", title: "Tema", value: Theme.name),
+            Setting(id: "search.engine", title: Strings.searchEngine[appLanguage], value: searchEngine.title),
+            Setting(id: "theme", title: Strings.theme[appLanguage], value: Theme.name),
         ] + modules.flatMap(\.settings)
     }
 

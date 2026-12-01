@@ -58,7 +58,7 @@ final class SyncModule: BrowserModule {
     }
 
     var settings: [Setting] {
-        [Setting(id: "sync", title: "Sincronización", value: status.label(now: Date()))]
+        [Setting(id: "sync", title: Strings.sync[appLanguage], value: status.label(now: Date(), appLanguage))]
     }
 
     func configure(_ configuration: WKWebViewConfiguration) {}
@@ -111,13 +111,13 @@ final class SyncModule: BrowserModule {
             return
         }
         guard let folder = prepareFolder() else { return }
-        guard let device = Self.deviceID else { return fail("No se puede identificar este Mac") }
+        guard let device = Self.deviceID else { return fail(Strings.cannotIdentifyThisMac[appLanguage]) }
         running = true
         let local: (installed: Set<String>, current: SyncSnapshot)
         do {
             local = try localSnapshot()
         } catch {
-            fail("No se puede leer \(error.path)")
+            fail(Strings.cannotRead(error.path)[appLanguage])
             return finish()
         }
         let request = Request(
@@ -172,7 +172,7 @@ final class SyncModule: BrowserModule {
                 applying = false
             }
         } catch {
-            fail("No se puede escribir en \(ConfigFile.url.deletingLastPathComponent().path)")
+            fail(Strings.cannotWrite(to: ConfigFile.url.deletingLastPathComponent().path)[appLanguage])
             return finish()
         }
         apply(exchange, over: request)
@@ -181,14 +181,14 @@ final class SyncModule: BrowserModule {
             Result { if exchange.data != exchange.ownData { try exchange.data.write(to: own, options: .atomic) } }
         }) { [self] written in
             guard case .success = written else {
-                fail("No se puede escribir en \(request.folder.path)")
+                fail(Strings.cannotWrite(to: request.folder.path)[appLanguage])
                 return finish()
             }
             seen = exchange.seen
             if exchange.unreadable.isEmpty {
                 status = .synced(Date())
             } else {
-                fail("No se puede leer \(exchange.unreadable.joined(separator: ", "))")
+                fail(Strings.cannotRead(exchange.unreadable.joined(separator: ", "))[appLanguage])
             }
             install(exchange.received.extensions.filter { ChromeStore.identifier(in: $0) == $0 }, installed: installed)
         }
@@ -210,7 +210,7 @@ final class SyncModule: BrowserModule {
 
     private func report() {
         if !gap.missing.isEmpty {
-            fail("No se pudo instalar \(gap.missing.sorted().joined(separator: ", "))")
+            fail(Strings.couldNotInstall(gap.missing.sorted().joined(separator: ", "))[appLanguage])
         }
         finish()
     }
@@ -235,7 +235,7 @@ final class SyncModule: BrowserModule {
         } else {
             let drive = URL.homeDirectory.appending(path: "Library/Mobile Documents/com~apple~CloudDocs")
             guard FileManager.default.fileExists(atPath: drive.path) else {
-                fail("iCloud Drive no está activado")
+                fail(Strings.iCloudDriveIsOff[appLanguage])
                 return nil
             }
             folder = drive.appending(path: "Nada")
@@ -243,7 +243,7 @@ final class SyncModule: BrowserModule {
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         } catch {
-            fail("No se puede escribir en \(folder.path)")
+            fail(Strings.cannotWrite(to: folder.path)[appLanguage])
             return nil
         }
         watch(folder)
@@ -303,7 +303,7 @@ final class SyncModule: BrowserModule {
         var previous = SyncState(device: Host.current().localizedName ?? "Mac")
         if FileManager.default.fileExists(atPath: own.path) {
             guard let data = try? Data(contentsOf: own), let state = try? Sync.state(from: data) else {
-                return .failed("No se puede leer \(own.path)")
+                return .failed(Strings.cannotRead(own.path)[appLanguage])
             }
             ownData = data
             previous = state
@@ -334,7 +334,7 @@ final class SyncModule: BrowserModule {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = .sortedKeys
-        guard let data = try? encoder.encode(merged) else { return .failed("No se puede escribir en \(folder.path)") }
+        guard let data = try? encoder.encode(merged) else { return .failed(Strings.cannotWrite(to: folder.path)[appLanguage]) }
 
         let history = Sync.history(of: [merged] + others, cleared: merged.historyCleared)
         let visits = Sync.history(of: [merged], cleared: merged.historyCleared)
