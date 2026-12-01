@@ -122,4 +122,61 @@ struct ReaderTests {
         let system = try await shadowText(fresh, "root.querySelector('style').textContent") ?? ""
         #expect(system.contains("system-ui") && !system.contains("MonoLisa"))
     }
+
+    func press(_ key: String, in webView: WKWebView) async throws {
+        _ = try await webView.callAsyncJavaScript(
+            """
+            document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+            await new Promise((resolve) => setTimeout(resolve, 450));
+            """,
+            arguments: ["key": key],
+            contentWorld: .page
+        )
+    }
+
+    func hintCount(_ webView: WKWebView) async throws -> Int {
+        let count: Double? = try await evaluate(
+            "return document.getElementById('nada-hints')?.shadowRoot.querySelectorAll('span').length ?? 0",
+            in: webView
+        )
+        return Int(count ?? 0)
+    }
+
+    @Test("f etiqueta los enlaces del artículo, no los de la página que queda tapada")
+    func hintsTargetTheReader() async throws {
+        let webView = try await page(Self.article, scripts: [VimKeys.script])
+        #expect(try await toggle(webView) == "on")
+        try await press("f", in: webView)
+        let visible: Double? = try await evaluate(
+            "return [...document.getElementById('nada-reader').shadowRoot.querySelectorAll('a[href]')].filter((a) => { const r = a.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }).length",
+            in: webView
+        )
+        #expect(Int(visible ?? 0) > 0)
+        #expect(try await hintCount(webView) == Int(visible ?? -1))
+    }
+
+    @Test("j desplaza el artículo, que es lo que se está leyendo")
+    func vimScrollsTheReader() async throws {
+        let webView = try await page(Self.article + "<div style='height:3000px'></div>", scripts: [VimKeys.script])
+        #expect(try await toggle(webView) == "on")
+        try await press("j", in: webView)
+        var top: Double = 0
+        for _ in 0..<40 where top == 0 {
+            top = try await evaluate("return document.getElementById('nada-reader').scrollTop", in: webView) ?? 0
+            if top == 0 { try await Task.sleep(for: .milliseconds(50)) }
+        }
+        #expect(top > 0)
+        #expect(try await evaluate("return scrollY", in: webView) == 0.0)
+    }
+
+    @Test("esc con las etiquetas a la vista solo quita las etiquetas y deja el modo lectura")
+    func escapeWithHintsKeepsReader() async throws {
+        let webView = try await page(Self.article, scripts: [VimKeys.script])
+        #expect(try await toggle(webView) == "on")
+        try await press("f", in: webView)
+        #expect(try await hintCount(webView) > 0)
+        try await press("Escape", in: webView)
+        #expect(try await hintCount(webView) == 0)
+        #expect(try await evaluate("return !!document.getElementById('nada-reader')", in: webView) == true)
+    }
 }

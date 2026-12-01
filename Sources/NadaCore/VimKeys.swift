@@ -29,7 +29,10 @@ public enum VimKeys {
         return !!el && takesText(el);
       };
 
+      const reader = () => document.getElementById("nada-reader");
+
       const scroller = () => {
+        if (reader()) return reader();
         const root = document.scrollingElement || document.documentElement;
         if (root.scrollHeight > root.clientHeight + 1 || root.scrollWidth > root.clientWidth + 1) return root;
         for (let el = document.elementFromPoint(innerWidth / 2, innerHeight / 2); el; el = el.parentElement) {
@@ -66,7 +69,7 @@ public enum VimKeys {
       };
 
       const showHints = (mode) => {
-        const targets = [...document.querySelectorAll(selector)].filter(visible);
+        const targets = [...(reader()?.shadowRoot ?? document).querySelectorAll(selector)].filter(visible);
         if (!targets.length) return;
         const host = document.createElement("div");
         host.id = "nada-hints";
