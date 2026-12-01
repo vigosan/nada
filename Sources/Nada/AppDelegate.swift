@@ -216,7 +216,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             (.command, .command), (.shift, .shift), (.option, .option), (.control, .control),
         ]
         let item = menu.addItem(
-            withTitle: command.title,
+            withTitle: command.title[appLanguage],
             action: #selector(runMenuItem(_:)),
             keyEquivalent: combo.map { keys[$0.key] ?? $0.key } ?? ""
         )

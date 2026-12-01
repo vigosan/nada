@@ -95,7 +95,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         palette.itemsForQuery = { [unowned self] query in
             switch mode {
             case .settings(let section):
-                return Palette.settingsItems(query: query, settings: settings, bindings: config.keyBindings, section: section)
+                return Palette.settingsItems(query: query, settings: settings, bindings: config.keyBindings, section: section, language: appLanguage)
             case .find: return Palette.findItems(query: query)
             case .bookmarks(let category): return Palette.bookmarkItems(query: query, bookmarks: library.bookmarks, category: category)
             case .renameBookmarkCategory(let category): return Palette.bookmarkRenameItems(query: query, category: category)
@@ -113,7 +113,8 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
                 searchEngine: searchEngine,
                 bindings: config.keyBindings,
                 history: library.history,
-                bookmarks: library.bookmarks
+                bookmarks: library.bookmarks,
+                language: appLanguage
             )
         }
         palette.onClose = { [unowned self] in
@@ -482,7 +483,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         case .editKeyBindings:
             if !FileManager.default.fileExists(atPath: ConfigFile.url.path) {
                 try? FileManager.default.createDirectory(at: ConfigFile.url.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try? Config.template.write(to: ConfigFile.url, atomically: true, encoding: .utf8)
+                try? Config.template(appLanguage).write(to: ConfigFile.url, atomically: true, encoding: .utf8)
             }
             NSWorkspace.shared.open(ConfigFile.url)
         case .openSettingsSection(let section):

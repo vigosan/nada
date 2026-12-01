@@ -24,7 +24,7 @@ struct SyncTests {
 
     @Test("un Mac recién estrenado sella sus valores por defecto con la fecha más antigua para que nunca pisen lo de otro Mac")
     func freshMacDefaultsLose() {
-        let defaults = snapshot(config: Config.template, preferences: ["a": "1"])
+        let defaults = snapshot(config: Config.template(.es), preferences: ["a": "1"])
         let stamped = Sync.stamp(SyncState(device: "B"), current: defaults, defaults: defaults, at: now)
         #expect(stamped.config?.modified == Sync.epoch)
         #expect(stamped.preferences["a"]?.modified == Sync.epoch)
@@ -134,7 +134,7 @@ struct SyncTests {
     @Test("un Mac recién estrenado con la plantilla no pisa la config que ya tenías en otro Mac")
     func freshMacDoesNotOverrideOthers() {
         var own = SyncState(device: "A")
-        own.config = Stamped(value: Config.template, modified: Sync.epoch)
+        own.config = Stamped(value: Config.template(.es), modified: Sync.epoch)
         var other = SyncState(device: "B")
         other.config = Stamped(value: "cmd+k = palette", modified: t1)
 
@@ -334,7 +334,7 @@ struct SyncTests {
 
     @Test("al unirse, la config y los temas propios se fechan con la última edición de su archivo, para que gane el cambio más reciente y no el último Mac en llegar")
     func firstJoinUsesFileDates() {
-        let defaults = snapshot(config: Config.template)
+        let defaults = snapshot(config: Config.template(.es))
         var current = snapshot(config: "cmd+k = palette")
         current.themes = ["oscuro": "background = #000", "claro": "background = #fff"]
 

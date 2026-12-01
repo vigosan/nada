@@ -51,12 +51,12 @@ public enum CommandGroup: CaseIterable, Equatable, Sendable {
     case panes
     case window
 
-    public var title: String {
+    public var title: Text {
         switch self {
-        case .page: "Página"
-        case .tabs: "Pestañas"
-        case .panes: "Paneles"
-        case .window: "Ventana"
+        case .page: Text(en: "Page", es: "Página")
+        case .tabs: Text(en: "Tabs", es: "Pestañas")
+        case .panes: Text(en: "Panes", es: "Paneles")
+        case .window: Text(en: "Window", es: "Ventana")
         }
     }
 }
@@ -64,64 +64,64 @@ public enum CommandGroup: CaseIterable, Equatable, Sendable {
 public struct Command: Sendable {
     public let name: String
     public let group: CommandGroup
-    public let title: String
+    public let title: Text
     public let action: PaletteAction
 
     public static let all: [Command] = [
-        Command(name: "palette", group: .page, title: "Paleta de órdenes", action: .togglePalette),
-        Command(name: "open_location", group: .page, title: "Abrir dirección", action: .openLocation),
-        Command(name: "copy_url", group: .page, title: "Copiar dirección", action: .copyAddress),
-        Command(name: "new_tab", group: .tabs, title: "Pestaña nueva", action: .newTab),
-        Command(name: "new_window", group: .window, title: "Ventana nueva", action: .newWindow(private: false)),
-        Command(name: "new_private_window", group: .window, title: "Ventana privada nueva", action: .newWindow(private: true)),
-        Command(name: "close", group: .tabs, title: "Cerrar panel o pestaña", action: .closeTab),
-        Command(name: "reload", group: .page, title: "Recargar", action: .reload),
-        Command(name: "back", group: .page, title: "Atrás", action: .back),
-        Command(name: "forward", group: .page, title: "Adelante", action: .forward),
-        Command(name: "dev_tools", group: .window, title: "Herramientas de desarrollador", action: .toggleDevTools),
-        Command(name: "settings", group: .window, title: "Ajustes", action: .openSettings),
-        Command(name: "default_browser", group: .window, title: "Usar Nada como navegador por defecto", action: .makeDefaultBrowser),
-        Command(name: "split_right", group: .panes, title: "Dividir a la derecha", action: .split(.horizontal)),
-        Command(name: "split_down", group: .panes, title: "Dividir abajo", action: .split(.vertical)),
-        Command(name: "focus_left", group: .panes, title: "Ir al panel de la izquierda", action: .focusPane(.left)),
-        Command(name: "focus_right", group: .panes, title: "Ir al panel de la derecha", action: .focusPane(.right)),
-        Command(name: "focus_up", group: .panes, title: "Ir al panel de arriba", action: .focusPane(.up)),
-        Command(name: "focus_down", group: .panes, title: "Ir al panel de abajo", action: .focusPane(.down)),
-        Command(name: "focus_next", group: .panes, title: "Ir al panel siguiente", action: .cyclePane(forward: true)),
-        Command(name: "focus_previous", group: .panes, title: "Ir al panel anterior", action: .cyclePane(forward: false)),
-        Command(name: "resize_left", group: .panes, title: "Mover divisor a la izquierda", action: .resizePane(.left)),
-        Command(name: "resize_right", group: .panes, title: "Mover divisor a la derecha", action: .resizePane(.right)),
-        Command(name: "resize_up", group: .panes, title: "Mover divisor arriba", action: .resizePane(.up)),
-        Command(name: "resize_down", group: .panes, title: "Mover divisor abajo", action: .resizePane(.down)),
-        Command(name: "zoom_pane", group: .panes, title: "Ampliar o restaurar panel", action: .zoomPane),
-        Command(name: "fullscreen", group: .window, title: "Pantalla completa", action: .toggleFullscreen),
-        Command(name: "open_config", group: .window, title: "Abrir archivo de configuración", action: .editKeyBindings),
-        Command(name: "reload_config", group: .window, title: "Recargar configuración", action: .reloadConfig),
-        Command(name: "next_tab", group: .tabs, title: "Pestaña siguiente", action: .nextTab),
-        Command(name: "previous_tab", group: .tabs, title: "Pestaña anterior", action: .previousTab),
-        Command(name: "reopen_tab", group: .tabs, title: "Reabrir pestaña cerrada", action: .reopenTab),
-        Command(name: "move_tab_left", group: .tabs, title: "Mover pestaña a la izquierda", action: .moveTab(forward: false)),
-        Command(name: "move_tab_right", group: .tabs, title: "Mover pestaña a la derecha", action: .moveTab(forward: true)),
-        Command(name: "duplicate_tab", group: .tabs, title: "Duplicar pestaña", action: .duplicateTab),
-        Command(name: "equalize_panes", group: .panes, title: "Igualar paneles", action: .equalizePanes),
-        Command(name: "zoom_in", group: .page, title: "Acercar página", action: .zoomIn),
-        Command(name: "zoom_out", group: .page, title: "Alejar página", action: .zoomOut),
-        Command(name: "reset_zoom", group: .page, title: "Tamaño real de la página", action: .resetZoom),
-        Command(name: "find", group: .page, title: "Buscar en la página", action: .startFind),
-        Command(name: "find_next", group: .page, title: "Siguiente coincidencia", action: .findNext),
-        Command(name: "find_previous", group: .page, title: "Coincidencia anterior", action: .findPrevious),
-        Command(name: "clear_history", group: .page, title: "Borrar historial", action: .clearHistory),
-        Command(name: "clear_site_data", group: .page, title: "Borrar cookies y datos de sitios", action: .clearSiteData),
-        Command(name: "print", group: .page, title: "Imprimir o guardar como PDF", action: .printPage),
-        Command(name: "pause_media", group: .page, title: "Pausar todo lo que suena", action: .pauseMedia),
-        Command(name: "fill_video", group: .page, title: "Vídeo a toda la ventana", action: .fillVideo),
-        Command(name: "picture_in_picture", group: .page, title: "Vídeo flotante", action: .pictureInPicture),
-        Command(name: "faster_video", group: .page, title: "Acelerar vídeo", action: .playbackSpeed(faster: true)),
-        Command(name: "slower_video", group: .page, title: "Frenar vídeo", action: .playbackSpeed(faster: false)),
-        Command(name: "bookmarks", group: .page, title: "Marcadores", action: .openBookmarks),
-        Command(name: "bookmark_page", group: .page, title: "Guardar en marcadores", action: .bookmarkPage),
-        Command(name: "downloads", group: .page, title: "Descargas", action: .openDownloads),
-    ] + (1...9).map { Command(name: "goto_tab:\($0)", group: .tabs, title: "Pestaña \($0)", action: .selectTab($0 - 1)) }
+        Command(name: "palette", group: .page, title: Text(en: "Command palette", es: "Paleta de órdenes"), action: .togglePalette),
+        Command(name: "open_location", group: .page, title: Text(en: "Open location", es: "Abrir dirección"), action: .openLocation),
+        Command(name: "copy_url", group: .page, title: Text(en: "Copy address", es: "Copiar dirección"), action: .copyAddress),
+        Command(name: "new_tab", group: .tabs, title: Text(en: "New tab", es: "Pestaña nueva"), action: .newTab),
+        Command(name: "new_window", group: .window, title: Text(en: "New window", es: "Ventana nueva"), action: .newWindow(private: false)),
+        Command(name: "new_private_window", group: .window, title: Text(en: "New private window", es: "Ventana privada nueva"), action: .newWindow(private: true)),
+        Command(name: "close", group: .tabs, title: Text(en: "Close pane or tab", es: "Cerrar panel o pestaña"), action: .closeTab),
+        Command(name: "reload", group: .page, title: Text(en: "Reload", es: "Recargar"), action: .reload),
+        Command(name: "back", group: .page, title: Text(en: "Back", es: "Atrás"), action: .back),
+        Command(name: "forward", group: .page, title: Text(en: "Forward", es: "Adelante"), action: .forward),
+        Command(name: "dev_tools", group: .window, title: Text(en: "Developer tools", es: "Herramientas de desarrollador"), action: .toggleDevTools),
+        Command(name: "settings", group: .window, title: Text(en: "Settings", es: "Ajustes"), action: .openSettings),
+        Command(name: "default_browser", group: .window, title: Text(en: "Make Nada the default browser", es: "Usar Nada como navegador por defecto"), action: .makeDefaultBrowser),
+        Command(name: "split_right", group: .panes, title: Text(en: "Split right", es: "Dividir a la derecha"), action: .split(.horizontal)),
+        Command(name: "split_down", group: .panes, title: Text(en: "Split down", es: "Dividir abajo"), action: .split(.vertical)),
+        Command(name: "focus_left", group: .panes, title: Text(en: "Go to the pane on the left", es: "Ir al panel de la izquierda"), action: .focusPane(.left)),
+        Command(name: "focus_right", group: .panes, title: Text(en: "Go to the pane on the right", es: "Ir al panel de la derecha"), action: .focusPane(.right)),
+        Command(name: "focus_up", group: .panes, title: Text(en: "Go to the pane above", es: "Ir al panel de arriba"), action: .focusPane(.up)),
+        Command(name: "focus_down", group: .panes, title: Text(en: "Go to the pane below", es: "Ir al panel de abajo"), action: .focusPane(.down)),
+        Command(name: "focus_next", group: .panes, title: Text(en: "Go to the next pane", es: "Ir al panel siguiente"), action: .cyclePane(forward: true)),
+        Command(name: "focus_previous", group: .panes, title: Text(en: "Go to the previous pane", es: "Ir al panel anterior"), action: .cyclePane(forward: false)),
+        Command(name: "resize_left", group: .panes, title: Text(en: "Move divider left", es: "Mover divisor a la izquierda"), action: .resizePane(.left)),
+        Command(name: "resize_right", group: .panes, title: Text(en: "Move divider right", es: "Mover divisor a la derecha"), action: .resizePane(.right)),
+        Command(name: "resize_up", group: .panes, title: Text(en: "Move divider up", es: "Mover divisor arriba"), action: .resizePane(.up)),
+        Command(name: "resize_down", group: .panes, title: Text(en: "Move divider down", es: "Mover divisor abajo"), action: .resizePane(.down)),
+        Command(name: "zoom_pane", group: .panes, title: Text(en: "Zoom or restore pane", es: "Ampliar o restaurar panel"), action: .zoomPane),
+        Command(name: "fullscreen", group: .window, title: Text(en: "Full screen", es: "Pantalla completa"), action: .toggleFullscreen),
+        Command(name: "open_config", group: .window, title: Text(en: "Open config file", es: "Abrir archivo de configuración"), action: .editKeyBindings),
+        Command(name: "reload_config", group: .window, title: Text(en: "Reload configuration", es: "Recargar configuración"), action: .reloadConfig),
+        Command(name: "next_tab", group: .tabs, title: Text(en: "Next tab", es: "Pestaña siguiente"), action: .nextTab),
+        Command(name: "previous_tab", group: .tabs, title: Text(en: "Previous tab", es: "Pestaña anterior"), action: .previousTab),
+        Command(name: "reopen_tab", group: .tabs, title: Text(en: "Reopen closed tab", es: "Reabrir pestaña cerrada"), action: .reopenTab),
+        Command(name: "move_tab_left", group: .tabs, title: Text(en: "Move tab left", es: "Mover pestaña a la izquierda"), action: .moveTab(forward: false)),
+        Command(name: "move_tab_right", group: .tabs, title: Text(en: "Move tab right", es: "Mover pestaña a la derecha"), action: .moveTab(forward: true)),
+        Command(name: "duplicate_tab", group: .tabs, title: Text(en: "Duplicate tab", es: "Duplicar pestaña"), action: .duplicateTab),
+        Command(name: "equalize_panes", group: .panes, title: Text(en: "Make panes equal", es: "Igualar paneles"), action: .equalizePanes),
+        Command(name: "zoom_in", group: .page, title: Text(en: "Zoom in", es: "Acercar página"), action: .zoomIn),
+        Command(name: "zoom_out", group: .page, title: Text(en: "Zoom out", es: "Alejar página"), action: .zoomOut),
+        Command(name: "reset_zoom", group: .page, title: Text(en: "Actual size", es: "Tamaño real de la página"), action: .resetZoom),
+        Command(name: "find", group: .page, title: Text(en: "Find in page", es: "Buscar en la página"), action: .startFind),
+        Command(name: "find_next", group: .page, title: Text(en: "Next match", es: "Siguiente coincidencia"), action: .findNext),
+        Command(name: "find_previous", group: .page, title: Text(en: "Previous match", es: "Coincidencia anterior"), action: .findPrevious),
+        Command(name: "clear_history", group: .page, title: Text(en: "Clear history", es: "Borrar historial"), action: .clearHistory),
+        Command(name: "clear_site_data", group: .page, title: Text(en: "Clear cookies and site data", es: "Borrar cookies y datos de sitios"), action: .clearSiteData),
+        Command(name: "print", group: .page, title: Text(en: "Print or save as PDF", es: "Imprimir o guardar como PDF"), action: .printPage),
+        Command(name: "pause_media", group: .page, title: Text(en: "Pause everything playing", es: "Pausar todo lo que suena"), action: .pauseMedia),
+        Command(name: "fill_video", group: .page, title: Text(en: "Fill the window with the video", es: "Vídeo a toda la ventana"), action: .fillVideo),
+        Command(name: "picture_in_picture", group: .page, title: Text(en: "Floating video", es: "Vídeo flotante"), action: .pictureInPicture),
+        Command(name: "faster_video", group: .page, title: Text(en: "Speed video up", es: "Acelerar vídeo"), action: .playbackSpeed(faster: true)),
+        Command(name: "slower_video", group: .page, title: Text(en: "Slow video down", es: "Frenar vídeo"), action: .playbackSpeed(faster: false)),
+        Command(name: "bookmarks", group: .page, title: Text(en: "Bookmarks", es: "Marcadores"), action: .openBookmarks),
+        Command(name: "bookmark_page", group: .page, title: Text(en: "Save to bookmarks", es: "Guardar en marcadores"), action: .bookmarkPage),
+        Command(name: "downloads", group: .page, title: Text(en: "Downloads", es: "Descargas"), action: .openDownloads),
+    ] + (1...9).map { Command(name: "goto_tab:\($0)", group: .tabs, title: Text(en: "Tab \($0)", es: "Pestaña \($0)"), action: .selectTab($0 - 1)) }
 }
 
 public struct KeyBindings: Sendable {

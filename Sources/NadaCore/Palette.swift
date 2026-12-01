@@ -72,7 +72,7 @@ public enum SettingsSection: Equatable, Sendable {
     public var path: String {
         switch self {
         case .shortcuts: "Ajustes › Atajos de teclado"
-        case .shortcutGroup(let group): "Ajustes › Atajos de teclado › \(group.title)"
+        case .shortcutGroup(let group): "Ajustes › Atajos de teclado › \(group.title[.es])"
         }
     }
 }
@@ -116,10 +116,11 @@ public enum Palette {
         searchEngine: SearchEngine = .duckDuckGo,
         bindings: KeyBindings = KeyBindings(config: ""),
         history: History = History(),
-        bookmarks: Bookmarks = Bookmarks()
+        bookmarks: Bookmarks = Bookmarks(),
+        language: Language
     ) -> [PaletteItem] {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let commands = commands(tabTitles: tabTitles, activeTab: activeTab, moduleCommands: moduleCommands, bindings: bindings)
+        let commands = commands(tabTitles: tabTitles, activeTab: activeTab, moduleCommands: moduleCommands, bindings: bindings, language: language)
         guard !text.isEmpty, let url = AddressResolver.url(for: text, searchEngine: searchEngine) else { return commands }
         let matches = matching(commands, text)
         let marked = Array(bookmarks.matches(for: text).prefix(5))
@@ -143,11 +144,12 @@ public enum Palette {
         query: String,
         settings: [Setting],
         bindings: KeyBindings = KeyBindings(config: ""),
-        section: SettingsSection? = nil
+        section: SettingsSection? = nil,
+        language: Language
     ) -> [PaletteItem] {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let shortcut: (Command) -> PaletteItem = {
-            PaletteItem(title: $0.title, shortcut: bindings.label(for: $0.action), action: .editKeyBindings)
+            PaletteItem(title: $0.title[language], shortcut: bindings.label(for: $0.action), action: .editKeyBindings)
         }
         let shortcuts = Command.all.map(shortcut)
         switch section {
@@ -157,7 +159,7 @@ public enum Palette {
         case .shortcuts:
             let items = [PaletteItem(title: "Editar atajos de teclado", shortcut: "~/.config/nada/config", action: .editKeyBindings)]
                 + CommandGroup.allCases.map {
-                    PaletteItem(title: $0.title, shortcut: "›", action: .openSettingsSection(.shortcutGroup($0)))
+                    PaletteItem(title: $0.title[language], shortcut: "›", action: .openSettingsSection(.shortcutGroup($0)))
                 }
             return text.isEmpty ? items : matching(items + shortcuts, text)
         case nil:
@@ -262,7 +264,8 @@ public enum Palette {
         tabTitles: [String],
         activeTab: Int?,
         moduleCommands: [ModuleCommand],
-        bindings: KeyBindings
+        bindings: KeyBindings,
+        language: Language
     ) -> [PaletteItem] {
         tabTitles.enumerated().filter { $0.offset != activeTab }.map { index, title in
             PaletteItem(title: "Ir a pestaña: \(title)", shortcut: bindings.label(for: .selectTab(index)), action: .selectTab(index))
@@ -272,7 +275,7 @@ public enum Palette {
             default: true
             }
         }.map {
-            PaletteItem(title: $0.title, shortcut: bindings.label(for: $0.action), action: $0.action)
+            PaletteItem(title: $0.title[language], shortcut: bindings.label(for: $0.action), action: $0.action)
         } + moduleCommands.map {
             PaletteItem(title: $0.title, shortcut: $0.shortcut, action: .module($0.id))
         }

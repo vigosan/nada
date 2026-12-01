@@ -13,29 +13,31 @@ public struct Config: Sendable {
         "window-save-state", "fullscreen", "maximize", "remote-control", "config-file", "keybind",
     ]
 
-    public static let template = ([
-        "# Configuración de Nada, con la sintaxis de Ghostty.",
-        "# Quita el # de una línea para activarla y pulsa ⇧⌘, para recargar sin reiniciar.",
-        "#",
-        "# theme = light:TokyoNight Day,dark:TokyoNight",
-        "# background = #1a1b26",
-        "# foreground = #c0caf5",
-        "# font-family = MonoLisa",
-        "# unfocused-split-opacity = 0.7",
-        "# unfocused-split-fill = #000000",
-        "# split-divider-color = #2b2d3b",
-        "# split-preserve-zoom = navigation",
-        "# window-save-state = default",
-        "# fullscreen = false",
-        "# maximize = false",
-        "# remote-control = false",
-        "# config-file = ?otro-archivo",
-        "# keybind = ctrl+h=focus_left",
-        "#",
-        "# En keybind: modificadores cmd, ctrl, opt, shift; teclas de un carácter, o left, right, up, down,",
-        "# return, tab, plus. «unbind» libera una combinación y «clear» quita todos los atajos de fábrica.",
-        "# Órdenes:",
-    ] + Command.all.map { "#   \($0.name)  \($0.title)" }).joined(separator: "\n") + "\n"
+    public static func template(_ language: Language) -> String {
+        ([
+            "# Configuración de Nada, con la sintaxis de Ghostty.",
+            "# Quita el # de una línea para activarla y pulsa ⇧⌘, para recargar sin reiniciar.",
+            "#",
+            "# theme = light:TokyoNight Day,dark:TokyoNight",
+            "# background = #1a1b26",
+            "# foreground = #c0caf5",
+            "# font-family = MonoLisa",
+            "# unfocused-split-opacity = 0.7",
+            "# unfocused-split-fill = #000000",
+            "# split-divider-color = #2b2d3b",
+            "# split-preserve-zoom = navigation",
+            "# window-save-state = default",
+            "# fullscreen = false",
+            "# maximize = false",
+            "# remote-control = false",
+            "# config-file = ?otro-archivo",
+            "# keybind = ctrl+h=focus_left",
+            "#",
+            "# En keybind: modificadores cmd, ctrl, opt, shift; teclas de un carácter, o left, right, up, down,",
+            "# return, tab, plus. «unbind» libera una combinación y «clear» quita todos los atajos de fábrica.",
+            "# Órdenes:",
+        ] + Command.all.map { "#   \($0.name)  \($0.title[language])" }).joined(separator: "\n") + "\n"
+    }
 
     public let entries: [ConfigEntry]
     public let errors: [String]

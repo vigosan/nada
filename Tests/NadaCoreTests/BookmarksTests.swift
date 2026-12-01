@@ -122,7 +122,7 @@ struct BookmarksTests {
 
     @Test("en la paleta un marcador sale con su estrella y su categoría, antes que las órdenes")
     func paletteSuggestsBookmarks() {
-        let items = Palette.items(query: "git", tabTitles: [], bookmarks: sample())
+        let items = Palette.items(query: "git", tabTitles: [], bookmarks: sample(), language: .es)
         #expect(items.first?.action == .open(github))
         #expect(items.first?.shortcut == "★ Trabajo")
     }
@@ -131,7 +131,7 @@ struct BookmarksTests {
     func bookmarkedHistoryIsNotRepeated() {
         var history = History()
         history.record(url: github, title: "GitHub", at: Date(timeIntervalSince1970: 1), newVisit: true)
-        let items = Palette.items(query: "git", tabTitles: [], history: history, bookmarks: sample())
+        let items = Palette.items(query: "git", tabTitles: [], history: history, bookmarks: sample(), language: .es)
         #expect(items.filter { $0.action == .open(github) }.count == 1)
         #expect(items.first?.shortcut == "★ Trabajo")
     }
@@ -141,7 +141,7 @@ struct BookmarksTests {
         let bindings = KeyBindings(config: "")
         #expect(bindings.action(for: KeyCombo("cmd+b")!) == .bookmarkPage)
         #expect(bindings.action(for: KeyCombo("cmd+opt+b")!) == .openBookmarks)
-        #expect(Palette.items(query: "guardar en marcadores", tabTitles: []).first?.action == .bookmarkPage)
-        #expect(Palette.items(query: "marcadores", tabTitles: []).first?.action == .openBookmarks)
+        #expect(Palette.items(query: "guardar en marcadores", tabTitles: [], language: .es).first?.action == .bookmarkPage)
+        #expect(Palette.items(query: "marcadores", tabTitles: [], language: .es).first?.action == .openBookmarks)
     }
 }

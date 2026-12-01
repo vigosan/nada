@@ -121,9 +121,9 @@ struct ConfigTests {
     @Test("la plantilla documenta todas las opciones sin activar ninguna")
     func templateDocumentsEveryOption() {
         for key in Config.keys {
-            #expect(Config.template.contains("# \(key) ="))
+            #expect(Config.template(.es).contains("# \(key) ="))
         }
-        let config = Config(text: Config.template)
+        let config = Config(text: Config.template(.es))
         #expect(config.errors.isEmpty)
         #expect(config.entries.isEmpty)
     }

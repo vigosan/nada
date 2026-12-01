@@ -40,7 +40,7 @@ struct KeyBindingsTests {
         let bindings = KeyBindings(config: "")
         #expect(bindings.action(for: try #require(KeyCombo("cmd+n"))) == .newWindow(private: false))
         #expect(bindings.action(for: try #require(KeyCombo("cmd+shift+n"))) == .newWindow(private: true))
-        #expect(Palette.items(query: "ventana privada", tabTitles: []).first?.action == .newWindow(private: true))
+        #expect(Palette.items(query: "ventana privada", tabTitles: [], language: .es).first?.action == .newWindow(private: true))
     }
 
     @Test("las pestañas se reordenan y se duplican desde el teclado, porque no hay nada que arrastrar")
@@ -48,7 +48,7 @@ struct KeyBindingsTests {
         let bindings = KeyBindings(config: "")
         #expect(bindings.action(for: try #require(KeyCombo("cmd+opt+shift+left"))) == .moveTab(forward: false))
         #expect(bindings.action(for: try #require(KeyCombo("cmd+opt+shift+right"))) == .moveTab(forward: true))
-        #expect(Palette.items(query: "duplicar", tabTitles: []).first?.action == .duplicateTab)
+        #expect(Palette.items(query: "duplicar", tabTitles: [], language: .es).first?.action == .duplicateTab)
     }
 
     @Test("imprimir, que también es como se guarda una página en PDF, va con el atajo de siempre")
@@ -79,7 +79,7 @@ struct KeyBindingsTests {
         let bindings = KeyBindings(config: "keybind = ctrl+h=focus_left")
         #expect(bindings.action(for: KeyCombo("ctrl+h")!) == .focusPane(.left))
         #expect(bindings.label(for: .focusPane(.left)) == "⌃H")
-        let items = Palette.items(query: "dividir a la derecha", tabTitles: [], bindings: KeyBindings(config: "keybind = ctrl+shift+v=split_right"))
+        let items = Palette.items(query: "dividir a la derecha", tabTitles: [], bindings: KeyBindings(config: "keybind = ctrl+shift+v=split_right"), language: .es)
         #expect(items.first?.shortcut == "⌃⇧V")
     }
 
@@ -122,5 +122,14 @@ struct KeyBindingsTests {
         let bindings = KeyBindings(config: config)
         #expect(bindings.action(for: KeyCombo("ctrl+h")!) == .focusPane(.left))
         #expect(bindings.errors == ["línea 4: orden desconocida «volar»", "línea 5: combinación no válida «hyper+x»"])
+    }
+
+    @Test("ninguna orden se queda sin nombre en un idioma: aparecería como una fila vacía en la paleta")
+    func everyCommandIsNamedInBothLanguages() {
+        for command in Command.all {
+            #expect(!command.title[.en].isEmpty && !command.title[.es].isEmpty, "\(command.name)")
+        }
+        #expect(Command.all.first { $0.name == "new_tab" }?.title == Text(en: "New tab", es: "Pestaña nueva"))
+        #expect(Command.all.first { $0.name == "close" }?.title[.en] == "Close pane or tab")
     }
 }

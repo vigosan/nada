@@ -371,7 +371,7 @@ final class SyncModule: BrowserModule {
     }
 
     private static let defaults = SyncSnapshot(
-        config: Config.template,
+        config: Config.template(appLanguage),
         themes: [:],
         bookmarks: [:],
         preferences: ["search.engine": SearchEngine.duckDuckGo.rawValue, "adblock.disabled": "false", "vimkeys.disabled": "false"],
@@ -405,7 +405,7 @@ final class SyncModule: BrowserModule {
         }
         let stored = UserDefaults.standard
         return SyncSnapshot(
-            config: try Self.readable(ConfigFile.url, LocalFile.text) ?? Config.template,
+            config: try Self.readable(ConfigFile.url, LocalFile.text) ?? Config.template(appLanguage),
             themes: texts,
             bookmarks: Dictionary(library.bookmarks.items.map { ($0.url.absoluteString, $0) }, uniquingKeysWith: { $1 }),
             preferences: [

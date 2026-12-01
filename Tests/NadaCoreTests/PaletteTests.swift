@@ -6,7 +6,7 @@ import Testing
 struct PaletteTests {
     @Test("vacía enseña primero las pestañas abiertas, que es a lo que más se va, y después las órdenes")
     func emptyQueryStartsWithOpenTabs() {
-        let items = Palette.items(query: "", tabTitles: ["Docs", "Correo"])
+        let items = Palette.items(query: "", tabTitles: ["Docs", "Correo"], language: .es)
         #expect(items.prefix(2).map(\.action) == [.selectTab(0), .selectTab(1)])
         #expect(items.map(\.action).contains(.newTab))
         #expect(items.map(\.action).contains(.toggleDevTools))
@@ -14,21 +14,21 @@ struct PaletteTests {
 
     @Test("el archivo de configuración se abre desde la paleta, sin tener que recordar en qué carpeta vive")
     func configFileOpensFromThePalette() {
-        let items = Palette.items(query: "archivo de configuración", tabTitles: [])
+        let items = Palette.items(query: "archivo de configuración", tabTitles: [], language: .es)
         #expect(items.first?.action == .editKeyBindings)
         #expect(KeyBindings(config: "keybind = cmd+shift+o=open_config").action(for: KeyCombo("cmd+shift+o")!) == .editKeyBindings)
     }
 
     @Test("la pestaña en la que ya estás no se ofrece: ir a ella no hace nada")
     func currentTabIsNotOffered() {
-        let items = Palette.items(query: "", tabTitles: ["Docs", "Correo"], activeTab: 0)
+        let items = Palette.items(query: "", tabTitles: ["Docs", "Correo"], activeTab: 0, language: .es)
         #expect(items.first?.action == .selectTab(1))
         #expect(!items.map(\.action).contains(.selectTab(0)))
     }
 
     @Test("lo que solo tiene sentido como atajo no ocupa sitio en la paleta")
     func shortcutOnlyCommandsStayOutOfThePalette() {
-        let actions = Palette.items(query: "", tabTitles: []).map(\.action)
+        let actions = Palette.items(query: "", tabTitles: [], language: .es).map(\.action)
         for direction in [Direction.left, .right, .up, .down] {
             #expect(!actions.contains(.focusPane(direction)))
             #expect(!actions.contains(.resizePane(direction)))
@@ -38,33 +38,33 @@ struct PaletteTests {
 
     @Test("la dirección de la página se copia y se edita desde la paleta, porque la barra de pestañas solo la enseña")
     func addressActionsAreInThePalette() {
-        let items = Palette.items(query: "", tabTitles: [])
+        let items = Palette.items(query: "", tabTitles: [], language: .es)
         let copy = items.first { $0.action == .copyAddress }
         #expect(copy?.title == "Copiar dirección")
         #expect(copy?.shortcut == "⇧⌘C")
         #expect(items.contains { $0.action == .openLocation && $0.shortcut == "⌘L" })
-        #expect(Palette.items(query: "copiar dir", tabTitles: []).first?.action == .copyAddress)
+        #expect(Palette.items(query: "copiar dir", tabTitles: [], language: .es).first?.action == .copyAddress)
     }
 
     @Test("el vídeo se lleva a toda la ventana desde la paleta y con su atajo, porque YouTube solo ofrece modo cine o pantalla completa")
     func videoFillIsInThePalette() {
-        let fill = Palette.items(query: "", tabTitles: []).first { $0.action == .fillVideo }
+        let fill = Palette.items(query: "", tabTitles: [], language: .es).first { $0.action == .fillVideo }
         #expect(fill?.title == "Vídeo a toda la ventana")
         #expect(fill?.shortcut == "⇧⌘F")
-        #expect(Palette.items(query: "video a toda", tabTitles: []).first?.action == .fillVideo)
+        #expect(Palette.items(query: "video a toda", tabTitles: [], language: .es).first?.action == .fillVideo)
     }
 
     @Test("el vídeo sale a flotar desde la paleta y con su atajo, para seguir viéndolo mientras se trabaja en otra app")
     func pictureInPictureIsInThePalette() {
-        let float = Palette.items(query: "", tabTitles: []).first { $0.action == .pictureInPicture }
+        let float = Palette.items(query: "", tabTitles: [], language: .es).first { $0.action == .pictureInPicture }
         #expect(float?.title == "Vídeo flotante")
         #expect(float?.shortcut == "⌥⌘P")
-        #expect(Palette.items(query: "video flot", tabTitles: []).first?.action == .pictureInPicture)
+        #expect(Palette.items(query: "video flot", tabTitles: [], language: .es).first?.action == .pictureInPicture)
     }
 
     @Test("la velocidad del vídeo se cambia desde la paleta y con atajos que no chocan con los de YouTube")
     func playbackSpeedIsInThePalette() {
-        let items = Palette.items(query: "", tabTitles: [])
+        let items = Palette.items(query: "", tabTitles: [], language: .es)
         #expect(items.first { $0.action == .playbackSpeed(faster: true) }?.title == "Acelerar vídeo")
         #expect(items.first { $0.action == .playbackSpeed(faster: true) }?.shortcut == "⌥⌘.")
         #expect(items.first { $0.action == .playbackSpeed(faster: false) }?.title == "Frenar vídeo")
@@ -73,65 +73,65 @@ struct PaletteTests {
 
     @Test("una dirección se abre con intro aunque también coincida con una orden")
     func addressComesFirst() {
-        let items = Palette.items(query: "example.com", tabTitles: ["example.com"])
+        let items = Palette.items(query: "example.com", tabTitles: ["example.com"], language: .es)
         #expect(items.first?.action == .open(URL(string: "https://example.com")!))
         #expect(items.contains { $0.action == .selectTab(0) })
     }
 
     @Test("un texto que coincide con una orden la ejecuta antes que buscarlo en la web")
     func commandBeatsSearch() {
-        let items = Palette.items(query: "recar", tabTitles: [])
+        let items = Palette.items(query: "recar", tabTitles: [], language: .es)
         #expect(items.first?.action == .reload)
         #expect(items.last?.action == .open(AddressResolver.url(for: "recar")!))
     }
 
     @Test("se encuentra una orden sin escribir tildes ni mayúsculas")
     func matchingIgnoresCaseAndAccents() {
-        #expect(Palette.items(query: "PESTANA nueva", tabTitles: []).first?.action == .newTab)
+        #expect(Palette.items(query: "PESTANA nueva", tabTitles: [], language: .es).first?.action == .newTab)
     }
 
     @Test("un texto que no coincide con nada sigue sirviendo para buscar")
     func unmatchedTextStillSearches() {
-        let items = Palette.items(query: "receta paella", tabTitles: [])
+        let items = Palette.items(query: "receta paella", tabTitles: [], language: .es)
         #expect(items.map(\.action) == [.open(AddressResolver.url(for: "receta paella")!)])
     }
 
     @Test("un módulo añade sus órdenes a la paleta sin que la paleta lo conozca")
     func moduleCommandsAreListedAndSearchable() {
         let command = ModuleCommand(id: "adblock.toggle", title: "Desactivar bloqueo de anuncios")
-        let all = Palette.items(query: "", tabTitles: ["Docs"], moduleCommands: [command])
+        let all = Palette.items(query: "", tabTitles: ["Docs"], moduleCommands: [command], language: .es)
         #expect(all.contains { $0.action == .module("adblock.toggle") })
         #expect(all.first?.action == .selectTab(0))
-        let found = Palette.items(query: "bloqueo", tabTitles: [], moduleCommands: [command])
+        let found = Palette.items(query: "bloqueo", tabTitles: [], moduleCommands: [command], language: .es)
         #expect(found.first?.action == .module("adblock.toggle"))
     }
 
     @Test("la orden de un módulo enseña su atajo, que es como se aprende el de una extensión sin abrir sus ajustes")
     func moduleCommandsShowTheirShortcut() {
         let command = ModuleCommand(id: "extension.command:bitwarden:autofill_login", title: "Bitwarden: Autofill", shortcut: "⇧⌘L")
-        let found = Palette.items(query: "autofill", tabTitles: [], moduleCommands: [command])
+        let found = Palette.items(query: "autofill", tabTitles: [], moduleCommands: [command], language: .es)
         #expect(found.first?.shortcut == "⇧⌘L")
-        #expect(Palette.items(query: "x", tabTitles: [], moduleCommands: [ModuleCommand(id: "x", title: "x")]).first?.shortcut == "")
+        #expect(Palette.items(query: "x", tabTitles: [], moduleCommands: [ModuleCommand(id: "x", title: "x")], language: .es).first?.shortcut == "")
     }
 
     @Test("cerrar todas las sesiones y borrar lo que los sitios guardan se hace desde la paleta, porque no hay ventana de ajustes")
     func siteDataIsClearedFromThePalette() {
-        #expect(Palette.items(query: "borrar cookies", tabTitles: []).first?.action == .clearSiteData)
+        #expect(Palette.items(query: "borrar cookies", tabTitles: [], language: .es).first?.action == .clearSiteData)
     }
 
     @Test("hacer de Nada el navegador por defecto se pide desde la paleta, sin ir a Ajustes del Sistema")
     func defaultBrowserIsSetFromThePalette() {
-        #expect(Palette.items(query: "navegador por defecto", tabTitles: []).first?.action == .makeDefaultBrowser)
+        #expect(Palette.items(query: "navegador por defecto", tabTitles: [], language: .es).first?.action == .makeDefaultBrowser)
     }
 
     @Test("los ajustes se abren desde la paleta además de con su atajo")
     func settingsAreReachableFromThePalette() {
-        #expect(Palette.items(query: "ajustes", tabTitles: []).first?.action == .openSettings)
+        #expect(Palette.items(query: "ajustes", tabTitles: [], language: .es).first?.action == .openSettings)
     }
 
     @Test("buscar desde la paleta usa el buscador elegido")
     func paletteSearchUsesTheChosenEngine() {
-        let items = Palette.items(query: "receta paella", tabTitles: [], searchEngine: .google)
+        let items = Palette.items(query: "receta paella", tabTitles: [], searchEngine: .google, language: .es)
         #expect(items.last?.action == .open(URL(string: "https://www.google.com/search?q=receta%20paella")!))
     }
 
@@ -141,16 +141,16 @@ struct PaletteTests {
             Setting(id: "search.engine", title: "Buscador", value: "DuckDuckGo"),
             Setting(id: "adblock.enabled", title: "Bloqueo de anuncios", value: "Activado"),
         ]
-        let all = Palette.settingsItems(query: "", settings: settings)
+        let all = Palette.settingsItems(query: "", settings: settings, language: .es)
         #expect(all.prefix(2).map(\.shortcut) == ["DuckDuckGo", "Activado"])
-        let found = Palette.settingsItems(query: "bloq", settings: settings)
+        let found = Palette.settingsItems(query: "bloq", settings: settings, language: .es)
         #expect(found.map(\.action) == [.changeSetting("adblock.enabled")])
     }
 
     @Test("dividir la pestaña también se puede lanzar desde la paleta")
     func splitsAreReachableFromThePalette() {
-        #expect(Palette.items(query: "dividir a la derecha", tabTitles: []).first?.action == .split(.horizontal))
-        #expect(Palette.items(query: "dividir abajo", tabTitles: []).first?.action == .split(.vertical))
+        #expect(Palette.items(query: "dividir a la derecha", tabTitles: [], language: .es).first?.action == .split(.horizontal))
+        #expect(Palette.items(query: "dividir abajo", tabTitles: [], language: .es).first?.action == .split(.vertical))
     }
 
     @Test("buscar en la página ofrece ir a la siguiente coincidencia con intro y a la anterior debajo")
@@ -163,14 +163,14 @@ struct PaletteTests {
     @Test("la raíz de los ajustes solo tiene los ajustes generales y la entrada a cada sección, para no enterrarlos entre atajos")
     func settingsRootStaysShort() {
         let settings = [Setting(id: "search.engine", title: "Buscador", value: "DuckDuckGo")]
-        let root = Palette.settingsItems(query: "", settings: settings)
+        let root = Palette.settingsItems(query: "", settings: settings, language: .es)
         #expect(root.map(\.action) == [.changeSetting("search.engine"), .openSettingsSection(.shortcuts)])
         #expect(root.last?.shortcut == "›")
     }
 
     @Test("la sección de atajos se reparte en grupos, para no recorrer cuarenta filas buscando una")
     func shortcutsSectionIsSplitIntoGroups() {
-        let items = Palette.settingsItems(query: "", settings: [], section: .shortcuts)
+        let items = Palette.settingsItems(query: "", settings: [], section: .shortcuts, language: .es)
         #expect(items.map(\.action) == [
             .editKeyBindings,
             .openSettingsSection(.shortcutGroup(.page)),
@@ -184,11 +184,11 @@ struct PaletteTests {
     @Test("cada grupo enseña sus órdenes con la tecla actual, y ninguna orden se queda sin grupo")
     func groupsListTheirShortcuts() {
         let bindings = KeyBindings(config: "keybind = ctrl+h=focus_left")
-        let panes = Palette.settingsItems(query: "", settings: [], bindings: bindings, section: .shortcutGroup(.panes))
+        let panes = Palette.settingsItems(query: "", settings: [], bindings: bindings, section: .shortcutGroup(.panes), language: .es)
         #expect(panes.first { $0.title == "Ir al panel de la izquierda" }?.shortcut == "⌃H")
         #expect(panes.contains { $0.title == "Recargar" } == false)
         let total = CommandGroup.allCases.map {
-            Palette.settingsItems(query: "", settings: [], section: .shortcutGroup($0)).count
+            Palette.settingsItems(query: "", settings: [], section: .shortcutGroup($0), language: .es).count
         }.reduce(0, +)
         #expect(total == Command.all.count)
     }
@@ -202,13 +202,13 @@ struct PaletteTests {
 
     @Test("buscar dentro de atajos encuentra una orden de cualquier grupo")
     func shortcutsSearchCrossesGroups() {
-        let found = Palette.settingsItems(query: "igualar", settings: [], section: .shortcuts)
+        let found = Palette.settingsItems(query: "igualar", settings: [], section: .shortcuts, language: .es)
         #expect(found.map(\.title) == ["Igualar paneles"])
     }
 
     @Test("buscar desde la raíz también encuentra atajos, sin tener que entrar antes en su sección")
     func rootSearchReachesIntoSections() {
-        let found = Palette.settingsItems(query: "dividir abajo", settings: [])
+        let found = Palette.settingsItems(query: "dividir abajo", settings: [], language: .es)
         #expect(found.map(\.title) == ["Dividir abajo"])
     }
 
@@ -222,8 +222,15 @@ struct PaletteTests {
 
     @Test("solo las nueve primeras pestañas anuncian atajo porque no hay ⌘10")
     func onlyFirstNineTabsShowShortcut() {
-        let items = Palette.items(query: "", tabTitles: Array(repeating: "t", count: 10))
+        let items = Palette.items(query: "", tabTitles: Array(repeating: "t", count: 10), language: .es)
         #expect(items.first { $0.action == .selectTab(8) }?.shortcut == "⌘9")
         #expect(items.first { $0.action == .selectTab(9) }?.shortcut == "")
+    }
+
+    @Test("en inglés las órdenes se encuentran por su nombre en inglés, que es el que la persona ve")
+    func commandsAreFoundByTheirEnglishName() {
+        let items = Palette.items(query: "split", tabTitles: [], language: .en)
+        #expect(items.map(\.title).contains("Split right"))
+        #expect(items.map(\.action).contains(.split(.horizontal)))
     }
 }

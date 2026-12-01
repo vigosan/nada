@@ -44,7 +44,7 @@ struct TabLabelTests {
 
     @Test("callar todo lo que suena se hace con una orden, porque no hay un altavoz en cada pestaña donde pulsar")
     func mediaIsPausedFromThePalette() {
-        #expect(Palette.items(query: "pausar", tabTitles: []).first?.action == .pauseMedia)
+        #expect(Palette.items(query: "pausar", tabTitles: [], language: .es).first?.action == .pauseMedia)
     }
 
     @Test("las páginas que no vienen de un sitio web, como las de una extensión o la pestaña vacía, solo llevan título")

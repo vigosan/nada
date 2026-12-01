@@ -129,7 +129,7 @@ struct HistoryTests {
             ("https://recargas.example/", "Recargas", 2),
             ("https://example.com/guia", "Cómo recargar la tarjeta", 5),
         ])
-        let items = Palette.items(query: "recar", tabTitles: [], history: history)
+        let items = Palette.items(query: "recar", tabTitles: [], history: history, language: .es)
         #expect(items.map(\.action) == [
             .open(URL(string: "https://recargas.example/")!),
             .reload,
@@ -143,6 +143,6 @@ struct HistoryTests {
 
     @Test("borrar el historial se puede lanzar desde la paleta")
     func clearIsReachableFromThePalette() {
-        #expect(Palette.items(query: "borrar historial", tabTitles: []).first?.action == .clearHistory)
+        #expect(Palette.items(query: "borrar historial", tabTitles: [], language: .es).first?.action == .clearHistory)
     }
 }
