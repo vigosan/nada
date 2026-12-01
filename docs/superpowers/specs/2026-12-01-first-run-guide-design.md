@@ -110,7 +110,7 @@ Decisiones de Claude, corregibles:
 
 ## Restricciones
 
-- Textos en español e inglés según el idioma del sistema, con el mecanismo que deje el proyecto «Idiomas». **Este proyecto se planifica y se construye después de aquel**: a día de hoy «Idiomas» no tiene diseño escrito, y de él depende cómo se busca un texto desde `NadaCore` y desde una página propia. No hay que planificar esta guía hasta que exista ese diseño.
+- Textos en español e inglés según el idioma del sistema, con el mecanismo que deje el proyecto «Idiomas». **Este proyecto se planifica y se construye después de aquel**: su diseño está en `2026-12-01-languages-design.md` (una tabla de textos en `NadaCore`, con el idioma pasado como dato), y la guía toma de ahí sus textos.
 - La lógica de pasos (qué paso toca, qué acción lo cumple, saltos, omisiones) va en `NadaCore` con sus tests, como el resto de la lógica del navegador. Se desarrolla con TDD.
 - Sin dependencias nuevas.
 
