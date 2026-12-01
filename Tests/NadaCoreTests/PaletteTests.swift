@@ -12,6 +12,13 @@ struct PaletteTests {
         #expect(items.map(\.action).contains(.toggleDevTools))
     }
 
+    @Test("el archivo de configuración se abre desde la paleta, sin tener que recordar en qué carpeta vive")
+    func configFileOpensFromThePalette() {
+        let items = Palette.items(query: "archivo de configuración", tabTitles: [])
+        #expect(items.first?.action == .editKeyBindings)
+        #expect(KeyBindings(config: "keybind = cmd+shift+o=open_config").action(for: KeyCombo("cmd+shift+o")!) == .editKeyBindings)
+    }
+
     @Test("la pestaña en la que ya estás no se ofrece: ir a ella no hace nada")
     func currentTabIsNotOffered() {
         let items = Palette.items(query: "", tabTitles: ["Docs", "Correo"], activeTab: 0)

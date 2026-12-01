@@ -33,4 +33,12 @@ struct MenuLayoutTests {
         }
         #expect(submenus == ["Ir a la pestaña", "Ir al panel", "Mover divisor"])
     }
+
+    @Test("abrir el archivo de configuración va en el menú Nada junto a recargarla, porque se usan una detrás de otra")
+    func configFileSitsNextToReload() throws {
+        let nada = try #require(MenuLayout.menus.first { $0.title == "Nada" })
+        let names = commands(in: nada.entries)
+        let reload = try #require(names.firstIndex(of: "reload_config"))
+        #expect(names.firstIndex(of: "open_config") == reload - 1)
+    }
 }

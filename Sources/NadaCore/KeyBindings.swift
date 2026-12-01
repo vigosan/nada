@@ -95,6 +95,7 @@ public struct Command: Sendable {
         Command(name: "resize_down", group: .panes, title: "Mover divisor abajo", action: .resizePane(.down)),
         Command(name: "zoom_pane", group: .panes, title: "Ampliar o restaurar panel", action: .zoomPane),
         Command(name: "fullscreen", group: .window, title: "Pantalla completa", action: .toggleFullscreen),
+        Command(name: "open_config", group: .window, title: "Abrir archivo de configuración", action: .editKeyBindings),
         Command(name: "reload_config", group: .window, title: "Recargar configuración", action: .reloadConfig),
         Command(name: "next_tab", group: .tabs, title: "Pestaña siguiente", action: .nextTab),
         Command(name: "previous_tab", group: .tabs, title: "Pestaña anterior", action: .previousTab),

@@ -17,6 +17,7 @@ public enum MenuLayout {
             .system("updates"),
             .separator,
             .command("settings", symbol: "gearshape"),
+            .command("open_config", symbol: "doc.text"),
             .command("reload_config", symbol: "arrow.triangle.2.circlepath"),
             .command("default_browser", symbol: "checkmark.seal"),
             .separator,
