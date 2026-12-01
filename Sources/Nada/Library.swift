@@ -42,6 +42,13 @@ final class Library {
         }
     }
 
+    private static func save(_ value: some Encodable, to file: URL, unless unreadable: [URL]) {
+        guard !unreadable.contains(file) else {
+            return NSLog("No se guarda %@ para no borrar lo que no se pudo leer", file.path)
+        }
+        save(value, to: file)
+    }
+
     func recordVisit(url: URL, title: String, at date: Date, newVisit: Bool) {
         history.record(url: url, title: title, at: date, newVisit: newVisit)
         visits.record(url: url, title: title, at: date, newVisit: newVisit)
@@ -57,18 +64,18 @@ final class Library {
 
     func saveHistory() {
         historySave?.cancel()
-        Self.save(history, to: Self.historyFile)
-        Self.save(visits, to: Self.visitsFile)
+        Self.save(history, to: Self.historyFile, unless: unreadable)
+        Self.save(visits, to: Self.visitsFile, unless: unreadable)
         onChange()
     }
 
     func saveHistorySoon() {
         historySave?.cancel()
         let work = DispatchWorkItem { [weak self] in
-            guard let history = self?.history, let visits = self?.visits else { return }
+            guard let history = self?.history, let visits = self?.visits, let unreadable = self?.unreadable else { return }
             DispatchQueue.global(qos: .utility).async {
-                Self.save(history, to: Self.historyFile)
-                Self.save(visits, to: Self.visitsFile)
+                Self.save(history, to: Self.historyFile, unless: unreadable)
+                Self.save(visits, to: Self.visitsFile, unless: unreadable)
             }
         }
         historySave = work
@@ -77,12 +84,12 @@ final class Library {
     }
 
     func saveZoom() {
-        Self.save(zoom, to: Self.zoomFile)
+        Self.save(zoom, to: Self.zoomFile, unless: unreadable)
         onChange()
     }
 
     func saveBookmarks() {
-        Self.save(bookmarks, to: Self.bookmarksFile)
+        Self.save(bookmarks, to: Self.bookmarksFile, unless: unreadable)
         onChange()
     }
 }
