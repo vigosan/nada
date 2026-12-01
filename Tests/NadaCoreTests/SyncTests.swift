@@ -83,4 +83,97 @@ struct SyncTests {
         #expect(result.extensions == ["kept"])
         #expect(result.zoom.isEmpty)
     }
+
+    private let t1 = Date(timeIntervalSince1970: 3_000)
+    private let t2 = Date(timeIntervalSince1970: 4_000)
+
+    @Test("el cambio más reciente gana, lo hiciera el Mac que lo hiciera")
+    func newestWins() {
+        var own = SyncState(device: "A")
+        own.preferences["searchEngine"] = Stamped(value: "duckDuckGo", modified: t1)
+        var other = SyncState(device: "B")
+        other.preferences["searchEngine"] = Stamped(value: "google", modified: t2)
+
+        let merged = Sync.merge(own, with: [other])
+        #expect(merged.preferences["searchEngine"]?.value == "google")
+        #expect(merged.device == "A")
+    }
+
+    @Test("un borrado más reciente que el valor de otro Mac sigue borrado")
+    func deletionBeatsOlderValue() {
+        var own = SyncState(device: "A")
+        own.bookmarks[github.absoluteString] = Stamped(value: nil, modified: t2)
+        var other = SyncState(device: "B")
+        other.bookmarks[github.absoluteString] = Stamped(value: bookmark(in: "Trabajo"), modified: t1)
+
+        let merged = Sync.merge(own, with: [other])
+        #expect(Sync.snapshot(of: merged).bookmarks.isEmpty)
+    }
+
+    @Test("renombrar una categoría en un Mac llega a todos sus marcadores en los demás")
+    func renamedCategoryPropagates() {
+        let docs = URL(string: "https://example.com/docs")!
+        let first = Bookmark(url: github, title: "GitHub", category: "Trabajo")
+        let second = Bookmark(url: docs, title: "Docs", category: "Trabajo")
+        var own = SyncState(device: "A")
+        own.bookmarks[github.absoluteString] = Stamped(value: first, modified: t1)
+        own.bookmarks[docs.absoluteString] = Stamped(value: second, modified: t1)
+
+        var renamed = Bookmarks(items: [first, second])
+        renamed.rename(category: "Trabajo", to: "Oficina")
+        var other = SyncState(device: "B")
+        for item in renamed.items {
+            other.bookmarks[item.url.absoluteString] = Stamped(value: item, modified: t2)
+        }
+
+        let result = Sync.snapshot(of: Sync.merge(own, with: [other])).bookmarks
+        #expect(result.count == 2)
+        #expect(result.values.allSatisfy { $0.category == "Oficina" })
+    }
+
+    @Test("un Mac recién estrenado con la plantilla no pisa la config que ya tenías en otro Mac")
+    func freshMacDoesNotOverrideOthers() {
+        var own = SyncState(device: "A")
+        own.config = Stamped(value: Config.template, modified: Sync.epoch)
+        var other = SyncState(device: "B")
+        other.config = Stamped(value: "cmd+k = palette", modified: t1)
+
+        #expect(Sync.merge(own, with: [other]).config?.value == "cmd+k = palette")
+        #expect(Sync.merge(SyncState(device: "A"), with: [other]).config?.value == "cmd+k = palette")
+    }
+
+    @Test("un archivo ilegible de otro Mac se ignora en vez de romper la sincronización")
+    func unreadableStatesAreSkipped() throws {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        var state = SyncState(device: "B")
+        state.preferences["a"] = Stamped(value: "1", modified: t1)
+        let valid = try encoder.encode(state)
+
+        let states = Sync.states(from: [valid, Data("{".utf8)])
+        #expect(states.count == 1)
+        #expect(states.first == state)
+    }
+
+    @Test("borrar el historial en un Mac vale para todos desde la fecha más reciente")
+    func clearedDateIsTheLatest() {
+        var own = SyncState(device: "A")
+        own.historyCleared = t1
+        var other = SyncState(device: "B")
+        other.historyCleared = t2
+        let never = SyncState(device: "C")
+
+        #expect(Sync.merge(own, with: [other, never]).historyCleared == t2)
+        #expect(Sync.merge(never, with: [own]).historyCleared == t1)
+    }
+
+    @Test("si dos Macs sellan lo mismo a la vez, se queda lo del propio Mac")
+    func tieKeepsOwn() {
+        var own = SyncState(device: "A")
+        own.preferences["a"] = Stamped(value: "own", modified: t1)
+        var other = SyncState(device: "B")
+        other.preferences["a"] = Stamped(value: "other", modified: t1)
+
+        #expect(Sync.merge(own, with: [other]).preferences["a"]?.value == "own")
+    }
 }

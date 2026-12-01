@@ -137,3 +137,37 @@ public enum Sync {
         return result
     }
 }
+
+extension Sync {
+    public static func merge(_ own: SyncState, with others: [SyncState]) -> SyncState {
+        var result = own
+        for other in others {
+            result.config = newest(result.config, other.config)
+            result.themes = merge(result.themes, other.themes)
+            result.bookmarks = merge(result.bookmarks, other.bookmarks)
+            result.preferences = merge(result.preferences, other.preferences)
+            result.extensions = merge(result.extensions, other.extensions)
+            result.zoom = merge(result.zoom, other.zoom)
+            result.historyCleared = [result.historyCleared, other.historyCleared].compactMap { $0 }.max()
+        }
+        return result
+    }
+
+    public static func states(from files: [Data]) -> [SyncState] {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return files.compactMap { try? decoder.decode(SyncState.self, from: $0) }
+    }
+
+    private static func newest<Value>(_ current: Stamped<Value>?, _ candidate: Stamped<Value>?) -> Stamped<Value>? {
+        guard let candidate else { return current }
+        guard let current else { return candidate }
+        return candidate.modified > current.modified ? candidate : current
+    }
+
+    private static func merge<Value>(
+        _ current: [String: Stamped<Value>], _ other: [String: Stamped<Value>]
+    ) -> [String: Stamped<Value>] {
+        current.merging(other) { newest($0, $1)! }
+    }
+}
