@@ -59,6 +59,7 @@ public enum PaletteAction: Equatable, Sendable {
     case revealDownload(Int)
     case cancelDownload(Int)
     case clearDownloads
+    case openGuide
 }
 
 public enum SettingsSection: Equatable, Sendable {

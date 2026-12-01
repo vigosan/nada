@@ -77,4 +77,12 @@ struct MenuLayoutTests {
         #expect(Strings.supportAddress[.en] == "https://nada.vicent.io/support")
         #expect(Strings.supportAddress[.es] == "https://nada.vicent.io/es/soporte")
     }
+
+    @Test("la guía se puede repetir desde la paleta y desde el menú Ayuda, que es donde alguien la buscaría")
+    func theGuideCanBeOpenedAgain() throws {
+        #expect(Palette.items(query: "guía", tabTitles: [], language: .es).first?.action == .openGuide)
+        #expect(Palette.items(query: "getting started", tabTitles: [], language: .en).first?.action == .openGuide)
+        let help = try #require(MenuLayout.menus.first { $0.title == Strings.helpMenu })
+        #expect(commands(in: help.entries).contains("guide"))
+    }
 }

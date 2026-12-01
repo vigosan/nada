@@ -18,6 +18,7 @@ final class Pane: NSObject {
     var failedURL: URL?
     var pending: SessionPage?
     var isPlaying = false
+    var isGuide = false
 
     init(configuration: WKWebViewConfiguration, extensionPage: Bool = false) {
         configuration.preferences.setValue(true, forKey: "developerExtrasEnabled")
@@ -40,7 +41,7 @@ final class Pane: NSObject {
     }
 
     var isBlank: Bool {
-        webView.url == nil && pending == nil
+        webView.url == nil && pending == nil && !isGuide
     }
 
     var address: URL? {
@@ -53,7 +54,7 @@ final class Pane: NSObject {
     }
 
     var sessionPage: SessionPage? {
-        address.map { SessionPage(url: $0, title: title, state: navigationState) }
+        isGuide ? nil : address.map { SessionPage(url: $0, title: title, state: navigationState) }
     }
 
     var title: String {

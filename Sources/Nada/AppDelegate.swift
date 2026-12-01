@@ -17,7 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AdBlockModule(),
         VimKeysModule(
             openInPane: { [weak self] url, webView in self?.browsers.forEach { $0.openInPane(url, from: webView) } },
-            onHints: { _, _ in }
+            onHints: { [weak self] what, webView in self?.browsers.forEach { $0.hintsChanged(what, in: webView) } }
         ),
         extensions,
         sync,

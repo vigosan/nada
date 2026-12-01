@@ -121,6 +121,7 @@ public struct Command: Sendable {
         Command(name: "bookmarks", group: .page, title: Text(en: "Bookmarks", es: "Marcadores"), action: .openBookmarks),
         Command(name: "bookmark_page", group: .page, title: Text(en: "Save to bookmarks", es: "Guardar en marcadores"), action: .bookmarkPage),
         Command(name: "downloads", group: .page, title: Text(en: "Downloads", es: "Descargas"), action: .openDownloads),
+        Command(name: "guide", group: .window, title: Strings.guide, action: .openGuide),
     ] + (1...9).map { Command(name: "goto_tab:\($0)", group: .tabs, title: Text(en: "Tab \($0)", es: "Pestaña \($0)"), action: .selectTab($0 - 1)) }
 }
 

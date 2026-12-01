@@ -114,6 +114,7 @@ public enum MenuLayout {
             ]),
         ]),
         MenuSection(title: Strings.helpMenu, entries: [
+            .command("guide", symbol: "graduationcap"),
             .system("support"),
         ]),
     ]

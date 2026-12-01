@@ -3,6 +3,10 @@ import NadaCore
 import WebKit
 
 extension BrowserController: WKNavigationDelegate {
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guideDidLoad(webView)
+    }
+
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         if webView.url?.scheme != "about" { pane(for: webView)?.failedURL = nil }
         restoreZoom(of: webView)
