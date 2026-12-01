@@ -899,7 +899,7 @@ extension BrowserController {
         if guide.step == .hint, before != .hint {
             others.values.forEach { $0.webView.evaluateJavaScript("document.activeElement?.blur()") }
         }
-        let script = GuidePage.show(guide.step, hintsShown: guide.hintsShown, guideFocused: focused)
+        let script = GuidePage.show(guide.step, hintsShown: guide.hintsShown, guideFocused: focused && palette.isHidden)
         guard script != guideShown else { return }
         guideShown = script
         pane.webView.evaluateJavaScript(script)
