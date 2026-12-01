@@ -42,4 +42,84 @@ struct ReaderTests {
         )
         #expect(title == "Cómo leer sin distracciones en la web")
     }
+
+    func toggle(_ webView: WKWebView, font: String? = nil) async throws -> String? {
+        try await evaluate(
+            "return " + Reader.toggle(background: "#101010", foreground: "#eeeeee", accent: "#3399ff", fontFamily: font, notice: "Sin artículo"),
+            in: webView
+        )
+    }
+
+    func shadowText(_ webView: WKWebView, _ expression: String) async throws -> String? {
+        try await evaluate("const root = document.getElementById('nada-reader')?.shadowRoot; return root ? String(\(expression)) : null;", in: webView)
+    }
+
+    @Test("enseña el título y los párrafos del artículo encima de la página, sin tocar la página")
+    func articleIsShownInAColumn() async throws {
+        let webView = try await page(Self.article)
+        let before: String? = try await evaluate("return document.body.innerHTML", in: webView)
+        #expect(try await toggle(webView) == "on")
+        #expect(try await shadowText(webView, "root.querySelector('h1').textContent") == "Cómo leer sin distracciones en la web")
+        let paragraphs = try await shadowText(webView, "root.querySelectorAll('p').length")
+        #expect(Int(paragraphs ?? "") ?? 0 >= 8)
+        let after: String? = try await evaluate(
+            "const copy = document.body.cloneNode(true); copy.querySelector('#nada-reader')?.remove(); return copy.innerHTML",
+            in: webView
+        )
+        #expect(after == before)
+    }
+
+    @Test("al salir la página queda donde estaba: mismo desplazamiento y sin el bloqueo de scroll")
+    func leavingRestoresThePage() async throws {
+        let webView = try await page(Self.article + "<div style='height:3000px'></div>")
+        let _: Any? = try await evaluate("scrollTo(0, 400); return null", in: webView)
+        #expect(try await toggle(webView) == "on")
+        #expect(try await toggle(webView) == "off")
+        #expect(try await evaluate("return !!document.getElementById('nada-reader')", in: webView) == false)
+        #expect(try await evaluate("return scrollY", in: webView) == 400.0)
+        #expect(try await evaluate("return document.documentElement.style.overflow", in: webView) == "")
+
+        #expect(try await toggle(webView) == "on")
+        let _: Any? = try await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return null", in: webView)
+        #expect(try await evaluate("return !!document.getElementById('nada-reader')", in: webView) == false)
+        #expect(try await evaluate("return scrollY", in: webView) == 400.0)
+    }
+
+    @Test("lo que trae el artículo no puede ejecutar nada ni enviar formularios")
+    func articleIsSanitised() async throws {
+        let hostile = Self.article.replacingOccurrences(of: "</article>", with: """
+        <p>\(Self.paragraph)<script>window.ran = 1</script><iframe src='https://example.org'></iframe>
+        <img src='x.png' onerror='window.ran = 2'><a href='javascript:window.ran=3'>pulsa</a></p>
+        <form action='/enviar'><input name='q'></form></article>
+        """)
+        let webView = try await page(hostile)
+        #expect(try await toggle(webView) == "on")
+        let left = try await shadowText(webView, "root.querySelectorAll('script, iframe, object, embed, form').length")
+        #expect(left == "0")
+        let handlers = try await shadowText(webView, "[...root.querySelectorAll('*')].filter((el) => [...el.attributes].some((a) => /^on/i.test(a.name))).length")
+        #expect(handlers == "0")
+        let scripted = try await shadowText(webView, "[...root.querySelectorAll('[href], [src]')].filter((el) => /^\\s*javascript:/i.test(el.getAttribute('href') || el.getAttribute('src'))).length")
+        #expect(scripted == "0")
+    }
+
+    @Test("en una página sin artículo no tapa nada y avisa de por qué no pasa nada")
+    func nonArticleShowsNotice() async throws {
+        let webView = try await page("<p>Hola</p>")
+        #expect(try await toggle(webView) == "none")
+        #expect(try await evaluate("return !!document.getElementById('nada-reader')", in: webView) == false)
+        #expect(try await evaluate("return document.getElementById('nada-reader-notice')?.shadowRoot?.textContent ?? ''", in: webView) == "Sin artículo")
+    }
+
+    @Test("usa los colores del tema y la fuente del config, y la del sistema si no hay ninguna")
+    func usesTheGivenLook() async throws {
+        let webView = try await page(Self.article)
+        #expect(try await toggle(webView, font: "MonoLisa") == "on")
+        let style = try await shadowText(webView, "root.querySelector('style').textContent") ?? ""
+        #expect(style.contains("#101010") && style.contains("#eeeeee") && style.contains("#3399ff"))
+        #expect(style.contains("\"MonoLisa\""))
+        let fresh = try await page(Self.article)
+        #expect(try await toggle(fresh) == "on")
+        let system = try await shadowText(fresh, "root.querySelector('style').textContent") ?? ""
+        #expect(system.contains("system-ui") && !system.contains("MonoLisa"))
+    }
 }
