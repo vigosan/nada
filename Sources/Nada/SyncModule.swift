@@ -91,13 +91,23 @@ final class SyncModule: BrowserModule {
         }
         guard let folder = prepareFolder() else { return }
         running = true
-        let installed = extensions.installedStoreExtensions
-        guard let wanted = exchange(in: folder) else { return finish() }
+        let installed: Set<String>
+        let current: SyncSnapshot
+        do {
+            installed = try Self.readable(ExtensionsModule.folder) { _ in try extensions.installedStoreExtensions }
+            current = try currentSnapshot(installed: installed)
+        } catch {
+            fail("No se puede leer \(error.path)")
+            return finish()
+        }
+        guard let wanted = exchange(in: folder, current: current) else { return finish() }
         gap = ExtensionGap(wanted: wanted, installed: installed)
         guard wanted != installed else { return finish() }
         Task { @MainActor in
             await extensions.sync(installed: wanted)
-            gap = gap.remaining(installed: extensions.installedStoreExtensions)
+            if let after = try? extensions.installedStoreExtensions {
+                gap = gap.remaining(installed: after)
+            }
             finish()
         }
     }
@@ -148,7 +158,7 @@ final class SyncModule: BrowserModule {
         watcher = source
     }
 
-    private func exchange(in folder: URL) -> Set<String>? {
+    private func exchange(in folder: URL, current: SyncSnapshot) -> Set<String>? {
         status = .waiting
         let device = Self.deviceID
         let own = folder.appending(path: "\(device).json")
@@ -181,7 +191,6 @@ final class SyncModule: BrowserModule {
                 }
             }
 
-        let current = currentSnapshot()
         var stamped = Sync.stamp(previous, current: current, defaults: Self.defaults, at: Date())
         stamped.history = library.visits.entries
         stamped.historyCleared = [previous.historyCleared, library.historyCleared].compactMap { $0 }.max()
@@ -241,23 +250,36 @@ final class SyncModule: BrowserModule {
         zoom: [:]
     )
 
-    private func currentSnapshot() -> SyncSnapshot {
-        let themes = (try? FileManager.default.contentsOfDirectory(
-            at: Self.themesFolder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles
-        )) ?? []
+    private struct Unreadable: Error {
+        let path: String
+    }
+
+    private static func readable<Value>(_ url: URL, _ read: (URL) throws -> Value) throws(Unreadable) -> Value {
+        do {
+            return try read(url)
+        } catch {
+            throw Unreadable(path: url.path)
+        }
+    }
+
+    private func currentSnapshot(installed: Set<String>) throws(Unreadable) -> SyncSnapshot {
+        if let file = library.unreadable.first { throw Unreadable(path: file.path) }
+        let themes = try Self.readable(Self.themesFolder) { try LocalFile.contents(of: $0, options: .skipsHiddenFiles) }
+        var texts: [String: String] = [:]
+        for file in themes where !file.hasDirectoryPath {
+            texts[file.lastPathComponent] = try Self.readable(file, LocalFile.text)
+        }
         let stored = UserDefaults.standard
         return SyncSnapshot(
-            config: (try? String(contentsOf: ConfigFile.url, encoding: .utf8)) ?? Config.template,
-            themes: Dictionary(themes.compactMap { file in
-                (try? String(contentsOf: file, encoding: .utf8)).map { (file.lastPathComponent, $0) }
-            }, uniquingKeysWith: { $1 }),
+            config: try Self.readable(ConfigFile.url, LocalFile.text) ?? Config.template,
+            themes: texts,
             bookmarks: Dictionary(library.bookmarks.items.map { ($0.url.absoluteString, $0) }, uniquingKeysWith: { $1 }),
             preferences: [
                 "search.engine": stored.string(forKey: "search.engine") ?? SearchEngine.duckDuckGo.rawValue,
                 "adblock.disabled": stored.bool(forKey: "adblock.disabled") ? "true" : "false",
                 "vimkeys.disabled": stored.bool(forKey: "vimkeys.disabled") ? "true" : "false",
             ],
-            extensions: gap.present(installed: extensions.installedStoreExtensions),
+            extensions: gap.present(installed: installed),
             zoom: library.zoom.factors
         )
     }

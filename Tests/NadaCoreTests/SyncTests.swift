@@ -309,4 +309,26 @@ struct SyncTests {
 
         #expect(try decoder.decode(SyncState.self, from: encoder.encode(state)) == state)
     }
+
+    @Test("un archivo que no existe se lee como vacío pero uno que existe y no se puede leer da error, para no tomar algo roto por un borrado de todo")
+    func missingIsEmptyButUnreadableFails() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let corrupt = folder.appending(path: "bookmarks.json")
+        try Data("{".utf8).write(to: corrupt)
+        let latin = folder.appending(path: "config")
+        try Data([0xFF, 0xFE, 0x00]).write(to: latin)
+        let missing = folder.appending(path: "nada")
+
+        #expect(try LocalFile.data(at: missing) == nil)
+        #expect(try LocalFile.text(at: missing) == nil)
+        #expect(try LocalFile.decode(Bookmarks.self, at: missing) == nil)
+        #expect(try LocalFile.contents(of: missing).isEmpty)
+        #expect(throws: (any Error).self) { try LocalFile.data(at: folder) }
+        #expect(throws: (any Error).self) { try LocalFile.text(at: latin) }
+        #expect(throws: (any Error).self) { try LocalFile.decode(Bookmarks.self, at: corrupt) }
+        #expect(throws: (any Error).self) { try LocalFile.contents(of: corrupt) }
+        #expect(try LocalFile.contents(of: folder).map(\.lastPathComponent).sorted() == ["bookmarks.json", "config"])
+    }
 }

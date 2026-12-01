@@ -5,17 +5,32 @@ final class Library {
     private static let historyFile = URL.applicationSupportDirectory.appending(path: "Nada/history.json")
     private static let visitsFile = URL.applicationSupportDirectory.appending(path: "Nada/visits.json")
     private static let bookmarksFile = URL.applicationSupportDirectory.appending(path: "Nada/bookmarks.json")
-    var history = (try? JSONDecoder().decode(History.self, from: Data(contentsOf: historyFile))) ?? History()
+    var history: History
     var visits: History
     var historyCleared: Date?
     var onChange: () -> Void = {}
-    var bookmarks = (try? JSONDecoder().decode(Bookmarks.self, from: Data(contentsOf: bookmarksFile))) ?? Bookmarks()
+    var bookmarks: Bookmarks
     private static let zoomFile = URL.applicationSupportDirectory.appending(path: "Nada/zoom.json")
-    var zoom = (try? JSONDecoder().decode(SiteZoom.self, from: Data(contentsOf: zoomFile))) ?? SiteZoom()
+    var zoom: SiteZoom
+    let unreadable: [URL]
     private var historySave: DispatchWorkItem?
 
     init() {
-        visits = (try? JSONDecoder().decode(History.self, from: Data(contentsOf: Self.visitsFile))) ?? history
+        var unreadable: [URL] = []
+        func load<Value: Decodable>(_ type: Value.Type, from file: URL) -> Value? {
+            do {
+                return try LocalFile.decode(type, at: file)
+            } catch {
+                NSLog("No se pudo leer %@: %@", file.path, "\(error)")
+                unreadable.append(file)
+                return nil
+            }
+        }
+        history = load(History.self, from: Self.historyFile) ?? History()
+        visits = load(History.self, from: Self.visitsFile) ?? history
+        bookmarks = load(Bookmarks.self, from: Self.bookmarksFile) ?? Bookmarks()
+        zoom = load(SiteZoom.self, from: Self.zoomFile) ?? SiteZoom()
+        self.unreadable = unreadable
     }
 
     static func save(_ value: some Encodable, to file: URL) {

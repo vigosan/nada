@@ -164,16 +164,18 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
     }
 
     var installedStoreExtensions: Set<String> {
-        Set(((try? FileManager.default.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: nil)) ?? [])
-            .filter { ChromeStore.identifier(in: $0.lastPathComponent) == $0.lastPathComponent }
-            .filter { FileManager.default.fileExists(atPath: $0.appending(path: "manifest.json").path) }
-            .map(\.lastPathComponent))
+        get throws {
+            Set(try LocalFile.contents(of: Self.folder)
+                .filter { ChromeStore.identifier(in: $0.lastPathComponent) == $0.lastPathComponent }
+                .filter { FileManager.default.fileExists(atPath: $0.appending(path: "manifest.json").path) }
+                .map(\.lastPathComponent))
+        }
     }
 
     @MainActor
     func sync(installed: Set<String>) async {
         await startup?.value
-        let present = installedStoreExtensions
+        guard let present = try? installedStoreExtensions else { return }
         for identifier in installed.subtracting(present).sorted() {
             do {
                 try await replace(identifier, with: download(identifier))
