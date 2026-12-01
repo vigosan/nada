@@ -672,7 +672,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
     private func close() {
         guard let tab = tabs.active else { return }
         let closing = tab.layout.focused
-        tab.focused?.address.map { closedPages.append($0) }
+        tab.focused.flatMap { $0.isGuide ? nil : $0.address }.map { closedPages.append($0) }
         tab.focused.map { extensions?.didCloseTab($0, windowIsClosing: false) }
         if tab.layout.closeFocused() {
             tab.panes.removeValue(forKey: closing)
