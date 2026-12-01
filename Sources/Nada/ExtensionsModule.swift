@@ -45,7 +45,7 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
             [
                 ModuleCommand(
                     id: "extension:\(context.uniqueIdentifier)",
-                    title: "Extensión: \(name(of: context))",
+                    title: Strings.extensionCommand(name(of: context))[appLanguage],
                     shortcut: shortcut(of: context.commands.first { $0.id == Self.popupCommand })
                 ),
             ] + context.commands.filter { $0.id != Self.popupCommand }.map {
@@ -56,10 +56,10 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
                 )
             }
         } + contexts.map {
-            ModuleCommand(id: "extensions.remove:\($0.uniqueIdentifier)", title: "Quitar extensión: \(name(of: $0))")
+            ModuleCommand(id: "extensions.remove:\($0.uniqueIdentifier)", title: Strings.removeExtension(name(of: $0))[appLanguage])
         } + [
-            ModuleCommand(id: "extensions.install", title: "Instalar la extensión de esta página"),
-            ModuleCommand(id: "extensions.folder", title: "Abrir carpeta de extensiones"),
+            ModuleCommand(id: "extensions.install", title: Strings.installExtensionOfThisPage[appLanguage]),
+            ModuleCommand(id: "extensions.folder", title: Strings.openExtensionsFolder[appLanguage]),
         ]
     }
 
@@ -147,9 +147,9 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
 
     private func remove(_ context: WKWebExtensionContext) {
         browser?.ask(
-            "¿Quitar «\(name(of: context))»?",
-            detail: "Se borrará la extensión de Nada.",
-            buttons: ["Quitar", "Cancelar"]
+            Strings.removeQuestion(name(of: context))[appLanguage],
+            detail: Strings.extensionWillBeDeleted[appLanguage],
+            buttons: [Strings.remove[appLanguage], Strings.cancel[appLanguage]]
         ) { [weak self] response in
             guard let self, response == .alertFirstButtonReturn else { return }
             discard(context)
@@ -334,7 +334,11 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
             completion(false)
             return
         }
-        browser.ask("«\(name(of: context))» pide permiso", detail: wanted.joined(separator: "\n"), buttons: ["Permitir", "No permitir"]) {
+        browser.ask(
+            Strings.asksForPermission(name(of: context))[appLanguage],
+            detail: wanted.joined(separator: "\n"),
+            buttons: [Strings.allow[appLanguage], Strings.dontAllow[appLanguage]]
+        ) {
             completion($0 == .alertFirstButtonReturn)
         }
     }
@@ -343,9 +347,9 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
         guard let browser else { return }
         guard let identifier = browser.focusedPane?.webView.url.flatMap({ ChromeStore.identifier(in: $0.absoluteString) }) else {
             browser.ask(
-                "Esta página no es de una extensión",
-                detail: "Abre la página de la extensión en chromewebstore.google.com y repite la orden.",
-                buttons: ["Aceptar"]
+                Strings.notAnExtensionPage[appLanguage],
+                detail: Strings.openTheStorePage[appLanguage],
+                buttons: [Strings.ok[appLanguage]]
             ) { _ in }
             return
         }
@@ -362,9 +366,9 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
             let wanted = webExtension.requestedPermissions.map(\.rawValue).sorted().joined(separator: ", ")
             let response = await withCheckedContinuation { continuation in
                 browser.ask(
-                    "¿Instalar «\(name)»?",
-                    detail: "Podrá leer y cambiar las páginas que visites.\n\nPermisos: \(wanted)",
-                    buttons: ["Instalar", "Cancelar"]
+                    Strings.installQuestion(name)[appLanguage],
+                    detail: Strings.extensionCanReadPages(permissions: wanted)[appLanguage],
+                    buttons: [Strings.install[appLanguage], Strings.cancel[appLanguage]]
                 ) { continuation.resume(returning: $0) }
             }
             guard response == .alertFirstButtonReturn else { return false }
@@ -372,7 +376,11 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
             onChange()
             return true
         } catch {
-            browser.ask("No se pudo instalar la extensión", detail: error.localizedDescription, buttons: ["Aceptar"]) { _ in }
+            browser.ask(
+                Strings.couldNotInstallExtension[appLanguage],
+                detail: error.localizedDescription,
+                buttons: [Strings.ok[appLanguage]]
+            ) { _ in }
             return false
         }
     }

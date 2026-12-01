@@ -6,7 +6,7 @@ import Testing
 struct PagesTests {
     @Test("un fallo de carga dice qué sitio falló y por qué, y ofrece reintentar")
     func errorPageExplainsTheFailure() {
-        let html = ErrorPage.html(url: URL(string: "https://example.invalid/pagina")!, reason: "No se encuentra el servidor.")
+        let html = ErrorPage.html(url: URL(string: "https://example.invalid/pagina")!, reason: "No se encuentra el servidor.", language: .es)
         #expect(html.contains("example.invalid"))
         #expect(html.contains("No se encuentra el servidor."))
         #expect(html.contains("href=\"https://example.invalid/pagina\""))
@@ -14,9 +14,27 @@ struct PagesTests {
 
     @Test("el texto del error no puede colar HTML en la página de aviso")
     func errorPageEscapesItsText() {
-        let html = ErrorPage.html(url: URL(string: "https://example.com/?a=%22%3E%3Cb%3E")!, reason: "<script>alert(1)</script>")
+        let html = ErrorPage.html(url: URL(string: "https://example.com/?a=%22%3E%3Cb%3E")!, reason: "<script>alert(1)</script>", language: .es)
         #expect(!html.contains("<script>alert(1)</script>"))
         #expect(html.contains("&lt;script&gt;"))
+    }
+
+    @Test("la página de error habla inglés a quien usa Nada en inglés, y sigue sin dejar pasar HTML de la dirección")
+    func errorPageIsWrittenInEnglish() {
+        let html = ErrorPage.html(url: URL(string: "https://example.invalid/?a=%3Cb%3E")!, reason: "<script>", language: .en)
+        #expect(html.contains("<h1>Can't open example.invalid</h1>"))
+        #expect(html.contains(">Retry</a>"))
+        #expect(html.contains("lang=\"en\""))
+        #expect(!html.contains("<script>"))
+    }
+
+    @Test("el permiso de cámara o micrófono se pregunta con una frase entera por idioma, no pegando trozos")
+    func capturePermissionIsAskedAsAWholeSentence() {
+        #expect(Strings.allowCapture(host: "meet.example", .camera)[.en] == "Allow meet.example to use the camera?")
+        #expect(Strings.allowCapture(host: "meet.example", .microphone)[.es] == "¿Permitir que meet.example use el micrófono?")
+        #expect(Strings.allowCapture(host: "meet.example", .cameraAndMicrophone)[.en] == "Allow meet.example to use the camera and microphone?")
+        #expect(Strings.downloadsInProgress(1)[.en] == "A download is in progress")
+        #expect(Strings.downloadsInProgress(3)[.es] == "Hay 3 descargas en curso")
     }
 
     @Test("un enlace pulsado con ⌘ o con el botón central se abre en otra pestaña; un clic normal sigue en la misma")

@@ -1,12 +1,14 @@
 import Foundation
 
 public enum ErrorPage {
-    public static func html(url: URL, reason: String) -> String {
-        """
+    public static func html(url: URL, reason: String, language: Language) -> String {
+        let heading = escape(Strings.cannotOpen(url.host() ?? url.absoluteString)[language])
+        return """
         <!doctype html>
+        <html lang="\(language.rawValue)">
         <meta charset="utf-8">
         <meta name="color-scheme" content="dark">
-        <title>No se puede abrir \(escape(url.host() ?? url.absoluteString))</title>
+        <title>\(heading)</title>
         <style>
           body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #1b1c27; color: #a3a7c2; font: 15px/1.6 -apple-system, sans-serif; }
           main { max-width: 32rem; padding: 2rem; }
@@ -15,9 +17,9 @@ public enum ErrorPage {
           a { color: #6cc4f2; }
         </style>
         <main>
-          <h1>No se puede abrir \(escape(url.host() ?? url.absoluteString))</h1>
+          <h1>\(heading)</h1>
           <p>\(escape(reason))</p>
-          <a href="\(escape(url.absoluteString))">Reintentar</a>
+          <a href="\(escape(url.absoluteString))">\(Strings.retry[language])</a>
         </main>
         """
     }

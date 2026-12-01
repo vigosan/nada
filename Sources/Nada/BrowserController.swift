@@ -530,7 +530,11 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             NSWorkspace.shared.setDefaultApplication(at: Bundle.main.bundleURL, toOpenURLsWithScheme: "http") { [weak self] error in
                 guard let error else { return }
                 DispatchQueue.main.async {
-                    self?.ask("No se pudo cambiar el navegador por defecto", detail: error.localizedDescription, buttons: ["Aceptar"]) { _ in }
+                    self?.ask(
+                        Strings.couldNotChangeDefaultBrowser[appLanguage],
+                        detail: error.localizedDescription,
+                        buttons: [Strings.ok[appLanguage]]
+                    ) { _ in }
                 }
             }
         case .printPage:
@@ -548,9 +552,9 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             tabs.active?.focused?.webView.evaluateJavaScript(PlaybackSpeed.change(by: faster ? 0.25 : -0.25))
         case .clearSiteData:
             ask(
-                "¿Borrar cookies y datos de sitios?",
-                detail: "Se cerrarán todas tus sesiones y se borrará lo que los sitios han guardado en este Mac.",
-                buttons: ["Borrar", "Cancelar"]
+                Strings.clearSiteDataQuestion[appLanguage],
+                detail: Strings.clearSiteDataDetail[appLanguage],
+                buttons: [Strings.clear[appLanguage], Strings.cancel[appLanguage]]
             ) { response in
                 guard response == .alertFirstButtonReturn else { return }
                 WKWebsiteDataStore.default().removeData(

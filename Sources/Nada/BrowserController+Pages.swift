@@ -19,7 +19,7 @@ extension BrowserController: WKNavigationDelegate {
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         guard let pane = pane(for: webView), let url = pane.address else { return }
         pane.failedURL = url
-        webView.loadHTMLString(ErrorPage.html(url: url, reason: "La página se ha cerrado inesperadamente."), baseURL: nil)
+        webView.loadHTMLString(ErrorPage.html(url: url, reason: Strings.pageClosedUnexpectedly[appLanguage], language: appLanguage), baseURL: nil)
     }
 
     func webView(
@@ -70,7 +70,7 @@ extension BrowserController: WKNavigationDelegate {
         initiatedByFrame frame: WKFrameInfo,
         completionHandler: @escaping () -> Void
     ) {
-        ask(message, detail: frame.securityOrigin.host, buttons: ["Aceptar"]) { _ in completionHandler() }
+        ask(message, detail: frame.securityOrigin.host, buttons: [Strings.ok[appLanguage]]) { _ in completionHandler() }
     }
 
     func webView(
@@ -79,7 +79,7 @@ extension BrowserController: WKNavigationDelegate {
         initiatedByFrame frame: WKFrameInfo,
         completionHandler: @escaping (Bool) -> Void
     ) {
-        ask(message, detail: frame.securityOrigin.host, buttons: ["Aceptar", "Cancelar"]) { completionHandler($0 == .alertFirstButtonReturn) }
+        ask(message, detail: frame.securityOrigin.host, buttons: [Strings.ok[appLanguage], Strings.cancel[appLanguage]]) { completionHandler($0 == .alertFirstButtonReturn) }
     }
 
     func webView(
@@ -91,7 +91,7 @@ extension BrowserController: WKNavigationDelegate {
     ) {
         let field = NSTextField(string: defaultText ?? "")
         field.frame = NSRect(x: 0, y: 0, width: 260, height: 24)
-        ask(prompt, detail: frame.securityOrigin.host, buttons: ["Aceptar", "Cancelar"], accessory: field) {
+        ask(prompt, detail: frame.securityOrigin.host, buttons: [Strings.ok[appLanguage], Strings.cancel[appLanguage]], accessory: field) {
             completionHandler($0 == .alertFirstButtonReturn ? field.stringValue : nil)
         }
     }
@@ -115,12 +115,16 @@ extension BrowserController: WKNavigationDelegate {
         type: WKMediaCaptureType,
         decisionHandler: @escaping (WKPermissionDecision) -> Void
     ) {
-        let device = switch type {
-        case .camera: "la cámara"
-        case .microphone: "el micrófono"
-        default: "la cámara y el micrófono"
+        let device: CaptureDevice = switch type {
+        case .camera: .camera
+        case .microphone: .microphone
+        default: .cameraAndMicrophone
         }
-        ask("¿Permitir que \(origin.host) use \(device)?", detail: "", buttons: ["Permitir", "No permitir"]) {
+        ask(
+            Strings.allowCapture(host: origin.host, device)[appLanguage],
+            detail: "",
+            buttons: [Strings.allow[appLanguage], Strings.dontAllow[appLanguage]]
+        ) {
             decisionHandler($0 == .alertFirstButtonReturn ? .grant : .deny)
         }
     }
@@ -161,9 +165,9 @@ extension BrowserController: WKNavigationDelegate {
                     return
                 }
                 self.ask(
-                    "El certificado de \(space.host) no es válido",
-                    detail: "\(reason)\n\nAlguien podría estar suplantando el sitio o leyendo lo que envías.",
-                    buttons: ["Cancelar", "Continuar de todos modos"]
+                    Strings.invalidCertificate(space.host)[appLanguage],
+                    detail: "\(reason)\n\n\(Strings.someoneCouldBeImpersonating[appLanguage])",
+                    buttons: [Strings.cancel[appLanguage], Strings.continueAnyway[appLanguage]]
                 ) {
                     guard $0 == .alertSecondButtonReturn else {
                         completionHandler(.performDefaultHandling, nil)
@@ -181,14 +185,19 @@ extension BrowserController: WKNavigationDelegate {
         _ completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
     ) {
         let user = NSTextField(frame: NSRect(x: 0, y: 30, width: 260, height: 24))
-        user.placeholderString = "Usuario"
+        user.placeholderString = Strings.user[appLanguage]
         let password = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
-        password.placeholderString = "Contraseña"
+        password.placeholderString = Strings.password[appLanguage]
         user.nextKeyView = password
         let fields = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 54))
         fields.addSubview(user)
         fields.addSubview(password)
-        ask("\(space.host) pide usuario y contraseña", detail: space.realm ?? "", buttons: ["Entrar", "Cancelar"], accessory: fields) {
+        ask(
+            Strings.asksForCredentials(space.host)[appLanguage],
+            detail: space.realm ?? "",
+            buttons: [Strings.signIn[appLanguage], Strings.cancel[appLanguage]],
+            accessory: fields
+        ) {
             guard $0 == .alertFirstButtonReturn else {
                 completionHandler(.performDefaultHandling, nil)
                 return
@@ -204,7 +213,7 @@ extension BrowserController: WKNavigationDelegate {
         guard error.code != NSURLErrorCancelled, !interrupted,
               let url = error.userInfo[NSURLErrorFailingURLErrorKey] as? URL ?? webView.url else { return }
         pane(for: webView)?.failedURL = url
-        webView.loadHTMLString(ErrorPage.html(url: url, reason: error.localizedDescription), baseURL: nil)
+        webView.loadHTMLString(ErrorPage.html(url: url, reason: error.localizedDescription, language: appLanguage), baseURL: nil)
     }
 
     func ask(

@@ -31,7 +31,11 @@ extension BrowserController: WKDownloadDelegate {
 
     func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
         guard let id = settle(download, as: .failed) else { return }
-        ask("No se pudo descargar \(downloadFiles[id]?.lastPathComponent ?? "el archivo")", detail: error.localizedDescription, buttons: ["Aceptar"]) { _ in }
+        ask(
+            Strings.couldNotDownload(downloadFiles[id]?.lastPathComponent ?? Strings.theFile[appLanguage])[appLanguage],
+            detail: error.localizedDescription,
+            buttons: [Strings.ok[appLanguage]]
+        ) { _ in }
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
@@ -50,9 +54,9 @@ extension BrowserController: WKDownloadDelegate {
 
     func confirmLeavingDownloads(count: Int, _ completion: @escaping (Bool) -> Void) {
         ask(
-            count == 1 ? "Hay una descarga en curso" : "Hay \(count) descargas en curso",
-            detail: "Si sales ahora se cancelarán.",
-            buttons: ["Seguir descargando", "Salir"]
+            Strings.downloadsInProgress(count)[appLanguage],
+            detail: Strings.downloadsWillBeCancelled[appLanguage],
+            buttons: [Strings.keepDownloading[appLanguage], Strings.quit[appLanguage]]
         ) { completion($0 == .alertSecondButtonReturn) }
     }
 

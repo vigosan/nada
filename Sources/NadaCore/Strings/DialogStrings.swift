@@ -1,0 +1,113 @@
+public enum CaptureDevice: Sendable {
+    case camera
+    case microphone
+    case cameraAndMicrophone
+}
+
+extension Strings {
+    public static let ok = Text(en: "OK", es: "Aceptar")
+    public static let cancel = Text(en: "Cancel", es: "Cancelar")
+    public static let allow = Text(en: "Allow", es: "Permitir")
+    public static let dontAllow = Text(en: "Don't Allow", es: "No permitir")
+    public static let retry = Text(en: "Retry", es: "Reintentar")
+    public static let pageClosedUnexpectedly = Text(
+        en: "The page closed unexpectedly.",
+        es: "La página se ha cerrado inesperadamente."
+    )
+    public static let someoneCouldBeImpersonating = Text(
+        en: "Someone could be impersonating the site or reading what you send.",
+        es: "Alguien podría estar suplantando el sitio o leyendo lo que envías."
+    )
+    public static let continueAnyway = Text(en: "Continue Anyway", es: "Continuar de todos modos")
+    public static let user = Text(en: "User", es: "Usuario")
+    public static let password = Text(en: "Password", es: "Contraseña")
+    public static let signIn = Text(en: "Sign In", es: "Entrar")
+    public static let couldNotChangeDefaultBrowser = Text(
+        en: "Couldn't change the default browser",
+        es: "No se pudo cambiar el navegador por defecto"
+    )
+    public static let clearSiteDataQuestion = Text(en: "Clear cookies and site data?", es: "¿Borrar cookies y datos de sitios?")
+    public static let clearSiteDataDetail = Text(
+        en: "You will be signed out everywhere and what sites have saved on this Mac will be deleted.",
+        es: "Se cerrarán todas tus sesiones y se borrará lo que los sitios han guardado en este Mac."
+    )
+    public static let clear = Text(en: "Clear", es: "Borrar")
+    public static let theFile = Text(en: "the file", es: "el archivo")
+    public static let downloadsWillBeCancelled = Text(en: "If you quit now they will be cancelled.", es: "Si sales ahora se cancelarán.")
+    public static let keepDownloading = Text(en: "Keep Downloading", es: "Seguir descargando")
+    public static let quit = Text(en: "Quit", es: "Salir")
+    public static let installExtensionOfThisPage = Text(en: "Install this page's extension", es: "Instalar la extensión de esta página")
+    public static let openExtensionsFolder = Text(en: "Open extensions folder", es: "Abrir carpeta de extensiones")
+    public static let extensionWillBeDeleted = Text(en: "The extension will be deleted from Nada.", es: "Se borrará la extensión de Nada.")
+    public static let remove = Text(en: "Remove", es: "Quitar")
+    public static let install = Text(en: "Install", es: "Instalar")
+    public static let notAnExtensionPage = Text(en: "This page is not an extension's", es: "Esta página no es de una extensión")
+    public static let openTheStorePage = Text(
+        en: "Open the extension's page on chromewebstore.google.com and run the command again.",
+        es: "Abre la página de la extensión en chromewebstore.google.com y repite la orden."
+    )
+    public static let couldNotInstallExtension = Text(en: "Couldn't install the extension", es: "No se pudo instalar la extensión")
+
+    public static func cannotOpen(_ site: String) -> Text {
+        Text(en: "Can't open \(site)", es: "No se puede abrir \(site)")
+    }
+
+    public static func allowCapture(host: String, _ device: CaptureDevice) -> Text {
+        switch device {
+        case .camera:
+            Text(en: "Allow \(host) to use the camera?", es: "¿Permitir que \(host) use la cámara?")
+        case .microphone:
+            Text(en: "Allow \(host) to use the microphone?", es: "¿Permitir que \(host) use el micrófono?")
+        case .cameraAndMicrophone:
+            Text(
+                en: "Allow \(host) to use the camera and microphone?",
+                es: "¿Permitir que \(host) use la cámara y el micrófono?"
+            )
+        }
+    }
+
+    public static func invalidCertificate(_ host: String) -> Text {
+        Text(en: "The certificate of \(host) is not valid", es: "El certificado de \(host) no es válido")
+    }
+
+    public static func asksForCredentials(_ host: String) -> Text {
+        Text(en: "\(host) asks for a user and password", es: "\(host) pide usuario y contraseña")
+    }
+
+    public static func couldNotDownload(_ name: String) -> Text {
+        Text(en: "Couldn't download \(name)", es: "No se pudo descargar \(name)")
+    }
+
+    public static func downloadsInProgress(_ count: Int) -> Text {
+        count == 1
+            ? Text(en: "A download is in progress", es: "Hay una descarga en curso")
+            : Text(en: "\(count) downloads are in progress", es: "Hay \(count) descargas en curso")
+    }
+
+    public static func extensionCommand(_ name: String) -> Text {
+        Text(en: "Extension: \(name)", es: "Extensión: \(name)")
+    }
+
+    public static func removeExtension(_ name: String) -> Text {
+        Text(en: "Remove extension: \(name)", es: "Quitar extensión: \(name)")
+    }
+
+    public static func removeQuestion(_ name: String) -> Text {
+        Text(en: "Remove \"\(name)\"?", es: "¿Quitar «\(name)»?")
+    }
+
+    public static func asksForPermission(_ name: String) -> Text {
+        Text(en: "\"\(name)\" asks for permission", es: "«\(name)» pide permiso")
+    }
+
+    public static func installQuestion(_ name: String) -> Text {
+        Text(en: "Install \"\(name)\"?", es: "¿Instalar «\(name)»?")
+    }
+
+    public static func extensionCanReadPages(permissions: String) -> Text {
+        Text(
+            en: "It will be able to read and change the pages you visit.\n\nPermissions: \(permissions)",
+            es: "Podrá leer y cambiar las páginas que visites.\n\nPermisos: \(permissions)"
+        )
+    }
+}
