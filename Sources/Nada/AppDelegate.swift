@@ -132,7 +132,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         (browsers.last { !$0.isPrivate } ?? browser)?.saveState()
-        sync.sync()
+        sync.syncBeforeQuitting()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

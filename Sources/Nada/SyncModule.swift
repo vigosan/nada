@@ -16,7 +16,10 @@ final class SyncModule: BrowserModule {
     private var again = false
     private var retry = false
     private var applying = false
+    private var changed = false
+    private var seen: [String: Date]?
     private var pending: DispatchWorkItem?
+    private let queue = DispatchQueue(label: "nada.sync")
     private var watcher: DispatchSourceFileSystemObject?
     private var activation: NSObjectProtocol?
 
@@ -74,15 +77,31 @@ final class SyncModule: BrowserModule {
 
     func syncSoon() {
         guard !applying else { return }
-        pending?.cancel()
-        let work = DispatchWorkItem { [weak self] in self?.sync() }
+        changed = true
+        schedule()
+    }
+
+    func sync(retrying: Bool = false) {
+        changed = true
+        retry = retry || retrying
+        run(blocking: false)
+    }
+
+    func syncBeforeQuitting() {
+        changed = true
+        run(blocking: true)
+    }
+
+    private func schedule() {
+        guard pending == nil else { return }
+        let work = DispatchWorkItem { [weak self] in self?.run(blocking: false) }
         pending = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
     }
 
-    func sync(retrying: Bool = false) {
+    private func run(blocking: Bool) {
         pending?.cancel()
-        retry = retry || retrying
+        pending = nil
         guard !Self.disabled else {
             status = .off
             return
@@ -92,17 +111,90 @@ final class SyncModule: BrowserModule {
             return
         }
         guard let folder = prepareFolder() else { return }
+        guard let device = Self.deviceID else { return fail("No se puede identificar este Mac") }
         running = true
-        let installed: Set<String>
-        let current: SyncSnapshot
+        let local: (installed: Set<String>, current: SyncSnapshot)
         do {
-            installed = try Self.readable(ExtensionsModule.folder) { _ in try extensions.installedStoreExtensions }
-            current = try currentSnapshot(installed: installed)
+            local = try localSnapshot()
         } catch {
             fail("No se puede leer \(error.path)")
             return finish()
         }
-        guard let wanted = exchange(in: folder, current: current) else { return finish() }
+        let request = Request(
+            folder: folder,
+            device: device,
+            current: local.current,
+            visits: library.visits.entries,
+            history: library.history.entries,
+            cleared: library.historyCleared,
+            seen: changed ? nil : seen
+        )
+        changed = false
+        background(blocking, { Self.exchange(request) }) { [self] outcome in
+            receive(outcome, of: request, installed: local.installed, blocking: blocking)
+        }
+    }
+
+    private func background<Value>(_ blocking: Bool, _ work: @escaping () -> Value, then: @escaping (Value) -> Void) {
+        if blocking {
+            then(queue.sync(execute: work))
+        } else {
+            queue.async {
+                let value = work()
+                DispatchQueue.main.async { then(value) }
+            }
+        }
+    }
+
+    private func receive(_ outcome: Outcome, of request: Request, installed: Set<String>, blocking: Bool) {
+        let exchange: Exchange
+        switch outcome {
+        case .unchanged:
+            return finish()
+        case .waiting:
+            status = .waiting
+            return finish()
+        case .failed(let message):
+            fail(message)
+            return finish()
+        case .merged(let merged):
+            exchange = merged
+        }
+        guard (try? localSnapshot())?.current == request.current else {
+            changed = true
+            schedule()
+            return finish()
+        }
+        do {
+            if try applyFiles(exchange.received, over: request.current) {
+                applying = true
+                reloadConfig()
+                applying = false
+            }
+        } catch {
+            fail("No se puede escribir en \(ConfigFile.url.deletingLastPathComponent().path)")
+            return finish()
+        }
+        apply(exchange, over: request)
+        let own = request.folder.appending(path: "\(request.device).json")
+        background(blocking, {
+            Result { if exchange.data != exchange.ownData { try exchange.data.write(to: own, options: .atomic) } }
+        }) { [self] written in
+            guard case .success = written else {
+                fail("No se puede escribir en \(request.folder.path)")
+                return finish()
+            }
+            seen = exchange.seen
+            if exchange.unreadable.isEmpty {
+                status = .synced(Date())
+            } else {
+                fail("No se puede leer \(exchange.unreadable.joined(separator: ", "))")
+            }
+            install(exchange.received.extensions.filter { ChromeStore.identifier(in: $0) == $0 }, installed: installed)
+        }
+    }
+
+    private func install(_ wanted: Set<String>, installed: Set<String>) {
         let attempt = gap.attempt(wanted: wanted, retrying: retry)
         retry = false
         gap = ExtensionGap(wanted: wanted, installed: installed)
@@ -127,7 +219,7 @@ final class SyncModule: BrowserModule {
         running = false
         if again {
             again = false
-            sync()
+            run(blocking: false)
         }
     }
 
@@ -163,88 +255,101 @@ final class SyncModule: BrowserModule {
         let descriptor = open(folder.path, O_EVTONLY)
         guard descriptor >= 0 else { return }
         let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: descriptor, eventMask: .write, queue: .main)
-        source.setEventHandler { [weak self] in self?.syncSoon() }
+        source.setEventHandler { [weak self] in self?.schedule() }
         source.setCancelHandler { close(descriptor) }
         source.resume()
         watcher = source
     }
 
-    private func exchange(in folder: URL, current: SyncSnapshot) -> Set<String>? {
-        status = .waiting
-        guard let device = Self.deviceID else {
-            fail("No se puede identificar este Mac")
-            return nil
-        }
-        let own = folder.appending(path: "\(device).json")
+    private struct Request {
+        let folder: URL
+        let device: String
+        let current: SyncSnapshot
+        let visits: [HistoryEntry]
+        let history: [HistoryEntry]
+        let cleared: Date?
+        let seen: [String: Date]?
+    }
+
+    private struct Exchange {
+        let merged: SyncState
+        let received: SyncSnapshot
+        let data: Data
+        let ownData: Data?
+        let unreadable: [String]
+        let seen: [String: Date]
+        let history: (all: History, own: History)?
+    }
+
+    private enum Outcome {
+        case unchanged, waiting, failed(String), merged(Exchange)
+    }
+
+    private static func exchange(_ request: Request) -> Outcome {
+        let folder = request.folder
+        let own = folder.appending(path: "\(request.device).json")
         let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
         for name in names where name.hasPrefix(".") && name.hasSuffix(".json.icloud") {
             try? FileManager.default.startDownloadingUbiquitousItem(at: folder.appending(path: String(name.dropFirst().dropLast(7))))
         }
-        guard !names.contains(".\(device).json.icloud"), Self.isDownloaded(own) else { return nil }
+        guard !names.contains(".\(request.device).json.icloud"), isDownloaded(own) else { return .waiting }
+        let files = Sync.otherDevices(in: names, own: request.device)
+            .map { folder.appending(path: $0) }
+            .filter(isDownloaded)
+        let seen = Dictionary(uniqueKeysWithValues: files.map { ($0.lastPathComponent, modified($0) ?? .distantPast) })
+        guard seen != request.seen else { return .unchanged }
+
         var ownData: Data?
         var previous = SyncState(device: Host.current().localizedName ?? "Mac")
         if FileManager.default.fileExists(atPath: own.path) {
             guard let data = try? Data(contentsOf: own), let state = try? Sync.state(from: data) else {
-                fail("No se puede leer \(own.path)")
-                return nil
+                return .failed("No se puede leer \(own.path)")
             }
             ownData = data
             previous = state
         }
         var unreadable: [String] = []
-        let others = Sync.otherDevices(in: names, own: device)
-            .map { folder.appending(path: $0) }
-            .filter(Self.isDownloaded)
-            .compactMap { file -> SyncState? in
-                do {
-                    return try Sync.state(from: Data(contentsOf: file))
-                } catch {
-                    NSLog("Sincronización: %@ %@", file.path, "\(error)")
-                    unreadable.append(file.path)
-                    return nil
-                }
+        let others = files.compactMap { file -> SyncState? in
+            do {
+                return try Sync.state(from: Data(contentsOf: file))
+            } catch {
+                NSLog("Sincronización: %@ %@", file.path, "\(error)")
+                unreadable.append(file.path)
+                return nil
             }
+        }
 
+        let current = request.current
         var stamped = Sync.stamp(
-            previous, current: current, defaults: Self.defaults, at: Date(),
-            configModified: Self.modified(ConfigFile.url),
+            previous, current: current, defaults: defaults, at: Date(),
+            configModified: modified(ConfigFile.url),
             themesModified: current.themes.keys.reduce(into: [:]) { dates, name in
-                dates[name] = Self.modified(Self.themesFolder.appending(path: name))
+                dates[name] = modified(themesFolder.appending(path: name))
             }
         )
-        stamped.history = library.visits.entries
-        stamped.historyCleared = [previous.historyCleared, library.historyCleared].compactMap { $0 }.max()
+        stamped.history = request.visits
+        stamped.historyCleared = [previous.historyCleared, request.cleared].compactMap { $0 }.max()
         let merged = Sync.merge(stamped, with: others)
-        let received = Sync.snapshot(of: merged)
-
-        do {
-            if try applyFiles(received, over: current) {
-                applying = true
-                reloadConfig()
-                applying = false
-            }
-        } catch {
-            fail("No se puede escribir en \(ConfigFile.url.deletingLastPathComponent().path)")
-            return nil
-        }
 
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        do {
-            let data = try encoder.encode(merged)
-            if data != ownData { try data.write(to: own, options: .atomic) }
-        } catch {
-            fail("No se puede escribir en \(folder.path)")
-            return nil
-        }
-        apply(merged, received: received, others: others, over: current)
-        if unreadable.isEmpty {
-            status = .synced(Date())
-        } else {
-            fail("No se puede leer \(unreadable.joined(separator: ", "))")
-        }
-        return received.extensions.filter { ChromeStore.identifier(in: $0) == $0 }
+        encoder.outputFormatting = .sortedKeys
+        guard let data = try? encoder.encode(merged) else { return .failed("No se puede escribir en \(folder.path)") }
+
+        let history = Sync.history(of: [merged] + others, cleared: merged.historyCleared)
+        let visits = Sync.history(of: [merged], cleared: merged.historyCleared)
+        let historyChanged = history.entries != History(entries: request.history).entries
+            || visits.entries != History(entries: request.visits).entries
+
+        return .merged(Exchange(
+            merged: merged,
+            received: Sync.snapshot(of: merged),
+            data: data,
+            ownData: ownData,
+            unreadable: unreadable,
+            seen: seen,
+            history: historyChanged ? (history, visits) : nil
+        ))
     }
 
     private static func modified(_ file: URL) -> Date? {
@@ -284,6 +389,11 @@ final class SyncModule: BrowserModule {
         } catch {
             throw Unreadable(path: url.path)
         }
+    }
+
+    private func localSnapshot() throws(Unreadable) -> (installed: Set<String>, current: SyncSnapshot) {
+        let installed = try Self.readable(ExtensionsModule.folder) { _ in try extensions.installedStoreExtensions }
+        return (installed, try currentSnapshot(installed: installed))
     }
 
     private func currentSnapshot(installed: Set<String>) throws(Unreadable) -> SyncSnapshot {
@@ -326,7 +436,10 @@ final class SyncModule: BrowserModule {
         return !themes.isEmpty || received.config != current.config
     }
 
-    private func apply(_ merged: SyncState, received: SyncSnapshot, others: [SyncState], over current: SyncSnapshot) {
+    private func apply(_ exchange: Exchange, over request: Request) {
+        let merged = exchange.merged
+        let received = exchange.received
+        let current = request.current
         let bookmarksChanged = received.bookmarks != current.bookmarks
         if bookmarksChanged {
             library.bookmarks = Bookmarks(items: Sync.bookmarks(merged.bookmarks, keepingOrderOf: library.bookmarks.items))
@@ -347,14 +460,14 @@ final class SyncModule: BrowserModule {
         }
         if !preferences.isEmpty { preferencesChanged() }
 
-        let history = Sync.history(of: [merged] + others, cleared: merged.historyCleared)
-        let visits = Sync.history(of: [merged], cleared: merged.historyCleared)
-        let historyChanged = history.entries != History(entries: library.history.entries).entries
-            || visits.entries != History(entries: library.visits.entries).entries
-        if historyChanged {
-            library.history = history
-            library.visits = visits
+        let history = exchange.history.flatMap { history in
+            library.visits.entries == request.visits && library.historyCleared == request.cleared ? history : nil
         }
+        if let history {
+            library.history = history.all
+            library.visits = history.own
+        }
+        let historyChanged = history != nil
 
         applying = true
         if bookmarksChanged { library.saveBookmarks() }
