@@ -160,4 +160,15 @@ struct BookmarksTests {
         let items = Palette.bookmarkSaveItems(query: "uncategorized", bookmarks: Bookmarks(), page: page, language: .en)
         #expect(items.map(\.action) == [.saveBookmark(category: "Sin categoría")])
     }
+
+    @Test("renombrar a «Uncategorized» en inglés lleva a la categoría de siempre, no a una segunda con el mismo nombre en pantalla")
+    func renamingToTheTranslatedNameUsesTheStoredCategory() {
+        let items = Palette.bookmarkRenameItems(query: "uncategorized", category: "Trabajo", language: .en)
+        #expect(items.map(\.action) == [.renameBookmarkCategory(from: "Trabajo", to: "Sin categoría")])
+    }
+
+    @Test("escribir el nombre que ya se ve en pantalla no es renombrar")
+    func typingTheShownNameIsNotARename() {
+        #expect(Palette.bookmarkRenameItems(query: "Uncategorized", category: "Sin categoría", language: .en).isEmpty)
+    }
 }

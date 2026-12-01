@@ -217,8 +217,11 @@ public enum Palette {
 
     public static func bookmarkRenameItems(query: String, category: String, language: Language) -> [PaletteItem] {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, text != category else { return [] }
-        return [PaletteItem(title: Strings.rename(to: text)[language], shortcut: "↵", action: .renameBookmarkCategory(from: category, to: text))]
+        let shown = Strings.uncategorized[language]
+        let builtIn = text.compare(shown, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+        let name = builtIn ? Bookmarks.uncategorized : text
+        guard !text.isEmpty, name != category else { return [] }
+        return [PaletteItem(title: Strings.rename(to: text)[language], shortcut: "↵", action: .renameBookmarkCategory(from: category, to: name))]
     }
 
     public static func downloadItems(query: String, downloads: DownloadList, selected: Int?, language: Language) -> [PaletteItem] {

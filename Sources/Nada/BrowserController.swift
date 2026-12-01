@@ -496,7 +496,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         case .openBookmarkCategory(let category):
             openPalette(mode: .bookmarks(category))
         case .editBookmarkCategory(let category):
-            openPalette(prefill: category, mode: .renameBookmarkCategory(category))
+            openPalette(prefill: Bookmarks.displayName(of: category, appLanguage), mode: .renameBookmarkCategory(category))
         case .renameBookmarkCategory(let category, let name):
             library.bookmarks.rename(category: category, to: name)
             library.saveBookmarks()
