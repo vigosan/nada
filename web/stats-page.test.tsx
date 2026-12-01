@@ -75,6 +75,14 @@ describe("stats page", () => {
     for (const lang of LANGS) expect(content[lang].stats.how.join(" "), lang).toMatch(lang === "es" ? /actualiza/ : /update/);
   });
 
+  it("explains under how it is counted that the total also includes test and older versions, so nobody expects the table rows to add up to it", () => {
+    const sentence = {
+      en: "The total includes test (pre-release) versions and older versions; the table lists only the latest stable ones.",
+      es: "El total incluye las versiones de prueba (preliminares) y las versiones antiguas; la tabla solo muestra las últimas versiones estables.",
+    };
+    for (const lang of LANGS) expect(page(stats, lang), lang).toContain(`<span>${sentence[lang]}</span>`);
+  });
+
   it("shows a calm message and no figures when GitHub cannot be reached, rather than a made-up zero", () => {
     for (const lang of LANGS) {
       const html = page(null, lang);

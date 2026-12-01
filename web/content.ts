@@ -216,6 +216,7 @@ const en = {
     how: [
       "Every download of Nada.zip from GitHub counts: the one from this page and the one the app makes when it updates itself, since both fetch the same file. So these are downloads, not people.",
       "Bots that fetch every file are counted too, because there is no file only they ask for.",
+      "The total includes test (pre-release) versions and older versions; the table lists only the latest stable ones.",
     ],
     error: "The figures could not be loaded. Try reloading the page.",
   },
@@ -426,6 +427,7 @@ const es: Content = {
     how: [
       "Cuenta cada descarga de Nada.zip desde GitHub: la de esta página y la que hace la app cuando se actualiza sola, porque las dos bajan el mismo fichero. Así que son descargas, no personas.",
       "También cuentan los programas automáticos que se bajan todos los ficheros, porque no hay ningún fichero que solo pidan ellos.",
+      "El total incluye las versiones de prueba (preliminares) y las versiones antiguas; la tabla solo muestra las últimas versiones estables.",
     ],
     error: "No se han podido cargar las cifras. Prueba a recargar la página.",
   },
