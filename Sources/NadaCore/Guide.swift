@@ -73,3 +73,29 @@ public struct Guide: Equatable, Sendable {
         }
     }
 }
+
+public struct GuideKey: Equatable, Sendable {
+    public let step: GuideStep
+    public let keys: String
+}
+
+extension Guide {
+    public static func keys(bindings: KeyBindings, vimKeys: Bool, split: SplitAxis) -> [GuideKey] {
+        let labels: [(GuideStep, String)] = [
+            (.palette, bindings.label(for: .togglePalette)),
+            (.split, bindings.label(for: .split(.horizontal))),
+            (.open, "↵"),
+            (.hint, vimKeys ? "f" : ""),
+            (.back, bindings.label(for: .focusPane(split == .horizontal ? .left : .up))),
+            (.close, bindings.label(for: .closeTab)),
+        ]
+        let splits = !labels[1].1.isEmpty
+        return labels
+            .filter { step, keys in step == .close || !keys.isEmpty && (splits || step == .palette) }
+            .map { GuideKey(step: $0.0, keys: $0.1) }
+    }
+
+    public static func showsOnLaunch(shown: Bool, hasSession: Bool, hasHistory: Bool, isPrivate: Bool) -> Bool {
+        !shown && !hasSession && !hasHistory && !isPrivate
+    }
+}
