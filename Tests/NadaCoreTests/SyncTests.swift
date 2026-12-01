@@ -284,4 +284,18 @@ struct SyncTests {
         #expect(remaining.leftover == ["dddd"])
         #expect(remaining.present(installed: after) == ["aaaa", "cccc", "zzzz"])
     }
+
+    @Test("un borrado, una extensión quitada y un zoom quitado sobreviven a escribirse y leerse del archivo, para que ningún Mac los reviva")
+    func tombstonesRoundTrip() throws {
+        var state = SyncState(device: "A")
+        state.bookmarks[github.absoluteString] = Stamped(value: nil, modified: t0)
+        state.extensions["aaaa"] = Stamped(value: false, modified: t0)
+        state.zoom["example.com"] = Stamped(value: nil, modified: now)
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+
+        #expect(try decoder.decode(SyncState.self, from: encoder.encode(state)) == state)
+    }
 }
