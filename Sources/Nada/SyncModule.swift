@@ -318,10 +318,7 @@ final class SyncModule: BrowserModule {
     private func apply(_ merged: SyncState, received: SyncSnapshot, others: [SyncState], over current: SyncSnapshot) {
         let bookmarksChanged = received.bookmarks != current.bookmarks
         if bookmarksChanged {
-            library.bookmarks = Bookmarks(items: merged.bookmarks
-                .compactMap { key, stamped in stamped.value.map { (stamped.modified, key, $0) } }
-                .sorted { ($0.0, $0.1) < ($1.0, $1.1) }
-                .map(\.2))
+            library.bookmarks = Bookmarks(items: Sync.bookmarks(merged.bookmarks, keepingOrderOf: library.bookmarks.items))
         }
 
         let zoomChanged = received.zoom != current.zoom

@@ -356,4 +356,20 @@ struct SyncTests {
         #expect(restamped.config?.modified == now)
         #expect(restamped.themes["oscuro"]?.modified == now)
     }
+
+    @Test("los marcadores que ya tenías conservan su orden y los que llegan de otro Mac se añaden al final, para que tus categorías no se reordenen")
+    func receivedBookmarksKeepLocalOrder() {
+        func mark(_ name: String, in category: String = "Casa") -> Bookmark {
+            Bookmark(url: URL(string: "https://\(name).example/")!, title: name, category: category)
+        }
+        let local = [mark("zeta"), mark("alfa"), mark("borrado")]
+        var merged: [String: Stamped<Bookmark?>] = [:]
+        merged[mark("zeta").url.absoluteString] = Stamped(value: mark("zeta"), modified: now)
+        merged[mark("alfa").url.absoluteString] = Stamped(value: mark("alfa", in: "Trabajo"), modified: t1)
+        merged[mark("borrado").url.absoluteString] = Stamped(value: nil, modified: now)
+        merged[mark("nuevo").url.absoluteString] = Stamped(value: mark("nuevo"), modified: now)
+        merged[mark("viejo").url.absoluteString] = Stamped(value: mark("viejo"), modified: t0)
+
+        #expect(Sync.bookmarks(merged, keepingOrderOf: local) == [mark("zeta"), mark("alfa", in: "Trabajo"), mark("viejo"), mark("nuevo")])
+    }
 }

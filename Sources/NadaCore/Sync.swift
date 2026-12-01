@@ -216,6 +216,19 @@ extension Sync {
     }
 }
 
+extension Sync {
+    public static func bookmarks(_ merged: [String: Stamped<Bookmark?>], keepingOrderOf local: [Bookmark]) -> [Bookmark] {
+        let known = Set(local.map(\.url.absoluteString))
+        let kept = local.compactMap { merged[$0.url.absoluteString]?.value }
+        let added = merged
+            .filter { !known.contains($0.key) }
+            .compactMap { key, stamped in stamped.value.map { (stamped.modified, key, $0) } }
+            .sorted { ($0.0, $0.1) < ($1.0, $1.1) }
+            .map(\.2)
+        return kept + added
+    }
+}
+
 public struct ExtensionGap: Equatable {
     public var missing: Set<String>
     public var leftover: Set<String>
