@@ -19,7 +19,7 @@ public enum GuidePage {
                  font: 15px/1.5 system-ui, -apple-system, sans-serif; -webkit-user-select: none; cursor: default; }
           main { width: min(30rem, 100% - 3rem); text-align: center; }
           section[hidden] { display: none; }
-          section { animation: enter 220ms cubic-bezier(.2, .8, .2, 1); }
+          section.enter { animation: enter 220ms cubic-bezier(.2, .8, .2, 1); }
           .keys { display: flex; justify-content: center; gap: .5rem; margin-bottom: 1.75rem; }
           kbd { min-width: 3.25rem; padding: .7rem .9rem; border-radius: .75rem; box-sizing: border-box;
                 background: color-mix(in srgb, var(--fg) 7%, var(--bg)); border: 1px solid color-mix(in srgb, var(--fg) 18%, var(--bg));
@@ -46,7 +46,7 @@ public enum GuidePage {
           .away footer [data-focus="away"] { display: inline; }
           @keyframes enter { from { opacity: 0; transform: translateY(6px); } }
           @media (prefers-reduced-motion: reduce) {
-            section { animation: fade 160ms linear; }
+            section.enter { animation: fade 160ms linear; }
             kbd { transition: color 90ms linear; }
             .pressed kbd { transform: none; border-bottom-width: 4px; }
             @keyframes fade { from { opacity: 0; } }
@@ -61,13 +61,17 @@ public enum GuidePage {
           (() => {
             const steps = [...document.querySelectorAll("section")];
             const dots = [...document.querySelectorAll(".dots b")];
-            const show = (name) => {
+            const show = (name, animate) => {
               const index = Math.max(0, steps.findIndex((s) => s.dataset.step === name));
-              steps.forEach((s, i) => { s.hidden = i !== index; s.classList.remove("pressed"); });
+              steps.forEach((s, i) => {
+                s.hidden = i !== index;
+                s.classList.remove("pressed");
+                s.classList.toggle("enter", animate && i === index);
+              });
               dots.forEach((d, i) => d.classList.toggle("on", i <= index));
             };
             let current = steps[0]?.dataset.step;
-            show(current);
+            show(current, false);
             window.nadaGuide = {
               show(name, hintsShown, guideFocused) {
                 document.body.classList.toggle("hints", hintsShown);
@@ -77,7 +81,7 @@ public enum GuidePage {
                 current = name;
                 const quick = matchMedia("(prefers-reduced-motion: reduce)").matches;
                 leaving?.classList.add("pressed");
-                setTimeout(() => show(name), quick ? 0 : 160);
+                setTimeout(() => show(name, document.visibilityState === "visible"), quick ? 0 : 160);
               },
             };
             addEventListener("keydown", (event) => {

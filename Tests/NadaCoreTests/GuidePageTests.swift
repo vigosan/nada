@@ -47,4 +47,10 @@ struct GuidePageTests {
     func theShowCommandNamesTheStep() {
         #expect(GuidePage.show(.hint, hintsShown: true, guideFocused: false) == "window.nadaGuide.show(\"hint\", true, false)")
     }
+
+    @Test("el primer paso se ve nada más cargar, sin depender de que una animación llegue a correr con la ventana detrás")
+    func firstStepNeedsNoAnimation() {
+        #expect(!page(.es).contains("section { animation"))
+        #expect(page(.es).contains("show(current, false)"))
+    }
 }
