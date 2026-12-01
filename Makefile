@@ -39,6 +39,7 @@ app:
 	install_name_tool -add_rpath @executable_path/../Frameworks $(APP)/Contents/MacOS/Nada
 	cp -R $(PRODUCTS)/Sparkle.framework $(APP)/Contents/Frameworks/
 	cp App/Info.plist $(APP)/Contents/Info.plist
+	cp -R App/en.lproj App/es.lproj $(APP)/Contents/Resources/
 	/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $(VERSION)" -c "Set :CFBundleVersion $(BUILD)" $(APP)/Contents/Info.plist
 	cp -R "$(FILTERS_DIR)" $(APP)/Contents/Resources/filters
 	swift scripts/make-icon.swift dist/AppIcon.iconset

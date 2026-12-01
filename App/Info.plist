@@ -2,6 +2,13 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>en</string>
+        <string>es</string>
+    </array>
     <key>CFBundleName</key>
     <string>Nada</string>
     <key>CFBundleDisplayName</key>
@@ -35,9 +42,9 @@
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
     <key>NSCameraUsageDescription</key>
-    <string>Una web que has abierto quiere usar la cámara.</string>
+    <string>A website you opened wants to use the camera.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Una web que has abierto quiere usar el micrófono.</string>
+    <string>A website you opened wants to use the microphone.</string>
     <key>NSAppTransportSecurity</key>
     <dict>
         <key>NSAllowsArbitraryLoadsInWebContent</key>
