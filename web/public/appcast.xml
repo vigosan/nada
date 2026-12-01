@@ -3,6 +3,15 @@
     <channel>
         <title>Nada</title>
         <item>
+            <title>0.1.6</title>
+            <pubDate>Tue, 01 Dec 2026 13:30:26 +0100</pubDate>
+            <link>https://nada.vicent.io</link>
+            <sparkle:version>7</sparkle:version>
+            <sparkle:shortVersionString>0.1.6</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.4</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/vigosan/nada/releases/download/v0.1.6/Nada.zip" length="4490629" type="application/octet-stream" sparkle:edSignature="7kt1Q7yaH+AKpyxX4HhBsjSuB0OHZgggzvmlb/Ow5VUL0X4XVFok8dRCt8qWc/ZhIlcp0M/HPprRMT7eL8WqBA=="/>
+        </item>
+        <item>
             <title>0.1.5</title>
             <pubDate>Mon, 30 Nov 2026 13:01:08 +0100</pubDate>
             <link>https://nada.vicent.io</link>
@@ -19,15 +28,6 @@
             <sparkle:shortVersionString>0.1.4</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>15.4</sparkle:minimumSystemVersion>
             <enclosure url="https://github.com/vigosan/nada/releases/download/v0.1.4/Nada.zip" length="4221558" type="application/octet-stream" sparkle:edSignature="Gm5qS4zGtwjDY347hdO002SGoerrHcLDgsoVBMOLi9bSdV5tMet0+Omk6gUB8j/JW+c9ZUHWegdgxV15zUraBw=="/>
-        </item>
-        <item>
-            <title>0.1.3</title>
-            <pubDate>Mon, 30 Nov 2026 08:58:29 +0100</pubDate>
-            <link>https://nada.vicent.io</link>
-            <sparkle:version>4</sparkle:version>
-            <sparkle:shortVersionString>0.1.3</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>15.4</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/vigosan/nada/releases/download/v0.1.3/Nada.zip" length="4217407" type="application/octet-stream" sparkle:edSignature="/mJ3ssxoKkkOd8WwHNNbJVjsmjoHid3h0kd02fNvkrMlpXLwEjoO8P1nWjezdZYNcILbSMFuj+y5WU64iswwCg=="/>
         </item>
         <item>
             <title>0.1.1</title>
