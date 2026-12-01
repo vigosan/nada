@@ -7,11 +7,7 @@ import { content, LANGS, SITE_URL } from "./content";
 import type { Stats } from "./stats";
 
 const stats: Stats = {
-  days: [
-    { date: "2026-11-18", downloads: 3, estimated: true },
-    { date: "2026-11-21", downloads: 6, estimated: true },
-    { date: "2026-11-29", downloads: 11 },
-  ],
+  total: 11,
   versions: [
     { version: "v0.1.2", downloads: 4 },
     { version: "v0.1.1", downloads: 4 },
@@ -27,23 +23,46 @@ const text = (html: string, testid: string) => {
 const page = (s: Stats | null, lang: "en" | "es" = "es") => renderToStaticMarkup(<StatsPage c={content[lang]} stats={s} />);
 
 describe("stats page", () => {
-  it("heads with the total downloads on the latest day, the figure the hero pill also shows", () => {
+  it("heads with the total downloads, the figure the hero pill also shows", () => {
     expect(text(page(stats), "stats-total")).toBe("11");
   });
 
+  it("names what the big number counts right above it, as downloads, since installs and updates are the same file and cannot be told apart", () => {
+    for (const lang of LANGS) {
+      const html = page(stats, lang);
+      const label = text(html, "stats-total-label");
+      expect(label, lang).toBe(content[lang].stats.total);
+      expect(label, lang).toMatch(lang === "es" ? /descargas/i : /downloads/i);
+      expect(label, lang).not.toMatch(/install|user|people|new|usuari|persona|nuev/i);
+      expect(html.indexOf("stats-total-label"), lang).toBeLessThan(html.indexOf('data-testid="stats-total"'));
+    }
+  });
+
+  it("says in the lede that a first install and each automatic update download the same Nada.zip, so nobody reads the total as people", () => {
+    expect(content.en.stats.lede).toMatch(/Nada\.zip/);
+    expect(content.en.stats.lede).toMatch(/install/);
+    expect(content.en.stats.lede).toMatch(/update/);
+    expect(content.es.stats.lede).toMatch(/Nada\.zip/);
+    expect(content.es.stats.lede).toMatch(/instala/);
+    expect(content.es.stats.lede).toMatch(/actualiza/);
+  });
+
   it("groups thousands, since Spanish leaves four-digit numbers ungrouped and they read as a year", () => {
-    const big = { ...stats, days: [{ date: "2026-11-29", downloads: 1200 }] };
+    const big = { ...stats, total: 1200 };
     expect(text(page(big), "stats-total")).toBe("1.200");
     expect(text(page(big, "en"), "stats-total")).toBe("1,200");
   });
 
-  it("shows the downloads of the last seven and thirty days, so a visitor sees whether Nada is still being picked up", () => {
-    expect(text(page(stats), "stats-week")).toBe("+5");
-    expect(text(page(stats), "stats-month")).toBe("+11");
-  });
-
-  it("draws the weekly downloads as a chart", () => {
-    expect(page(stats)).toContain('data-testid="stats-weekly"');
+  it("shows no recent-days figures, weekly chart or start date, since GitHub keeps no daily history and any of them would be an estimate", () => {
+    for (const lang of LANGS) {
+      const html = page(stats, lang);
+      expect(html, lang).not.toContain("stats-week");
+      expect(html, lang).not.toContain("stats-month");
+      expect(html, lang).not.toContain("stats-weekly");
+      expect(html, lang).not.toContain(`role="img"`);
+      expect(html, lang).not.toMatch(/estimat|estimaci/i);
+      expect(text(html, "stats-total-label"), lang).not.toContain("{date}");
+    }
   });
 
   it("lists each version with its downloads, newest first", () => {

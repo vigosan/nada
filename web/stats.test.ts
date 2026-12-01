@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { downloadsInLast, fetchStats, RELEASES_API, snapshot, type StatsRelease, totalDownloads, weeklyDownloads } from "./stats";
+import { fetchStats, RELEASES_API, snapshot, type StatsRelease } from "./stats";
 
 const releases: StatsRelease[] = [
   { tag_name: "v0.1.2", published_at: "2026-11-23T13:47:09Z", assets: [{ name: "Nada.zip", download_count: 4 }] },
@@ -9,47 +9,22 @@ const releases: StatsRelease[] = [
 
 describe("snapshot", () => {
   it("adds up every release's zip, prereleases included, since each one was a real download of the app", () => {
-    expect(totalDownloads(snapshot(releases, "2026-11-29T10:00:00Z"))).toBe(11);
+    expect(snapshot(releases).total).toBe(11);
   });
 
   it("counts only the zip, so a stray file attached to a release never inflates the figure", () => {
     const extra = [{ ...releases[0], assets: [...releases[0].assets!, { name: "Nada.zip.sig", download_count: 50 }] }];
-    expect(totalDownloads(snapshot(extra, "2026-11-29T10:00:00Z"))).toBe(4);
+    expect(snapshot(extra).total).toBe(4);
   });
 
-  it("marks every past day as rebuilt, because GitHub only keeps each release's running total", () => {
-    const stats = snapshot(releases, "2026-11-29T10:00:00Z");
-    expect(stats.days.slice(0, -1).every((d) => d.estimated)).toBe(true);
-    expect(stats.days.at(-1)).toEqual({ date: "2026-11-29", downloads: 11 });
+  it("keeps only the real running totals and no per-day history, since GitHub stores nothing more and anything else would be an estimate", () => {
+    expect(Object.keys(snapshot(releases)).sort()).toEqual(["total", "versions"]);
   });
 
   it("lists stable versions newest first, leaving the prerelease out of the table", () => {
-    expect(snapshot(releases, "2026-11-29T10:00:00Z").versions).toEqual([
+    expect(snapshot(releases).versions).toEqual([
       { version: "v0.1.2", downloads: 4 },
       { version: "v0.1.1", downloads: 4 },
-    ]);
-  });
-});
-
-describe("windows of time", () => {
-  const days = [
-    { date: "2026-11-16", downloads: 2 },
-    { date: "2026-11-20", downloads: 5 },
-    { date: "2026-11-29", downloads: 11 },
-  ];
-
-  it("counts the downloads of the last seven days against the last day before that window", () => {
-    expect(downloadsInLast(days, 7)).toBe(6);
-  });
-
-  it("counts every download when the window reaches back before the first release, since all of them happened inside it", () => {
-    expect(downloadsInLast(days, 30)).toBe(11);
-  });
-
-  it("buckets downloads into Monday weeks with no gaps, so a quiet week shows as an empty bar instead of vanishing", () => {
-    expect(weeklyDownloads(days)).toEqual([
-      { week: "2026-11-16", downloads: 5 },
-      { week: "2026-11-23", downloads: 6 },
     ]);
   });
 });
@@ -63,7 +38,7 @@ describe("fetchStats", () => {
   it("reads Nada's public GitHub releases, where the app and its updates are downloaded from", async () => {
     const fetch = vi.fn(async () => Response.json(releases));
     vi.stubGlobal("fetch", fetch);
-    expect(totalDownloads((await fetchStats())!)).toBe(11);
+    expect((await fetchStats())?.total).toBe(11);
     expect(fetch).toHaveBeenCalledWith(RELEASES_API, expect.objectContaining({ next: { revalidate: 3600 } }));
     expect(RELEASES_API).toContain("repos/vigosan/nada/releases");
   });

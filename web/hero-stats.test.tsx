@@ -5,14 +5,7 @@ import { Home } from "./components/Home";
 import { content } from "./content";
 import type { Stats } from "./stats";
 
-const stats: Stats = {
-  days: [
-    { date: "2026-11-18", downloads: 300, estimated: true },
-    { date: "2026-11-21", downloads: 900, estimated: true },
-    { date: "2026-11-29", downloads: 1299 },
-  ],
-  versions: [],
-};
+const stats: Stats = { total: 1299, versions: [] };
 
 const render = (s: Stats, lang: "en" | "es" = "es") => renderToStaticMarkup(<HeroStats c={content[lang]} stats={s} />);
 
@@ -31,7 +24,7 @@ describe("hero stats", () => {
   });
 
   it("names one download in the singular, so a first download does not read as a typo", () => {
-    const one = { ...stats, days: [{ date: "2026-11-29", downloads: 1 }] };
+    const one = { ...stats, total: 1 };
     expect(render(one, "en")).toMatch(new RegExp(`</b> ${content.en.home.downloads.one}(?!s)`));
   });
 

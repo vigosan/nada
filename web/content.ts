@@ -207,11 +207,8 @@ const en = {
   },
   stats: {
     title: "How many times Nada is downloaded",
-    lede: "Nada has no telemetry, so it doesn't know who uses it. What is public is how many times the app is downloaded from GitHub. These figures come from that.",
-    total: "downloads since {date}, updates included",
-    lastWeek: "in the last 7 days",
-    lastMonth: "in the last 30 days",
-    weeklyTitle: "Downloads per week",
+    lede: "Nada has no telemetry, so it doesn't know who uses it. What is public is how many times Nada.zip is downloaded from GitHub, and a first install and each automatic update download that same file. These figures come from that.",
+    total: "Downloads of Nada.zip, updates included",
     versionsTitle: "Versions",
     versionsText: "How many times each version was downloaded, newest first.",
     versionsDownloads: "Downloads",
@@ -219,7 +216,6 @@ const en = {
     how: [
       "Every download of Nada.zip from GitHub counts: the one from this page and the one the app makes when it updates itself, since both fetch the same file. So these are downloads, not people.",
       "Bots that fetch every file are counted too, because there is no file only they ask for.",
-      "GitHub only keeps each version's running total. The days before today are rebuilt by spreading each version's downloads over the days it was the newest, so the chart is an estimate.",
     ],
     error: "The figures could not be loaded. Try reloading the page.",
   },
@@ -421,11 +417,8 @@ const es: Content = {
   },
   stats: {
     title: "Cuántas veces se descarga Nada",
-    lede: "Nada no tiene telemetría, así que no sabe quién lo usa. Lo que sí es público es cuántas veces se descarga la app de GitHub. Con eso salen estas cifras.",
-    total: "descargas desde el {date}, actualizaciones incluidas",
-    lastWeek: "en los últimos 7 días",
-    lastMonth: "en los últimos 30 días",
-    weeklyTitle: "Descargas por semana",
+    lede: "Nada no tiene telemetría, así que no sabe quién lo usa. Lo que sí es público es cuántas veces se descarga Nada.zip de GitHub, y tanto la primera instalación como cada actualización automática bajan ese mismo fichero. Con eso salen estas cifras.",
+    total: "Descargas de Nada.zip, actualizaciones incluidas",
     versionsTitle: "Versiones",
     versionsText: "Cuántas veces se descargó cada versión, de la más nueva a la más antigua.",
     versionsDownloads: "Descargas",
@@ -433,7 +426,6 @@ const es: Content = {
     how: [
       "Cuenta cada descarga de Nada.zip desde GitHub: la de esta página y la que hace la app cuando se actualiza sola, porque las dos bajan el mismo fichero. Así que son descargas, no personas.",
       "También cuentan los programas automáticos que se bajan todos los ficheros, porque no hay ningún fichero que solo pidan ellos.",
-      "GitHub solo guarda el total acumulado de cada versión. Los días anteriores a hoy se reconstruyen repartiendo las descargas de cada versión entre los días en que fue la más nueva, así que la gráfica es una estimación.",
     ],
     error: "No se han podido cargar las cifras. Prueba a recargar la página.",
   },
