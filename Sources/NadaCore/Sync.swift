@@ -91,7 +91,7 @@ public enum Sync {
         let reference = snapshot(of: previous)
         var state = previous
 
-        if let old = previous.config, old.value == current.config {
+        if let old = previous.config, old.value == current.config || Config.isTemplate(old.value) && Config.isTemplate(current.config) {
             state.config = old
         } else {
             let isNew = previous.config == nil

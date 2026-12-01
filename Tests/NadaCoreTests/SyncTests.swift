@@ -42,6 +42,15 @@ struct SyncTests {
         #expect(stamped.config?.modified == Sync.epoch)
     }
 
+    @Test("cambiar el idioma de un Mac sin archivo de config no cuenta como editarlo: la plantilla en el otro idioma conserva su fecha de fábrica")
+    func switchingLanguageWithoutAConfigFileIsNotAnEdit() {
+        var previous = SyncState(device: "B")
+        previous.config = Stamped(value: Config.template(.es), modified: Sync.epoch)
+        let english = snapshot(config: Config.template(.en))
+        let stamped = Sync.stamp(previous, current: english, defaults: english, at: now)
+        #expect(stamped.config?.modified == Sync.epoch)
+    }
+
     @Test("un Mac vacío no borra nada de lo que tienen los demás")
     func emptyMacDeletesNothing() {
         let stamped = Sync.stamp(SyncState(device: "B"), current: snapshot(), defaults: snapshot(), at: now)
