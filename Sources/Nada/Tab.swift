@@ -77,6 +77,7 @@ final class Tab {
     }
 
     var sessionPage: SessionPage? {
+        if focused?.isGuide == true { return panes.values.lazy.compactMap(\.sessionPage).first }
         guard let focused, let page = focused.sessionPage else { return nil }
         let others = panes.filter { $0.key != layout.focused }.compactMapValues(\.sessionPage)
         guard others.count == panes.count - 1, !others.isEmpty else { return page }
