@@ -72,7 +72,7 @@ final class RemoteServer {
             DispatchQueue.global(qos: .userInitiated).async {
                 let request = try? RemoteRequest(line: RemoteSocket.readLine(connection))
                 Task { @MainActor in
-                    let response = if let request { await answer(request) } else { RemoteResponse(ok: false, output: "orden ilegible") }
+                    let response = if let request { await answer(request) } else { RemoteResponse(ok: false, output: Strings.unreadableCommand[appLanguage]) }
                     DispatchQueue.global(qos: .userInitiated).async {
                         (try? response.line()).map { RemoteSocket.write($0, to: connection) }
                         close(connection)
@@ -96,18 +96,18 @@ final class RemoteServer {
 enum RemoteClient {
     static func run(_ arguments: [String]) -> Never {
         if arguments.first == "help" {
-            print(RemoteUsage().text)
+            print(RemoteUsage().text(appLanguage))
             exit(0)
         }
         guard let request = try? RemoteRequest(arguments: arguments, folder: FileManager.default.currentDirectoryPath) else {
-            fail(RemoteUsage().text, code: 64)
+            fail(RemoteUsage().text(appLanguage), code: 64)
         }
         guard let descriptor = RemoteSocket.open(), RemoteSocket.with(RemoteSocket.path, { connect(descriptor, $0, $1) }) == 0 else {
-            fail("Nada no responde. Ábrelo con «remote-control = true» en \(ConfigFile.url.path)", code: 69)
+            fail(Strings.nadaDoesNotAnswer(config: ConfigFile.url.path)[appLanguage], code: 69)
         }
         (try? request.line()).map { RemoteSocket.write($0, to: descriptor) }
         guard let response = try? RemoteResponse(line: RemoteSocket.readLine(descriptor)) else {
-            fail("Nada cortó la conexión sin contestar", code: 70)
+            fail(Strings.nadaCutTheConnection[appLanguage], code: 70)
         }
         if !response.ok { fail(response.output, code: 1) }
         if !response.output.isEmpty { print(response.output) }

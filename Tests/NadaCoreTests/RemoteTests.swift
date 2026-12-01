@@ -33,7 +33,7 @@ struct RemoteTests {
         #expect(throws: RemoteUsage.self) { try RemoteRequest(arguments: ["open"], folder: folder) }
         #expect(throws: RemoteUsage.self) { try RemoteRequest(arguments: ["eval"], folder: folder) }
         #expect(throws: RemoteUsage.self) { try RemoteRequest(arguments: [], folder: folder) }
-        #expect(RemoteUsage().text.contains("nada eval"))
+        #expect(RemoteUsage().text(.es).contains("nada eval"))
     }
 
     @Test("cualquier palabra tras nada es una orden, también la mal escrita: si no, una errata abriría otro navegador")
@@ -87,5 +87,17 @@ struct RemoteTests {
         #expect(Config(text: "").allowsRemoteControl == false)
         #expect(Config(text: "remote-control = true").allowsRemoteControl)
         #expect(Config(text: "remote-control = quizá").errors.count == 1)
+    }
+
+    @Test("la ayuda de la terminal lista las mismas cinco órdenes en los dos idiomas")
+    func usageListsEveryCommandInBothLanguages() {
+        for language in Language.allCases {
+            let text = RemoteUsage().text(language)
+            for command in ["nada open", "nada tabs", "nada eval", "nada text", "nada screenshot"] {
+                #expect(text.contains(command))
+            }
+        }
+        #expect(RemoteUsage().text(.en).hasPrefix("usage:"))
+        #expect(RemoteUsage().text(.es).hasPrefix("uso:"))
     }
 }

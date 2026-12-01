@@ -111,7 +111,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         remote = remote ?? RemoteServer { [weak self] request in
             let target = self?.browser.flatMap { $0.isPrivate ? nil : $0 } ?? self?.browsers.last { !$0.isPrivate }
-            return await target?.answer(request) ?? RemoteResponse(ok: false, output: "no hay ninguna ventana que no sea privada")
+            return await target?.answer(request) ?? RemoteResponse(ok: false, output: Strings.noWindowThatIsNotPrivate[appLanguage])
         }
     }
 

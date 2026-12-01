@@ -1,14 +1,9 @@
 import Foundation
 
 public struct RemoteUsage: Error {
-    public let text = """
-    uso:
-      nada open <dirección o búsqueda>   abre una página
-      nada tabs [--json]                 lista las pestañas
-      nada eval <javascript>             ejecuta un script en la página activa
-      nada text                          saca el texto de la página activa
-      nada screenshot [fichero.png]      guarda una captura de la página activa
-    """
+    public func text(_ language: Language) -> String {
+        Strings.remoteUsage[language]
+    }
 
     public init() {}
 }
