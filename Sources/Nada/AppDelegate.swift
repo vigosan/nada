@@ -6,10 +6,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var browsers: [BrowserController] = []
     private let library = Library()
     private var remote: RemoteServer?
+    private lazy var extensions = ExtensionsModule()
+    private lazy var sync = SyncModule(
+        library: library,
+        extensions: extensions,
+        reloadConfig: { [weak self] in self?.reloadConfig() },
+        preferencesChanged: { [weak self] in self?.modules.forEach { $0.preferencesChanged() } }
+    )
     private lazy var modules: [BrowserModule] = [
         AdBlockModule(),
         VimKeysModule { [weak self] url, webView in self?.browsers.forEach { $0.openInPane(url, from: webView) } },
-        ExtensionsModule(),
+        extensions,
+        sync,
     ]
     private var browser: BrowserController? {
         browsers.first { $0.window.isKeyWindow } ?? browsers.first { $0.window.isMainWindow } ?? browsers.last
@@ -46,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if config.startsMaximized { browser.window.zoom(nil) }
         if config.startsFullscreen { browser.window.toggleFullScreen(nil) }
         NSApp.activate()
+        sync.sync()
     }
 
     @discardableResult
@@ -91,6 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = mainMenu(config.keyBindings)
         browsers.forEach { $0.apply(config) }
         listen(config)
+        sync.syncSoon()
     }
 
     private func listen(_ config: Config) {
@@ -121,6 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         (browsers.last { !$0.isPrivate } ?? browser)?.saveState()
+        sync.sync()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

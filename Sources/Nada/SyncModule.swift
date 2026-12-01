@@ -1,0 +1,268 @@
+import AppKit
+import IOKit
+import NadaCore
+import WebKit
+
+final class SyncModule: BrowserModule {
+    private static let themesFolder = URL.homeDirectory.appending(path: ".config/nada/themes")
+    private static let preferenceKeys = ["search.engine", "adblock.disabled", "vimkeys.disabled"]
+
+    private let library: Library
+    private let extensions: ExtensionsModule
+    private let reloadConfig: () -> Void
+    private let preferencesChanged: () -> Void
+    private var status: SyncStatus
+    private var running = false
+    private var again = false
+    private var applying = false
+    private var unavailable: Set<String> = []
+    private var pending: DispatchWorkItem?
+    private var watcher: DispatchSourceFileSystemObject?
+    private var activation: NSObjectProtocol?
+
+    init(library: Library, extensions: ExtensionsModule, reloadConfig: @escaping () -> Void, preferencesChanged: @escaping () -> Void) {
+        self.library = library
+        self.extensions = extensions
+        self.reloadConfig = reloadConfig
+        self.preferencesChanged = preferencesChanged
+        status = Self.disabled ? .off : .waiting
+        library.onChange = { [weak self] in self?.syncSoon() }
+        activation = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in self?.sync() }
+    }
+
+    private static var disabled: Bool {
+        UserDefaults.standard.bool(forKey: "sync.disabled")
+    }
+
+    var commands: [ModuleCommand] {
+        []
+    }
+
+    var settings: [Setting] {
+        [Setting(id: "sync", title: "Sincronización", value: status.label(now: Date()))]
+    }
+
+    func configure(_ configuration: WKWebViewConfiguration) {}
+
+    func run(_ commandID: String) {}
+
+    func changeSetting(_ settingID: String) {
+        UserDefaults.standard.set(!Self.disabled, forKey: "sync.disabled")
+        if Self.disabled {
+            status = .off
+        } else {
+            status = .waiting
+            sync()
+        }
+    }
+
+    func syncSoon() {
+        guard !applying else { return }
+        pending?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.sync() }
+        pending = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
+    }
+
+    func sync() {
+        pending?.cancel()
+        guard !Self.disabled else {
+            status = .off
+            return
+        }
+        guard !running else {
+            again = true
+            return
+        }
+        guard let folder = prepareFolder() else { return }
+        running = true
+        let wanted = exchange(in: folder)
+        guard let wanted, wanted != extensions.installedStoreExtensions else {
+            unavailable = []
+            return finish()
+        }
+        Task { @MainActor in
+            await extensions.sync(installed: wanted)
+            unavailable = wanted.subtracting(extensions.installedStoreExtensions)
+            finish()
+        }
+    }
+
+    private func finish() {
+        if status == .waiting { status = .synced(Date()) }
+        running = false
+        if again {
+            again = false
+            sync()
+        }
+    }
+
+    private func fail(_ message: String) {
+        status = .failed(message)
+        NSLog("Sincronización: %@", message)
+    }
+
+    private func prepareFolder() -> URL? {
+        let folder: URL
+        if let path = ProcessInfo.processInfo.environment["NADA_SYNC_FOLDER"] {
+            folder = URL(fileURLWithPath: path)
+        } else {
+            let drive = URL.homeDirectory.appending(path: "Library/Mobile Documents/com~apple~CloudDocs")
+            guard FileManager.default.fileExists(atPath: drive.path) else {
+                fail("iCloud Drive no está activado")
+                return nil
+            }
+            folder = drive.appending(path: "Nada")
+        }
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        } catch {
+            fail("No se puede escribir en \(folder.path)")
+            return nil
+        }
+        watch(folder)
+        return folder
+    }
+
+    private func watch(_ folder: URL) {
+        guard watcher == nil else { return }
+        let descriptor = open(folder.path, O_EVTONLY)
+        guard descriptor >= 0 else { return }
+        let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: descriptor, eventMask: .write, queue: .main)
+        source.setEventHandler { [weak self] in self?.syncSoon() }
+        source.setCancelHandler { close(descriptor) }
+        source.resume()
+        watcher = source
+    }
+
+    private func exchange(in folder: URL) -> Set<String>? {
+        status = .waiting
+        let own = folder.appending(path: "\(Self.deviceID).json")
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        for name in names where name.hasPrefix(".") && name.hasSuffix(".json.icloud") {
+            try? FileManager.default.startDownloadingUbiquitousItem(at: folder.appending(path: String(name.dropFirst().dropLast(7))))
+        }
+        let ownData = try? Data(contentsOf: own)
+        let previous = ownData.flatMap { Sync.states(from: [$0]).first } ?? SyncState(device: Host.current().localizedName ?? "Mac")
+        let others = Sync.states(from: names
+            .filter { !$0.hasPrefix(".") && $0.hasSuffix(".json") && $0 != own.lastPathComponent }
+            .compactMap { try? Data(contentsOf: folder.appending(path: $0)) })
+
+        let current = currentSnapshot()
+        var stamped = Sync.stamp(previous, current: current, defaults: Self.defaults, at: Date())
+        stamped.history = library.visits.entries
+        stamped.historyCleared = [previous.historyCleared, library.historyCleared].compactMap { $0 }.max()
+        let merged = Sync.merge(stamped, with: others)
+
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        do {
+            let data = try encoder.encode(merged)
+            if data != ownData { try data.write(to: own, options: .atomic) }
+        } catch {
+            fail("No se puede escribir en \(folder.path)")
+            return nil
+        }
+        return apply(merged, others: others, over: current)
+    }
+
+    private static var deviceID: String {
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPlatformExpertDevice"))
+        defer { IOObjectRelease(service) }
+        return IORegistryEntryCreateCFProperty(service, kIOPlatformUUIDKey as CFString, kCFAllocatorDefault, 0)?
+            .takeRetainedValue() as? String ?? "Mac"
+    }
+
+    private static let defaults = SyncSnapshot(
+        config: Config.template,
+        themes: [:],
+        bookmarks: [:],
+        preferences: ["search.engine": SearchEngine.duckDuckGo.rawValue, "adblock.disabled": "false", "vimkeys.disabled": "false"],
+        extensions: [],
+        zoom: [:]
+    )
+
+    private func currentSnapshot() -> SyncSnapshot {
+        let themes = (try? FileManager.default.contentsOfDirectory(
+            at: Self.themesFolder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles
+        )) ?? []
+        let stored = UserDefaults.standard
+        return SyncSnapshot(
+            config: (try? String(contentsOf: ConfigFile.url, encoding: .utf8)) ?? Config.template,
+            themes: Dictionary(themes.compactMap { file in
+                (try? String(contentsOf: file, encoding: .utf8)).map { (file.lastPathComponent, $0) }
+            }, uniquingKeysWith: { $1 }),
+            bookmarks: Dictionary(library.bookmarks.items.map { ($0.url.absoluteString, $0) }, uniquingKeysWith: { $1 }),
+            preferences: [
+                "search.engine": stored.string(forKey: "search.engine") ?? SearchEngine.duckDuckGo.rawValue,
+                "adblock.disabled": stored.bool(forKey: "adblock.disabled") ? "true" : "false",
+                "vimkeys.disabled": stored.bool(forKey: "vimkeys.disabled") ? "true" : "false",
+            ],
+            extensions: extensions.installedStoreExtensions.union(unavailable),
+            zoom: library.zoom.factors
+        )
+    }
+
+    private func apply(_ merged: SyncState, others: [SyncState], over current: SyncSnapshot) -> Set<String> {
+        let received = Sync.snapshot(of: merged)
+
+        let themes = Set(received.themes.keys).union(current.themes.keys).filter { !$0.contains("/") && received.themes[$0] != current.themes[$0] }
+        for name in themes {
+            let file = Self.themesFolder.appending(path: name)
+            if let text = received.themes[name] {
+                try? FileManager.default.createDirectory(at: Self.themesFolder, withIntermediateDirectories: true)
+                try? text.write(to: file, atomically: true, encoding: .utf8)
+            } else {
+                try? FileManager.default.removeItem(at: file)
+            }
+        }
+        if received.config != current.config {
+            try? FileManager.default.createDirectory(at: ConfigFile.url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? received.config.write(to: ConfigFile.url, atomically: true, encoding: .utf8)
+        }
+
+        let bookmarksChanged = received.bookmarks != current.bookmarks
+        if bookmarksChanged {
+            library.bookmarks = Bookmarks(items: merged.bookmarks
+                .compactMap { key, stamped in stamped.value.map { (stamped.modified, key, $0) } }
+                .sorted { ($0.0, $0.1) < ($1.0, $1.1) }
+                .map(\.2))
+        }
+
+        let zoomChanged = received.zoom != current.zoom
+        if zoomChanged { library.zoom = SiteZoom(factors: received.zoom) }
+
+        let preferences = Self.preferenceKeys.compactMap { key in
+            received.preferences[key].flatMap { $0 == current.preferences[key] ? nil : (key, $0) }
+        }
+        for (key, value) in preferences {
+            if key == "search.engine" {
+                UserDefaults.standard.set(value, forKey: key)
+            } else {
+                UserDefaults.standard.set(value == "true", forKey: key)
+            }
+        }
+        if !preferences.isEmpty { preferencesChanged() }
+
+        let history = Sync.history(of: [merged] + others, cleared: merged.historyCleared)
+        let visits = Sync.history(of: [merged], cleared: merged.historyCleared)
+        let historyChanged = history.entries != History(entries: library.history.entries).entries
+            || visits.entries != History(entries: library.visits.entries).entries
+        if historyChanged {
+            library.history = history
+            library.visits = visits
+        }
+
+        applying = true
+        if bookmarksChanged { library.saveBookmarks() }
+        if zoomChanged { library.saveZoom() }
+        if historyChanged { library.saveHistory() }
+        if !themes.isEmpty || received.config != current.config { reloadConfig() }
+        applying = false
+
+        return received.extensions.filter { ChromeStore.identifier(in: $0) == $0 }
+    }
+}

@@ -15,6 +15,7 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
     private let windows = NSHashTable<BrowserController>.weakObjects()
     private let storePages = NSHashTable<WKUserContentController>.weakObjects()
     private var connections: [ObjectIdentifier: NativeConnection] = [:]
+    private var startup: Task<Void, Never>?
 
     override init() {
         let pages = WKWebViewConfiguration()
@@ -33,7 +34,7 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
         let folders = ((try? FileManager.default.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: nil)) ?? [])
             .filter { FileManager.default.fileExists(atPath: $0.appending(path: "manifest.json").path) }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
-        Task { @MainActor in
+        startup = Task { @MainActor in
             for folder in folders { await load(folder) }
         }
     }
@@ -169,6 +170,7 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
 
     @MainActor
     func sync(installed: Set<String>) async {
+        await startup?.value
         let present = installedStoreExtensions
         for identifier in installed.subtracting(present).sorted() {
             do {
