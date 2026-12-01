@@ -34,6 +34,14 @@ struct SyncTests {
         #expect(restamped.config?.modified == now)
     }
 
+    @Test("un config sin tocar escrito en el otro idioma sigue siendo de fábrica: no puede pisar el config real de otro Mac")
+    func untouchedTemplateInTheOtherLanguageStillLosesToARealConfig() {
+        let written = snapshot(config: Config.template(.es))
+        let defaults = snapshot(config: Config.template(.en))
+        let stamped = Sync.stamp(SyncState(device: "B"), current: written, defaults: defaults, at: now, configModified: now)
+        #expect(stamped.config?.modified == Sync.epoch)
+    }
+
     @Test("un Mac vacío no borra nada de lo que tienen los demás")
     func emptyMacDeletesNothing() {
         let stamped = Sync.stamp(SyncState(device: "B"), current: snapshot(), defaults: snapshot(), at: now)

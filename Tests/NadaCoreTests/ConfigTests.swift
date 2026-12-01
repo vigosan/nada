@@ -127,4 +127,15 @@ struct ConfigTests {
         #expect(config.errors.isEmpty)
         #expect(config.entries.isEmpty)
     }
+
+    @Test("la plantilla se explica en el idioma de la persona y sigue siendo un config válido en los dos")
+    func templateIsExplainedInBothLanguages() {
+        #expect(Config.template(.en).contains("# Nada configuration, with Ghostty's syntax."))
+        #expect(Config.template(.es).contains("# Configuración de Nada, con la sintaxis de Ghostty."))
+        for language in Language.allCases {
+            #expect(Config(text: Config.template(language)).errors.isEmpty)
+            #expect(Config.isTemplate(Config.template(language)))
+        }
+        #expect(!Config.isTemplate("theme = nada"))
+    }
 }

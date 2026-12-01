@@ -95,9 +95,10 @@ public enum Sync {
             state.config = old
         } else {
             let isNew = previous.config == nil
+            let untouched = current.config == defaults.config || Config.isTemplate(current.config)
             state.config = Stamped(
                 value: current.config,
-                modified: isNew ? (current.config == defaults.config ? epoch : configModified ?? now) : now
+                modified: isNew ? (untouched ? epoch : configModified ?? now) : now
             )
         }
 

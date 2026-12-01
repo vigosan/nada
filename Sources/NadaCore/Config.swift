@@ -15,8 +15,7 @@ public struct Config: Sendable {
 
     public static func template(_ language: Language) -> String {
         ([
-            "# Configuración de Nada, con la sintaxis de Ghostty.",
-            "# Quita el # de una línea para activarla y pulsa ⇧⌘, para recargar sin reiniciar.",
+            Strings.configTemplateHeader[language],
             "#",
             "# theme = light:TokyoNight Day,dark:TokyoNight",
             "# background = #1a1b26",
@@ -30,13 +29,15 @@ public struct Config: Sendable {
             "# fullscreen = false",
             "# maximize = false",
             "# remote-control = false",
-            "# config-file = ?otro-archivo",
+            "# config-file = \(Strings.configTemplateOtherFile[language])",
             "# keybind = ctrl+h=focus_left",
             "#",
-            "# En keybind: modificadores cmd, ctrl, opt, shift; teclas de un carácter, o left, right, up, down,",
-            "# return, tab, plus. «unbind» libera una combinación y «clear» quita todos los atajos de fábrica.",
-            "# Órdenes:",
+            Strings.configTemplateKeybinds[language],
         ] + Command.all.map { "#   \($0.name)  \($0.title[language])" }).joined(separator: "\n") + "\n"
+    }
+
+    public static func isTemplate(_ text: String) -> Bool {
+        Language.allCases.contains { template($0) == text }
     }
 
     public let entries: [ConfigEntry]
