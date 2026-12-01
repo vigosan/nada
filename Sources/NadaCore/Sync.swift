@@ -51,6 +51,21 @@ public struct SyncState: Codable, Equatable {
     }
 }
 
+extension SyncState {
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        device = try container.decodeIfPresent(String.self, forKey: .device) ?? ""
+        config = try container.decodeIfPresent(Stamped<String>.self, forKey: .config)
+        themes = try container.decodeIfPresent([String: Stamped<String?>].self, forKey: .themes) ?? [:]
+        bookmarks = try container.decodeIfPresent([String: Stamped<Bookmark?>].self, forKey: .bookmarks) ?? [:]
+        preferences = try container.decodeIfPresent([String: Stamped<String>].self, forKey: .preferences) ?? [:]
+        extensions = try container.decodeIfPresent([String: Stamped<Bool>].self, forKey: .extensions) ?? [:]
+        zoom = try container.decodeIfPresent([String: Stamped<Double?>].self, forKey: .zoom) ?? [:]
+        history = try container.decodeIfPresent([HistoryEntry].self, forKey: .history) ?? []
+        historyCleared = try container.decodeIfPresent(Date.self, forKey: .historyCleared)
+    }
+}
+
 public enum Sync {
     public static let epoch = Date(timeIntervalSince1970: 0)
 
@@ -153,10 +168,10 @@ extension Sync {
         return result
     }
 
-    public static func states(from files: [Data]) -> [SyncState] {
+    public static func state(from file: Data) throws -> SyncState {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        return files.compactMap { try? decoder.decode(SyncState.self, from: $0) }
+        return try decoder.decode(SyncState.self, from: file)
     }
 
     private static func newest<Value>(_ current: Stamped<Value>?, _ candidate: Stamped<Value>?) -> Stamped<Value>? {

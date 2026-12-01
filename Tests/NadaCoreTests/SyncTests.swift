@@ -142,17 +142,28 @@ struct SyncTests {
         #expect(Sync.merge(SyncState(device: "A"), with: [other]).config?.value == "cmd+k = palette")
     }
 
-    @Test("un archivo ilegible de otro Mac se ignora en vez de romper la sincronización")
-    func unreadableStatesAreSkipped() throws {
+    @Test("un archivo ilegible se nota en vez de tomarse por un Mac vacío, para avisar y no sellar todo de nuevo")
+    func unreadableStatesAreReported() throws {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         var state = SyncState(device: "B")
         state.preferences["a"] = Stamped(value: "1", modified: t1)
         let valid = try encoder.encode(state)
 
-        let states = Sync.states(from: [valid, Data("{".utf8)])
-        #expect(states.count == 1)
-        #expect(states.first == state)
+        #expect(try Sync.state(from: valid) == state)
+        #expect(throws: (any Error).self) { try Sync.state(from: Data("{".utf8)) }
+    }
+
+    @Test("el archivo de un Mac con una versión más antigua de Nada se sigue leyendo aunque le falten campos")
+    func olderFilesWithMissingKeysStillDecode() throws {
+        let json = #"{"device":"B","preferences":{"a":{"value":"1","modified":"1970-01-01T00:16:40Z"}}}"#
+
+        let state = try Sync.state(from: Data(json.utf8))
+
+        #expect(state.device == "B")
+        #expect(state.preferences["a"] == Stamped(value: "1", modified: t0))
+        #expect(state.zoom.isEmpty)
+        #expect(state.history.isEmpty)
     }
 
     @Test("borrar el historial en un Mac vale para todos desde la fecha más reciente")

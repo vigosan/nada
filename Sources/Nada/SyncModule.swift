@@ -156,11 +156,30 @@ final class SyncModule: BrowserModule {
         for name in names where name.hasPrefix(".") && name.hasSuffix(".json.icloud") {
             try? FileManager.default.startDownloadingUbiquitousItem(at: folder.appending(path: String(name.dropFirst().dropLast(7))))
         }
-        guard !names.contains(".\(device).json.icloud") else { return nil }
-        let ownData = try? Data(contentsOf: own)
-        let previous = ownData.flatMap { Sync.states(from: [$0]).first } ?? SyncState(device: Host.current().localizedName ?? "Mac")
-        let others = Sync.states(from: Sync.otherDevices(in: names, own: device)
-            .compactMap { try? Data(contentsOf: folder.appending(path: $0)) })
+        guard !names.contains(".\(device).json.icloud"), Self.isDownloaded(own) else { return nil }
+        var ownData: Data?
+        var previous = SyncState(device: Host.current().localizedName ?? "Mac")
+        if FileManager.default.fileExists(atPath: own.path) {
+            guard let data = try? Data(contentsOf: own), let state = try? Sync.state(from: data) else {
+                fail("No se puede leer \(own.path)")
+                return nil
+            }
+            ownData = data
+            previous = state
+        }
+        var unreadable: [String] = []
+        let others = Sync.otherDevices(in: names, own: device)
+            .map { folder.appending(path: $0) }
+            .filter(Self.isDownloaded)
+            .compactMap { file -> SyncState? in
+                do {
+                    return try Sync.state(from: Data(contentsOf: file))
+                } catch {
+                    NSLog("Sincronización: %@ %@", file.path, "\(error)")
+                    unreadable.append(file.path)
+                    return nil
+                }
+            }
 
         let current = currentSnapshot()
         var stamped = Sync.stamp(previous, current: current, defaults: Self.defaults, at: Date())
@@ -191,8 +210,19 @@ final class SyncModule: BrowserModule {
             return nil
         }
         apply(merged, received: received, others: others, over: current)
-        status = .synced(Date())
+        if unreadable.isEmpty {
+            status = .synced(Date())
+        } else {
+            fail("No se puede leer \(unreadable.joined(separator: ", "))")
+        }
         return received.extensions.filter { ChromeStore.identifier(in: $0) == $0 }
+    }
+
+    private static func isDownloaded(_ file: URL) -> Bool {
+        let status = try? file.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]).ubiquitousItemDownloadingStatus
+        guard let status, status != .current else { return true }
+        try? FileManager.default.startDownloadingUbiquitousItem(at: file)
+        return false
     }
 
     private static var deviceID: String {
