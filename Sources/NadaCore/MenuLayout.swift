@@ -60,6 +60,7 @@ public enum MenuLayout {
         ]),
         MenuSection(title: Strings.viewMenu, entries: [
             .command("reload", symbol: "arrow.clockwise"),
+            .command("reader_mode", symbol: "doc.plaintext"),
             .command("pause_media", symbol: "speaker.slash"),
             .command("fill_video", symbol: "arrow.up.backward.and.arrow.down.forward.rectangle"),
             .command("picture_in_picture", symbol: "pip.enter"),

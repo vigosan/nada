@@ -132,4 +132,11 @@ struct KeyBindingsTests {
         #expect(Command.all.first { $0.name == "new_tab" }?.title == Text(en: "New tab", es: "Pestaña nueva"))
         #expect(Command.all.first { $0.name == "close" }?.title[.en] == "Close pane or tab")
     }
+
+    @Test("el modo lectura tiene tecla y orden, en los dos idiomas, para encontrarlo sin saber el atajo")
+    func readerModeHasAKeyAndACommand() {
+        #expect(KeyBindings(config: "").action(for: KeyCombo("cmd+opt+r")!) == .toggleReader)
+        #expect(Palette.items(query: "modo lectura", tabTitles: [], language: .es).first?.action == .toggleReader)
+        #expect(Palette.items(query: "reader mode", tabTitles: [], language: .en).first?.action == .toggleReader)
+    }
 }

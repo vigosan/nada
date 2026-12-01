@@ -115,6 +115,7 @@ public struct Command: Sendable {
         Command(name: "print", group: .page, title: Text(en: "Print or save as PDF", es: "Imprimir o guardar como PDF"), action: .printPage),
         Command(name: "pause_media", group: .page, title: Text(en: "Pause everything playing", es: "Pausar todo lo que suena"), action: .pauseMedia),
         Command(name: "fill_video", group: .page, title: Text(en: "Fill the window with the video", es: "Vídeo a toda la ventana"), action: .fillVideo),
+        Command(name: "reader_mode", group: .page, title: Strings.readerMode, action: .toggleReader),
         Command(name: "picture_in_picture", group: .page, title: Text(en: "Floating video", es: "Vídeo flotante"), action: .pictureInPicture),
         Command(name: "faster_video", group: .page, title: Text(en: "Speed video up", es: "Acelerar vídeo"), action: .playbackSpeed(faster: true)),
         Command(name: "slower_video", group: .page, title: Text(en: "Slow video down", es: "Frenar vídeo"), action: .playbackSpeed(faster: false)),
@@ -194,6 +195,6 @@ public struct KeyBindings: Sendable {
         ("cmd+shift+t", "reopen_tab"), ("cmd+ctrl+=", "equalize_panes"),
         ("cmd+=", "zoom_in"), ("cmd+plus", "zoom_in"), ("cmd+-", "zoom_out"), ("cmd+0", "reset_zoom"),
         ("cmd+p", "print"), ("cmd+b", "bookmark_page"), ("cmd+opt+b", "bookmarks"), ("cmd+opt+l", "downloads"),
-        ("cmd+f", "find"), ("cmd+shift+f", "fill_video"), ("cmd+opt+p", "picture_in_picture"), ("cmd+opt+.", "faster_video"), ("cmd+opt+,", "slower_video"), ("cmd+g", "find_next"), ("cmd+shift+g", "find_previous"),
+        ("cmd+f", "find"), ("cmd+shift+f", "fill_video"), ("cmd+opt+r", "reader_mode"), ("cmd+opt+p", "picture_in_picture"), ("cmd+opt+.", "faster_video"), ("cmd+opt+,", "slower_video"), ("cmd+g", "find_next"), ("cmd+shift+g", "find_previous"),
     ] + (1...9).map { ("cmd+\($0)", "goto_tab:\($0)") }
 }

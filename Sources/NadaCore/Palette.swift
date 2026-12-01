@@ -39,6 +39,7 @@ public enum PaletteAction: Equatable, Sendable {
     case clearSiteData
     case pauseMedia
     case fillVideo
+    case toggleReader
     case pictureInPicture
     case playbackSpeed(faster: Bool)
     case printPage

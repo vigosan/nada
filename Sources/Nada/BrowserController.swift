@@ -571,6 +571,16 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             operation.runModal(for: window, delegate: nil, didRun: nil, contextInfo: nil)
         case .pauseMedia:
             panesInOrder.forEach { $0.webView.pauseAllMediaPlayback() }
+        case .toggleReader:
+            let colors = Theme.colors
+            let script = Reader.toggle(
+                background: colors.background.hex,
+                foreground: colors.foreground.hex,
+                accent: colors.accent.hex,
+                fontFamily: Theme.fontFamily,
+                notice: Strings.notAnArticle[appLanguage]
+            )
+            tabs.active?.focused?.webView.evaluateJavaScript(script, in: nil, in: .defaultClient)
         case .fillVideo:
             tabs.active?.focused?.webView.evaluateJavaScript(VideoFill.toggle)
         case .pictureInPicture:
