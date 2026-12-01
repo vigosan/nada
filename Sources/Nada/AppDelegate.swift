@@ -54,7 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if config.startsMaximized { browser.window.zoom(nil) }
         if config.startsFullscreen { browser.window.toggleFullScreen(nil) }
         NSApp.activate()
-        sync.sync()
+        sync.sync(retrying: true)
     }
 
     @discardableResult

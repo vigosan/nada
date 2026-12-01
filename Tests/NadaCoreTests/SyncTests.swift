@@ -372,4 +372,13 @@ struct SyncTests {
 
         #expect(Sync.bookmarks(merged, keepingOrderOf: local) == [mark("zeta"), mark("alfa", in: "Trabajo"), mark("viejo"), mark("nuevo")])
     }
+
+    @Test("una extensión que no se pudo instalar no se descarga otra vez con cada cambio, solo al abrir Nada o al volver a ella")
+    func failedInstallsRetryOnlyWhenAsked() {
+        let previous = ExtensionGap(missing: ["cccc"])
+        let wanted: Set<String> = ["aaaa", "bbbb", "cccc"]
+
+        #expect(previous.attempt(wanted: wanted, retrying: false) == ["aaaa", "bbbb"])
+        #expect(previous.attempt(wanted: wanted, retrying: true) == wanted)
+    }
 }

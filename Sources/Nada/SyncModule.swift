@@ -14,6 +14,7 @@ final class SyncModule: BrowserModule {
     private var status: SyncStatus
     private var running = false
     private var again = false
+    private var retry = false
     private var applying = false
     private var pending: DispatchWorkItem?
     private var watcher: DispatchSourceFileSystemObject?
@@ -29,7 +30,7 @@ final class SyncModule: BrowserModule {
         extensions.onChange = { [weak self] in self?.syncSoon() }
         activation = NotificationCenter.default.addObserver(
             forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
-        ) { [weak self] _ in self?.sync() }
+        ) { [weak self] _ in self?.sync(retrying: true) }
     }
 
     private static var disabled: Bool {
@@ -79,8 +80,9 @@ final class SyncModule: BrowserModule {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
     }
 
-    func sync() {
+    func sync(retrying: Bool = false) {
         pending?.cancel()
+        retry = retry || retrying
         guard !Self.disabled else {
             status = .off
             return
@@ -101,15 +103,24 @@ final class SyncModule: BrowserModule {
             return finish()
         }
         guard let wanted = exchange(in: folder, current: current) else { return finish() }
+        let attempt = gap.attempt(wanted: wanted, retrying: retry)
+        retry = false
         gap = ExtensionGap(wanted: wanted, installed: installed)
-        guard wanted != installed else { return finish() }
+        guard attempt != installed else { return report() }
         Task { @MainActor in
-            await extensions.sync(installed: wanted)
+            await extensions.sync(installed: attempt)
             if let after = try? extensions.installedStoreExtensions {
                 gap = gap.remaining(installed: after)
             }
-            finish()
+            report()
         }
+    }
+
+    private func report() {
+        if !gap.missing.isEmpty {
+            fail("No se pudo instalar \(gap.missing.sorted().joined(separator: ", "))")
+        }
+        finish()
     }
 
     private func finish() {
