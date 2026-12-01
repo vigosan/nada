@@ -80,7 +80,14 @@ public enum Sync {
         )
     }
 
-    public static func stamp(_ previous: SyncState, current: SyncSnapshot, defaults: SyncSnapshot, at now: Date) -> SyncState {
+    public static func stamp(
+        _ previous: SyncState,
+        current: SyncSnapshot,
+        defaults: SyncSnapshot,
+        at now: Date,
+        configModified: Date? = nil,
+        themesModified: [String: Date] = [:]
+    ) -> SyncState {
         let reference = snapshot(of: previous)
         var state = previous
 
@@ -90,12 +97,13 @@ public enum Sync {
             let isNew = previous.config == nil
             state.config = Stamped(
                 value: current.config,
-                modified: isNew && current.config == defaults.config ? epoch : now
+                modified: isNew ? (current.config == defaults.config ? epoch : configModified ?? now) : now
             )
         }
 
         state.themes = stamp(
-            previous.themes, reference: reference.themes, current: current.themes, defaults: defaults.themes, at: now
+            previous.themes, reference: reference.themes, current: current.themes, defaults: defaults.themes, at: now,
+            firstSeen: themesModified
         )
         state.bookmarks = stamp(
             previous.bookmarks, reference: reference.bookmarks, current: current.bookmarks, defaults: defaults.bookmarks, at: now
@@ -134,7 +142,8 @@ public enum Sync {
         reference: [String: Value],
         current: [String: Value],
         defaults: [String: Value],
-        at now: Date
+        at now: Date,
+        firstSeen: [String: Date] = [:]
     ) -> [String: Stamped<Value?>] {
         var result = previous
         for (key, value) in current {
@@ -143,7 +152,7 @@ public enum Sync {
                     result[key] = Stamped(value: value, modified: now)
                 }
             } else {
-                result[key] = Stamped(value: value, modified: defaults[key] == value ? epoch : now)
+                result[key] = Stamped(value: value, modified: defaults[key] == value ? epoch : firstSeen[key] ?? now)
             }
         }
         for key in reference.keys where current[key] == nil {

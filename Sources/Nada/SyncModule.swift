@@ -194,7 +194,13 @@ final class SyncModule: BrowserModule {
                 }
             }
 
-        var stamped = Sync.stamp(previous, current: current, defaults: Self.defaults, at: Date())
+        var stamped = Sync.stamp(
+            previous, current: current, defaults: Self.defaults, at: Date(),
+            configModified: Self.modified(ConfigFile.url),
+            themesModified: current.themes.keys.reduce(into: [:]) { dates, name in
+                dates[name] = Self.modified(Self.themesFolder.appending(path: name))
+            }
+        )
         stamped.history = library.visits.entries
         stamped.historyCleared = [previous.historyCleared, library.historyCleared].compactMap { $0 }.max()
         let merged = Sync.merge(stamped, with: others)
@@ -228,6 +234,10 @@ final class SyncModule: BrowserModule {
             fail("No se puede leer \(unreadable.joined(separator: ", "))")
         }
         return received.extensions.filter { ChromeStore.identifier(in: $0) == $0 }
+    }
+
+    private static func modified(_ file: URL) -> Date? {
+        try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
     }
 
     private static func isDownloaded(_ file: URL) -> Bool {

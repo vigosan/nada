@@ -331,4 +331,29 @@ struct SyncTests {
         #expect(throws: (any Error).self) { try LocalFile.contents(of: corrupt) }
         #expect(try LocalFile.contents(of: folder).map(\.lastPathComponent).sorted() == ["bookmarks.json", "config"])
     }
+
+    @Test("al unirse, la config y los temas propios se fechan con la última edición de su archivo, para que gane el cambio más reciente y no el último Mac en llegar")
+    func firstJoinUsesFileDates() {
+        let defaults = snapshot(config: Config.template)
+        var current = snapshot(config: "cmd+k = palette")
+        current.themes = ["oscuro": "background = #000", "claro": "background = #fff"]
+
+        let stamped = Sync.stamp(
+            SyncState(device: "B"), current: current, defaults: defaults, at: now,
+            configModified: t0, themesModified: ["oscuro": t0]
+        )
+        #expect(stamped.config?.modified == t0)
+        #expect(stamped.themes["oscuro"]?.modified == t0)
+        #expect(stamped.themes["claro"]?.modified == now)
+
+        let untouched = Sync.stamp(SyncState(device: "B"), current: defaults, defaults: defaults, at: now, configModified: t0)
+        #expect(untouched.config?.modified == Sync.epoch)
+
+        var edited = current
+        edited.config = "cmd+j = palette"
+        edited.themes["oscuro"] = "background = #111"
+        let restamped = Sync.stamp(stamped, current: edited, defaults: defaults, at: now, configModified: t0, themesModified: ["oscuro": t0])
+        #expect(restamped.config?.modified == now)
+        #expect(restamped.themes["oscuro"]?.modified == now)
+    }
 }
