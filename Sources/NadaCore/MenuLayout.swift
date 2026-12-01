@@ -1,18 +1,18 @@
 public indirect enum MenuEntry: Sendable {
     case command(String, symbol: String)
     case system(String)
-    case submenu(String, symbol: String, [MenuEntry])
+    case submenu(Text, symbol: String, [MenuEntry])
     case separator
 }
 
 public struct MenuSection: Sendable {
-    public let title: String
+    public let title: Text
     public let entries: [MenuEntry]
 }
 
 public enum MenuLayout {
     public static let menus: [MenuSection] = [
-        MenuSection(title: "Nada", entries: [
+        MenuSection(title: Text("Nada"), entries: [
             .system("about"),
             .system("updates"),
             .separator,
@@ -27,7 +27,7 @@ public enum MenuLayout {
             .separator,
             .system("quit"),
         ]),
-        MenuSection(title: "Archivo", entries: [
+        MenuSection(title: Strings.fileMenu, entries: [
             .command("new_tab", symbol: "plus.rectangle"),
             .command("new_window", symbol: "macwindow.badge.plus"),
             .command("new_private_window", symbol: "eye.slash"),
@@ -42,7 +42,7 @@ public enum MenuLayout {
             .separator,
             .command("close", symbol: "xmark"),
         ]),
-        MenuSection(title: "Edición", entries: [
+        MenuSection(title: Strings.editMenu, entries: [
             .system("undo"),
             .system("redo"),
             .separator,
@@ -52,13 +52,13 @@ public enum MenuLayout {
             .system("selectAll"),
             .command("copy_url", symbol: "doc.on.doc"),
             .separator,
-            .submenu("Buscar", symbol: "text.page.badge.magnifyingglass", [
+            .submenu(Strings.findSubmenu, symbol: "text.page.badge.magnifyingglass", [
                 .command("find", symbol: "magnifyingglass"),
                 .command("find_next", symbol: "chevron.down"),
                 .command("find_previous", symbol: "chevron.up"),
             ]),
         ]),
-        MenuSection(title: "Ver", entries: [
+        MenuSection(title: Strings.viewMenu, entries: [
             .command("reload", symbol: "arrow.clockwise"),
             .command("pause_media", symbol: "speaker.slash"),
             .command("fill_video", symbol: "arrow.up.backward.and.arrow.down.forward.rectangle"),
@@ -76,14 +76,14 @@ public enum MenuLayout {
             .separator,
             .command("dev_tools", symbol: "scope"),
         ]),
-        MenuSection(title: "Historial", entries: [
+        MenuSection(title: Strings.historyMenu, entries: [
             .command("back", symbol: "chevron.left"),
             .command("forward", symbol: "chevron.right"),
             .separator,
             .command("clear_history", symbol: "trash"),
             .command("clear_site_data", symbol: "trash.slash"),
         ]),
-        MenuSection(title: "Ventana", entries: [
+        MenuSection(title: Strings.windowMenu, entries: [
             .system("minimize"),
             .system("zoom"),
             .command("fullscreen", symbol: "arrow.up.left.and.arrow.down.right"),
@@ -93,18 +93,18 @@ public enum MenuLayout {
             .command("move_tab_left", symbol: "arrow.left.square"),
             .command("move_tab_right", symbol: "arrow.right.square"),
             .command("duplicate_tab", symbol: "plus.square.on.square"),
-            .submenu("Ir a la pestaña", symbol: "number.square", (1...9).map { .command("goto_tab:\($0)", symbol: "\($0).square") }),
+            .submenu(Strings.goToTabSubmenu, symbol: "number.square", (1...9).map { .command("goto_tab:\($0)", symbol: "\($0).square") }),
             .separator,
             .command("zoom_pane", symbol: "arrow.up.left.and.arrow.down.right.square"),
             .command("focus_previous", symbol: "chevron.left.2"),
             .command("focus_next", symbol: "chevron.right.2"),
-            .submenu("Ir al panel", symbol: "rectangle.split.2x2", [
+            .submenu(Strings.goToPaneSubmenu, symbol: "rectangle.split.2x2", [
                 .command("focus_up", symbol: "arrow.up"),
                 .command("focus_down", symbol: "arrow.down"),
                 .command("focus_left", symbol: "arrow.left"),
                 .command("focus_right", symbol: "arrow.right"),
             ]),
-            .submenu("Mover divisor", symbol: "arrow.left.and.right", [
+            .submenu(Strings.moveDividerSubmenu, symbol: "arrow.left.and.right", [
                 .command("equalize_panes", symbol: "equal"),
                 .separator,
                 .command("resize_up", symbol: "arrow.up.to.line"),
@@ -113,7 +113,7 @@ public enum MenuLayout {
                 .command("resize_right", symbol: "arrow.right.to.line"),
             ]),
         ]),
-        MenuSection(title: "Ayuda", entries: [
+        MenuSection(title: Strings.helpMenu, entries: [
             .system("support"),
         ]),
     ]

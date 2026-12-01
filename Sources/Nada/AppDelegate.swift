@@ -27,22 +27,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
     }
 
-    private let systemItems: [String: (title: String, action: Selector, key: String, modifiers: NSEvent.ModifierFlags, symbol: String)] = [
-        "about": ("Acerca de Nada", #selector(NSApplication.orderFrontStandardAboutPanel(_:)), "", [], "info.circle"),
-        "hide": ("Ocultar Nada", #selector(NSApplication.hide(_:)), "h", .command, "eye.slash"),
-        "hideOthers": ("Ocultar otros", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option], "eye.slash"),
-        "showAll": ("Mostrar todo", #selector(NSApplication.unhideAllApplications(_:)), "", [], "eye"),
-        "quit": ("Salir de Nada", #selector(NSApplication.terminate(_:)), "q", .command, "power"),
-        "undo": ("Deshacer", Selector(("undo:")), "z", .command, "arrow.uturn.backward"),
-        "redo": ("Rehacer", Selector(("redo:")), "z", [.command, .shift], "arrow.uturn.forward"),
-        "cut": ("Cortar", #selector(NSText.cut(_:)), "x", .command, "scissors"),
-        "copy": ("Copiar", #selector(NSText.copy(_:)), "c", .command, "document.on.document"),
-        "paste": ("Pegar", #selector(NSText.paste(_:)), "v", .command, "document.on.clipboard"),
-        "selectAll": ("Seleccionar todo", #selector(NSText.selectAll(_:)), "a", .command, "character.textbox"),
-        "minimize": ("Minimizar", #selector(NSWindow.performMiniaturize(_:)), "m", .command, "minus.rectangle"),
-        "zoom": ("Zoom", #selector(NSWindow.performZoom(_:)), "", [], "arrow.up.left.and.arrow.down.right.rectangle"),
-        "updates": ("Buscar actualizaciones…", #selector(SPUStandardUpdaterController.checkForUpdates(_:)), "", [], "arrow.down.circle"),
-        "support": ("Soporte de Nada", #selector(openSupport(_:)), "", [], "questionmark.circle"),
+    private let systemItems: [String: (action: Selector, key: String, modifiers: NSEvent.ModifierFlags, symbol: String)] = [
+        "about": (#selector(NSApplication.orderFrontStandardAboutPanel(_:)), "", [], "info.circle"),
+        "hide": (#selector(NSApplication.hide(_:)), "h", .command, "eye.slash"),
+        "hideOthers": (#selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option], "eye.slash"),
+        "showAll": (#selector(NSApplication.unhideAllApplications(_:)), "", [], "eye"),
+        "quit": (#selector(NSApplication.terminate(_:)), "q", .command, "power"),
+        "undo": (Selector(("undo:")), "z", .command, "arrow.uturn.backward"),
+        "redo": (Selector(("redo:")), "z", [.command, .shift], "arrow.uturn.forward"),
+        "cut": (#selector(NSText.cut(_:)), "x", .command, "scissors"),
+        "copy": (#selector(NSText.copy(_:)), "c", .command, "document.on.document"),
+        "paste": (#selector(NSText.paste(_:)), "v", .command, "document.on.clipboard"),
+        "selectAll": (#selector(NSText.selectAll(_:)), "a", .command, "character.textbox"),
+        "minimize": (#selector(NSWindow.performMiniaturize(_:)), "m", .command, "minus.rectangle"),
+        "zoom": (#selector(NSWindow.performZoom(_:)), "", [], "arrow.up.left.and.arrow.down.right.rectangle"),
+        "updates": (#selector(SPUStandardUpdaterController.checkForUpdates(_:)), "", [], "arrow.down.circle"),
+        "support": (#selector(openSupport(_:)), "", [], "questionmark.circle"),
     ]
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -167,10 +167,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let main = NSMenu()
         for section in MenuLayout.menus {
             let item = NSMenuItem()
-            item.submenu = menu(section.title, section.entries, bindings)
+            item.submenu = menu(section.title[appLanguage], section.entries, bindings)
             main.addItem(item)
-            if section.title == "Ventana" { NSApp.windowsMenu = item.submenu }
-            if section.title == "Ayuda" { NSApp.helpMenu = item.submenu }
+            if section.title == Strings.windowMenu { NSApp.windowsMenu = item.submenu }
+            if section.title == Strings.helpMenu { NSApp.helpMenu = item.submenu }
         }
         return main
     }
@@ -182,16 +182,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case .separator:
                 menu.addItem(.separator())
             case .system(let id):
-                guard let system = systemItems[id] else { continue }
-                let item = menu.addItem(withTitle: system.title, action: system.action, keyEquivalent: system.key)
+                guard let system = systemItems[id], let title = Strings.systemItems[id] else { continue }
+                let item = menu.addItem(withTitle: title[appLanguage], action: system.action, keyEquivalent: system.key)
                 item.keyEquivalentModifierMask = system.modifiers
                 item.image = NSImage(systemSymbolName: system.symbol, accessibilityDescription: nil)
                 if id == "support" { item.target = self }
                 if id == "updates" { item.target = updater }
             case .submenu(let title, let symbol, let children):
-                let item = menu.addItem(withTitle: title, action: nil, keyEquivalent: "")
+                let item = menu.addItem(withTitle: title[appLanguage], action: nil, keyEquivalent: "")
                 item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
-                item.submenu = self.menu(title, children, bindings)
+                item.submenu = self.menu(title[appLanguage], children, bindings)
             case .command(let name, let symbol):
                 guard let command = Command.all.first(where: { $0.name == name }) else { continue }
                 let combos = bindings.bindings.filter { $0.action == command.action }.map(\.combo)
