@@ -15,6 +15,11 @@ public struct History: Codable {
         self.capacity = capacity
     }
 
+    public init(entries: [HistoryEntry], capacity: Int = 5000) {
+        self.capacity = capacity
+        self.entries = Array(entries.sorted { $0.lastVisit > $1.lastVisit }.prefix(capacity))
+    }
+
     public mutating func record(url: URL, title: String, at date: Date, newVisit: Bool) {
         guard !SearchEngine.isResultsPage(url) else { return }
         if let index = entries.firstIndex(where: { $0.url == url }) {

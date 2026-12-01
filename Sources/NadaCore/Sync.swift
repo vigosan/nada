@@ -171,3 +171,23 @@ extension Sync {
         current.merging(other) { newest($0, $1)! }
     }
 }
+
+extension Sync {
+    public static func history(of states: [SyncState], cleared: Date?, capacity: Int = 5000) -> History {
+        var byURL: [URL: HistoryEntry] = [:]
+        for entry in states.flatMap(\.history) {
+            guard var combined = byURL[entry.url] else {
+                byURL[entry.url] = entry
+                continue
+            }
+            combined.visits += entry.visits
+            if entry.lastVisit > combined.lastVisit {
+                combined.lastVisit = entry.lastVisit
+                combined.title = entry.title
+            }
+            byURL[entry.url] = combined
+        }
+        let kept = byURL.values.filter { entry in cleared.map { entry.lastVisit > $0 } ?? true }
+        return History(entries: Array(kept), capacity: capacity)
+    }
+}

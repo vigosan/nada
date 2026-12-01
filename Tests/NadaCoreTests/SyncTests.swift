@@ -176,4 +176,64 @@ struct SyncTests {
 
         #expect(Sync.merge(own, with: [other]).preferences["a"]?.value == "own")
     }
+
+    private func visit(_ url: URL, title: String = "GitHub", visits: Int, at date: Date) -> HistoryEntry {
+        HistoryEntry(url: url, title: title, visits: visits, lastVisit: date)
+    }
+
+    private func entry(for url: URL, in history: History) -> HistoryEntry? {
+        history.entries.first { $0.url == url }
+    }
+
+    @Test("las visitas a una misma página en distintos Macs se suman")
+    func visitsAreSummedAcrossMacs() {
+        var a = SyncState(device: "A")
+        a.history = [visit(github, title: "Viejo", visits: 3, at: t0)]
+        var b = SyncState(device: "B")
+        b.history = [visit(github, title: "Nuevo", visits: 2, at: t1)]
+
+        let result = entry(for: github, in: Sync.history(of: [a, b], cleared: nil))
+        #expect(result?.visits == 5)
+        #expect(result?.lastVisit == t1)
+        #expect(result?.title == "Nuevo")
+    }
+
+    @Test("juntar el estado de otro Mac nunca mete sus visitas en la lista propia, así no se cuentan dos veces")
+    func visitsAreNotDoubleCounted() {
+        var a = SyncState(device: "A")
+        a.history = [visit(github, visits: 3, at: t0)]
+        var b = SyncState(device: "B")
+        b.history = [visit(github, visits: 2, at: t1)]
+
+        let merged = Sync.merge(a, with: [b])
+        #expect(merged.history == a.history)
+        #expect(entry(for: github, in: Sync.history(of: [merged, b], cleared: nil))?.visits == 5)
+    }
+
+    @Test("borrar el historial en un Mac quita también las visitas anteriores de los demás")
+    func clearingHistoryReachesEveryMac() {
+        let example = URL(string: "https://example.com/")!
+        var other = SyncState(device: "B")
+        other.history = [visit(github, visits: 2, at: t1), visit(example, title: "Ejemplo", visits: 1, at: t2)]
+
+        let result = Sync.history(of: [other], cleared: t1)
+        #expect(entry(for: github, in: result) == nil)
+        #expect(entry(for: example, in: result)?.visits == 1)
+    }
+
+    @Test("si el historial se pasa de capacidad se quedan las visitas más recientes")
+    func historyKeepsTheNewestWithinCapacity() {
+        let old = URL(string: "https://old.example/")!
+        let middle = URL(string: "https://middle.example/")!
+        var state = SyncState(device: "A")
+        state.history = [
+            visit(old, visits: 9, at: t0),
+            visit(github, visits: 1, at: t2),
+            visit(middle, visits: 1, at: t1),
+        ]
+
+        let result = Sync.history(of: [state], cleared: nil, capacity: 2)
+        #expect(result.entries.count == 2)
+        #expect(entry(for: old, in: result) == nil)
+    }
 }
