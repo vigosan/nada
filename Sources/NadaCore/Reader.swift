@@ -75,20 +75,29 @@ public enum Reader {
           body.append(...[...document.importNode(parsed.body, true).childNodes]);
           root.append(style, body);
 
-          const saved = { overflow: document.documentElement.style.overflow, x: scrollX, y: scrollY };
+          const saved = { overflow: document.documentElement.style.overflow, inert: document.body.inert, focus: document.activeElement, x: scrollX, y: scrollY };
           const onKey = (event) => {
-            if (event.key === "Escape" && !event.metaKey && !event.ctrlKey && !event.altKey) window.__nadaReaderClose();
+            if (event.key !== "Escape" || event.metaKey || event.ctrlKey || event.altKey) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            window.__nadaReaderClose();
           };
           window.__nadaReaderClose = () => {
             host.remove();
             document.removeEventListener("keydown", onKey, true);
             document.documentElement.style.overflow = saved.overflow;
+            document.body.inert = saved.inert;
+            saved.focus?.focus?.({ preventScroll: true });
             scrollTo(saved.x, saved.y);
             delete window.__nadaReaderClose;
           };
           document.addEventListener("keydown", onKey, true);
           document.documentElement.style.overflow = "hidden";
           document.documentElement.append(host);
+          document.body.inert = true;
+          host.tabIndex = -1;
+          host.style.outline = "none";
+          host.focus({ preventScroll: true });
           return "on";
         })()
         """

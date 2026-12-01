@@ -179,4 +179,30 @@ struct ReaderTests {
         #expect(try await hintCount(webView) == 0)
         #expect(try await evaluate("return !!document.getElementById('nada-reader')", in: webView) == true)
     }
+
+    @Test("con el cursor en un campo de la página, las teclas mueven el artículo y no escriben en lo que no se ve")
+    func keysDoNotReachTheCoveredPage() async throws {
+        let webView = try await page("<input id='q' autofocus>" + Self.article + "<div style='height:3000px'></div>", scripts: [VimKeys.script])
+        let _: Any? = try await evaluate("document.getElementById('q').focus(); return null", in: webView)
+        #expect(try await toggle(webView) == "on")
+        try await press("j", in: webView)
+        var top: Double = 0
+        for _ in 0..<40 where top == 0 {
+            top = try await evaluate("return document.getElementById('nada-reader').scrollTop", in: webView) ?? 0
+            if top == 0 { try await Task.sleep(for: .milliseconds(50)) }
+        }
+        #expect(top > 0)
+        #expect(try await evaluate("return document.getElementById('q').value", in: webView) == "")
+        #expect(try await toggle(webView) == "off")
+        #expect(try await evaluate("return document.body.inert", in: webView) == false)
+    }
+
+    @Test("el esc que cierra el modo lectura no le llega también a la página")
+    func escapeStaysWithTheReader() async throws {
+        let webView = try await page(Self.article + "<script>window.escapes = 0; document.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.escapes++; });</script>")
+        #expect(try await toggle(webView) == "on")
+        let _: Any? = try await evaluate("document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return null", in: webView)
+        #expect(try await evaluate("return !!document.getElementById('nada-reader')", in: webView) == false)
+        #expect(try await evaluate("return window.escapes", in: webView) == 0.0)
+    }
 }
