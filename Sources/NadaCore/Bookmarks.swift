@@ -9,6 +9,10 @@ public struct Bookmark: Codable, Equatable {
 public struct Bookmarks: Codable {
     public static let uncategorized = "Sin categoría"
 
+    public static func displayName(of category: String, _ language: Language) -> String {
+        category == uncategorized ? Strings.uncategorized[language] : category
+    }
+
     public private(set) var items: [Bookmark] = []
 
     public init() {}

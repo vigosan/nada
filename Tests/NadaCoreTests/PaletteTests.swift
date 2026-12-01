@@ -155,8 +155,8 @@ struct PaletteTests {
 
     @Test("buscar en la página ofrece ir a la siguiente coincidencia con intro y a la anterior debajo")
     func findOffersNextAndPrevious() {
-        #expect(Palette.findItems(query: "  ").isEmpty)
-        let items = Palette.findItems(query: "paella")
+        #expect(Palette.findItems(query: "  ", language: .es).isEmpty)
+        let items = Palette.findItems(query: "paella", language: .es)
         #expect(items.map(\.action) == [.find("paella", backwards: false), .find("paella", backwards: true)])
     }
 
@@ -197,7 +197,7 @@ struct PaletteTests {
     func sectionsKnowTheirParent() {
         #expect(SettingsSection.shortcutGroup(.panes).parent == .shortcuts)
         #expect(SettingsSection.shortcuts.parent == nil)
-        #expect(SettingsSection.shortcutGroup(.panes).path == "Ajustes › Atajos de teclado › Paneles")
+        #expect(SettingsSection.shortcutGroup(.panes).path(.es) == "Ajustes › Atajos de teclado › Paneles")
     }
 
     @Test("buscar dentro de atajos encuentra una orden de cualquier grupo")
@@ -232,5 +232,13 @@ struct PaletteTests {
         let items = Palette.items(query: "split", tabTitles: [], language: .en)
         #expect(items.map(\.title).contains("Split right"))
         #expect(items.map(\.action).contains(.split(.horizontal)))
+    }
+
+    @Test("en inglés la paleta ofrece abrir y buscar con comillas rectas")
+    func openAndSearchAreOfferedInEnglish() {
+        let items = Palette.items(query: "swift testing", tabTitles: [], language: .en)
+        #expect(items.last?.title == "Search \"swift testing\"")
+        #expect(Palette.items(query: "", tabTitles: ["Docs"], language: .en).first?.title == "Go to tab: Docs")
+        #expect(SettingsSection.shortcutGroup(.panes).path(.en) == "Settings › Keyboard shortcuts › Panes")
     }
 }

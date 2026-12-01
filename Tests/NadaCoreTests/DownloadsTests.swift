@@ -43,11 +43,11 @@ struct DownloadsTests {
         let half = list.start(name: "video.mp4")
         list.update(done, to: .finished)
         list.update(half, to: .running(0.437))
-        let items = Palette.downloadItems(query: "", downloads: list, selected: nil).prefix(2)
+        let items = Palette.downloadItems(query: "", downloads: list, selected: nil, language: .es).prefix(2)
         #expect(items.map(\.title) == ["video.mp4", "informe.pdf"])
         #expect(items.map(\.shortcut) == ["43 % ›", "Hecha ›"])
         #expect(items.map(\.action) == [.download(half), .download(done)])
-        #expect(Palette.downloadItems(query: "INFOR", downloads: list, selected: nil).map(\.title) == ["informe.pdf"])
+        #expect(Palette.downloadItems(query: "INFOR", downloads: list, selected: nil, language: .es).map(\.title) == ["informe.pdf"])
     }
 
     @Test("una descarga terminada se puede abrir o enseñar en Finder sin salir del teclado")
@@ -55,7 +55,7 @@ struct DownloadsTests {
         var list = DownloadList()
         let id = list.start(name: "informe.pdf")
         list.update(id, to: .finished)
-        let actions = Palette.downloadItems(query: "", downloads: list, selected: id).map(\.action)
+        let actions = Palette.downloadItems(query: "", downloads: list, selected: id, language: .es).map(\.action)
         #expect(actions == [.openDownloadedFile(id), .revealDownload(id)])
     }
 
@@ -63,7 +63,7 @@ struct DownloadsTests {
     func runningDownloadsCanBeCancelled() {
         var list = DownloadList()
         let id = list.start(name: "video.mp4")
-        #expect(Palette.downloadItems(query: "", downloads: list, selected: id).map(\.action) == [.cancelDownload(id)])
+        #expect(Palette.downloadItems(query: "", downloads: list, selected: id, language: .es).map(\.action) == [.cancelDownload(id)])
     }
 
     @Test("vaciar la lista quita lo que ya acabó y deja lo que sigue bajando")
@@ -71,9 +71,9 @@ struct DownloadsTests {
         var list = DownloadList()
         let done = list.start(name: "informe.pdf")
         _ = list.start(name: "video.mp4")
-        #expect(!Palette.downloadItems(query: "", downloads: list, selected: nil).map(\.action).contains(.clearDownloads))
+        #expect(!Palette.downloadItems(query: "", downloads: list, selected: nil, language: .es).map(\.action).contains(.clearDownloads))
         list.update(done, to: .finished)
-        #expect(Palette.downloadItems(query: "", downloads: list, selected: nil).last?.action == .clearDownloads)
+        #expect(Palette.downloadItems(query: "", downloads: list, selected: nil, language: .es).last?.action == .clearDownloads)
         list.clear()
         #expect(list.items.map(\.name) == ["video.mp4"])
     }

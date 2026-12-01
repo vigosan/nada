@@ -44,7 +44,7 @@ struct BookmarksTests {
 
     @Test("al guardar se ofrecen las categorías que ya existen y una para dejarlo sin clasificar")
     func savingOffersExistingCategories() {
-        let items = Palette.bookmarkSaveItems(query: "", bookmarks: sample(), page: recipe.appending(path: "otra"))
+        let items = Palette.bookmarkSaveItems(query: "", bookmarks: sample(), page: recipe.appending(path: "otra"), language: .es)
         #expect(items.map(\.action) == [
             .saveBookmark(category: Bookmarks.uncategorized),
             .saveBookmark(category: "Cocina"),
@@ -55,26 +55,26 @@ struct BookmarksTests {
     @Test("escribir un nombre nuevo crea la categoría, y uno que ya existe no la duplica")
     func typingCreatesACategory() {
         let page = recipe.appending(path: "otra")
-        let new = Palette.bookmarkSaveItems(query: "Viajes", bookmarks: sample(), page: page)
+        let new = Palette.bookmarkSaveItems(query: "Viajes", bookmarks: sample(), page: page, language: .es)
         #expect(new.map(\.action) == [.saveBookmark(category: "Viajes")])
         #expect(new.first?.title == "Crear categoría «Viajes»")
-        let existing = Palette.bookmarkSaveItems(query: "cocina", bookmarks: sample(), page: page)
+        let existing = Palette.bookmarkSaveItems(query: "cocina", bookmarks: sample(), page: page, language: .es)
         #expect(existing.map(\.action) == [.saveBookmark(category: "Cocina")])
     }
 
     @Test("una página ya guardada ofrece primero quitarla, y dice en qué categoría está")
     func savedPageOffersRemoval() {
-        let items = Palette.bookmarkSaveItems(query: "", bookmarks: sample(), page: github)
+        let items = Palette.bookmarkSaveItems(query: "", bookmarks: sample(), page: github, language: .es)
         #expect(items.first?.action == .removeBookmark)
         #expect(items.first?.shortcut == "Trabajo")
     }
 
     @Test("los marcadores se exploran por categorías con su número de páginas, y dentro de cada una se abren")
     func browsingGoesThroughCategories() {
-        let root = Palette.bookmarkItems(query: "", bookmarks: sample(), category: nil)
+        let root = Palette.bookmarkItems(query: "", bookmarks: sample(), category: nil, language: .es)
         #expect(root.map(\.action) == [.openBookmarkCategory("Cocina"), .openBookmarkCategory("Trabajo")])
         #expect(root.map(\.shortcut) == ["1 ›", "2 ›"])
-        let work = Palette.bookmarkItems(query: "", bookmarks: sample(), category: "Trabajo")
+        let work = Palette.bookmarkItems(query: "", bookmarks: sample(), category: "Trabajo", language: .es)
         #expect(work.prefix(2).map(\.action) == [.open(github), .open(docs)])
         #expect(work.first?.shortcut == "github.com")
     }
@@ -98,25 +98,25 @@ struct BookmarksTests {
 
     @Test("dentro de una categoría la última fila ofrece renombrarla, sin estorbar a las páginas")
     func categoryOffersRenaming() {
-        let work = Palette.bookmarkItems(query: "", bookmarks: sample(), category: "Trabajo")
+        let work = Palette.bookmarkItems(query: "", bookmarks: sample(), category: "Trabajo", language: .es)
         #expect(work.map(\.action) == [.open(github), .open(docs), .editBookmarkCategory("Trabajo")])
         #expect(work.last?.title == "Renombrar categoría")
-        let found = Palette.bookmarkItems(query: "git", bookmarks: sample(), category: "Trabajo")
+        let found = Palette.bookmarkItems(query: "git", bookmarks: sample(), category: "Trabajo", language: .es)
         #expect(found.map(\.action) == [.open(github)])
     }
 
     @Test("al renombrar, solo se ofrece aplicar un nombre que cambia algo")
     func renamingNeedsADifferentName() {
-        let items = Palette.bookmarkRenameItems(query: " Oficina ", category: "Trabajo")
+        let items = Palette.bookmarkRenameItems(query: " Oficina ", category: "Trabajo", language: .es)
         #expect(items.map(\.action) == [.renameBookmarkCategory(from: "Trabajo", to: "Oficina")])
         #expect(items.first?.title == "Renombrar a «Oficina»")
-        #expect(Palette.bookmarkRenameItems(query: "Trabajo", category: "Trabajo").isEmpty)
-        #expect(Palette.bookmarkRenameItems(query: "  ", category: "Trabajo").isEmpty)
+        #expect(Palette.bookmarkRenameItems(query: "Trabajo", category: "Trabajo", language: .es).isEmpty)
+        #expect(Palette.bookmarkRenameItems(query: "  ", category: "Trabajo", language: .es).isEmpty)
     }
 
     @Test("buscar en la raíz de marcadores encuentra páginas de cualquier categoría")
     func browsingSearchCrossesCategories() {
-        let found = Palette.bookmarkItems(query: "paella", bookmarks: sample(), category: nil)
+        let found = Palette.bookmarkItems(query: "paella", bookmarks: sample(), category: nil, language: .es)
         #expect(found.map(\.action) == [.open(recipe)])
     }
 
@@ -143,5 +143,21 @@ struct BookmarksTests {
         #expect(bindings.action(for: KeyCombo("cmd+opt+b")!) == .openBookmarks)
         #expect(Palette.items(query: "guardar en marcadores", tabTitles: [], language: .es).first?.action == .bookmarkPage)
         #expect(Palette.items(query: "marcadores", tabTitles: [], language: .es).first?.action == .openBookmarks)
+    }
+
+    @Test("«Sin categoría» se guarda siempre igual y solo se traduce en pantalla: si no, en inglés nacería una segunda categoría")
+    func uncategorizedIsTranslatedOnlyOnScreen() {
+        let page = URL(string: "https://example.com")!
+        let items = Palette.bookmarkSaveItems(query: "", bookmarks: Bookmarks(), page: page, language: .en)
+        #expect(items.first?.title == "Uncategorized")
+        #expect(items.first?.action == .saveBookmark(category: "Sin categoría"))
+        #expect(Bookmarks.displayName(of: "Recetas", .en) == "Recetas")
+    }
+
+    @Test("escribir el nombre traducido elige la categoría de siempre en vez de ofrecer crear otra con ese nombre")
+    func typingTheTranslatedNameDoesNotOfferANewCategory() {
+        let page = URL(string: "https://example.com")!
+        let items = Palette.bookmarkSaveItems(query: "uncategorized", bookmarks: Bookmarks(), page: page, language: .en)
+        #expect(items.map(\.action) == [.saveBookmark(category: "Sin categoría")])
     }
 }

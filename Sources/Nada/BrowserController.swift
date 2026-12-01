@@ -96,13 +96,13 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             switch mode {
             case .settings(let section):
                 return Palette.settingsItems(query: query, settings: settings, bindings: config.keyBindings, section: section, language: appLanguage)
-            case .find: return Palette.findItems(query: query)
-            case .bookmarks(let category): return Palette.bookmarkItems(query: query, bookmarks: library.bookmarks, category: category)
-            case .renameBookmarkCategory(let category): return Palette.bookmarkRenameItems(query: query, category: category)
-            case .downloads(let selected): return Palette.downloadItems(query: query, downloads: downloads, selected: selected)
+            case .find: return Palette.findItems(query: query, language: appLanguage)
+            case .bookmarks(let category): return Palette.bookmarkItems(query: query, bookmarks: library.bookmarks, category: category, language: appLanguage)
+            case .renameBookmarkCategory(let category): return Palette.bookmarkRenameItems(query: query, category: category, language: appLanguage)
+            case .downloads(let selected): return Palette.downloadItems(query: query, downloads: downloads, selected: selected, language: appLanguage)
             case .saveBookmark:
                 guard let page = tabs.active?.focused?.webView.url else { return [] }
-                return Palette.bookmarkSaveItems(query: query, bookmarks: library.bookmarks, page: page)
+                return Palette.bookmarkSaveItems(query: query, bookmarks: library.bookmarks, page: page, language: appLanguage)
             case .commands: break
             }
             return Palette.items(
@@ -590,15 +590,18 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         NSLayoutConstraint.deactivate(mode == .find ? centeredPalette : cornerPalette)
         NSLayoutConstraint.activate(mode == .find ? cornerPalette : centeredPalette)
         let placeholder = switch mode {
-        case .commands: "URL, búsqueda, pestaña u orden…"
-        case .find: "Buscar en la página"
-        case .settings(let section): section?.path ?? "Ajustes"
-        case .saveBookmark: "Guardar en marcadores: elige o escribe una categoría"
-        case .bookmarks(let category): category.map { "Marcadores › \($0)" } ?? "Marcadores"
-        case .renameBookmarkCategory(let category): "Renombrar «\(category)»: escribe el nombre nuevo"
+        case .commands: Strings.palettePlaceholder[appLanguage]
+        case .find: Strings.findInPage[appLanguage]
+        case .settings(let section): section?.path(appLanguage) ?? Strings.settings[appLanguage]
+        case .saveBookmark: Strings.saveBookmarkPlaceholder[appLanguage]
+        case .bookmarks(let category):
+            category.map { Strings.path(Strings.bookmarks, Text(Bookmarks.displayName(of: $0, appLanguage)))[appLanguage] }
+                ?? Strings.bookmarks[appLanguage]
+        case .renameBookmarkCategory(let category):
+            Strings.renamePlaceholder(Bookmarks.displayName(of: category, appLanguage))[appLanguage]
         case .downloads(let selected):
-            downloads.items.first { $0.id == selected }.map { "Descargas › \($0.name)" }
-                ?? (downloads.items.isEmpty ? "No hay descargas" : "Descargas")
+            downloads.items.first { $0.id == selected }.map { Strings.path(Strings.downloads, Text($0.name))[appLanguage] }
+                ?? (downloads.items.isEmpty ? Strings.noDownloads : Strings.downloads)[appLanguage]
         }
         palette.open(prefill: prefill, placeholder: placeholder)
     }

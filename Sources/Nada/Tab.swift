@@ -58,7 +58,7 @@ final class Pane: NSObject {
 
     var title: String {
         if let title = webView.title, !title.isEmpty { return title }
-        return pending?.title ?? webView.url?.host() ?? "Pestaña nueva"
+        return pending?.title ?? webView.url?.host() ?? Strings.newTab[appLanguage]
     }
 }
 
