@@ -160,7 +160,10 @@ final class SyncModule: BrowserModule {
 
     private func exchange(in folder: URL, current: SyncSnapshot) -> Set<String>? {
         status = .waiting
-        let device = Self.deviceID
+        guard let device = Self.deviceID else {
+            fail("No se puede identificar este Mac")
+            return nil
+        }
         let own = folder.appending(path: "\(device).json")
         let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
         for name in names where name.hasPrefix(".") && name.hasSuffix(".json.icloud") {
@@ -234,11 +237,11 @@ final class SyncModule: BrowserModule {
         return false
     }
 
-    private static var deviceID: String {
+    private static var deviceID: String? {
         let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPlatformExpertDevice"))
         defer { IOObjectRelease(service) }
         return IORegistryEntryCreateCFProperty(service, kIOPlatformUUIDKey as CFString, kCFAllocatorDefault, 0)?
-            .takeRetainedValue() as? String ?? "Mac"
+            .takeRetainedValue() as? String
     }
 
     private static let defaults = SyncSnapshot(
