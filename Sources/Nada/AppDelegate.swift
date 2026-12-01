@@ -140,7 +140,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func openSupport(_ sender: Any?) {
-        URL(string: "https://nada.vicent.io/es/soporte").map { browser?.open($0) }
+        URL(string: Strings.supportAddress[appLanguage]).map { browser?.open($0) }
     }
 
     @objc private func runMenuItem(_ sender: NSMenuItem) {

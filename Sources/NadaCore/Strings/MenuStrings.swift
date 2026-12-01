@@ -10,6 +10,8 @@ extension Strings {
     public static let goToPaneSubmenu = Text(en: "Go to pane", es: "Ir al panel")
     public static let moveDividerSubmenu = Text(en: "Move divider", es: "Mover divisor")
 
+    public static let supportAddress = Text(en: "https://nada.vicent.io/support", es: "https://nada.vicent.io/es/soporte")
+
     public static let systemItems: [String: Text] = [
         "about": Text(en: "About Nada", es: "Acerca de Nada"),
         "hide": Text(en: "Hide Nada", es: "Ocultar Nada"),

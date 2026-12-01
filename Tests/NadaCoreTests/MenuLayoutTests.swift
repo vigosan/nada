@@ -71,4 +71,10 @@ struct MenuLayoutTests {
             #expect(Strings.systemItems[id] != nil, "\(id)")
         }
     }
+
+    @Test("la ayuda abre la página de soporte en el idioma de la persona, no siempre la española")
+    func supportPageFollowsTheLanguage() {
+        #expect(Strings.supportAddress[.en] == "https://nada.vicent.io/support")
+        #expect(Strings.supportAddress[.es] == "https://nada.vicent.io/es/soporte")
+    }
 }
