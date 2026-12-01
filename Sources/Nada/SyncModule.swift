@@ -97,7 +97,7 @@ final class SyncModule: BrowserModule {
         guard wanted != installed else { return finish() }
         Task { @MainActor in
             await extensions.sync(installed: wanted)
-            gap = ExtensionGap(wanted: wanted, installed: extensions.installedStoreExtensions)
+            gap = gap.remaining(installed: extensions.installedStoreExtensions)
             finish()
         }
     }

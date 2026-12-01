@@ -209,6 +209,10 @@ public struct ExtensionGap: Equatable {
     public func present(installed: Set<String>) -> Set<String> {
         installed.union(missing).subtracting(leftover)
     }
+
+    public func remaining(installed: Set<String>) -> ExtensionGap {
+        ExtensionGap(missing: missing.subtracting(installed), leftover: leftover.intersection(installed))
+    }
 }
 
 extension Sync {

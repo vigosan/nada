@@ -272,4 +272,16 @@ struct SyncTests {
         let names = ["\(own).json", "\(own) 2.json", "\(other).json", ".\(other).json.icloud", "notas.json", "\(other).txt"]
         #expect(Sync.otherDevices(in: names, own: own) == ["\(other).json"])
     }
+
+    @Test("lo que instalas o quitas a mano mientras la sincronización descarga no se toma como un fallo, para que no se deshaga en todos tus Macs")
+    func userChangeDuringSyncIsNotAFailure() {
+        let gap = ExtensionGap(wanted: ["aaaa", "bbbb", "cccc"], installed: ["bbbb", "dddd"])
+        let after: Set<String> = ["aaaa", "zzzz", "dddd"]
+
+        let remaining = gap.remaining(installed: after)
+
+        #expect(remaining.missing == ["cccc"])
+        #expect(remaining.leftover == ["dddd"])
+        #expect(remaining.present(installed: after) == ["aaaa", "cccc", "zzzz"])
+    }
 }
