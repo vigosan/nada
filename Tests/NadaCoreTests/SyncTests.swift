@@ -378,7 +378,20 @@ struct SyncTests {
         let previous = ExtensionGap(missing: ["cccc"])
         let wanted: Set<String> = ["aaaa", "bbbb", "cccc"]
 
-        #expect(previous.attempt(wanted: wanted, retrying: false) == ["aaaa", "bbbb"])
-        #expect(previous.attempt(wanted: wanted, retrying: true) == wanted)
+        #expect(previous.attempt(wanted: wanted, installed: ["aaaa"], retrying: false) == ["aaaa", "bbbb"])
+        #expect(previous.attempt(wanted: wanted, installed: ["aaaa"], retrying: true) == wanted)
+    }
+
+    @Test("una extensión que falló y luego instalas a mano no se desinstala en la siguiente sincronización, para que no se quite en todos tus Macs")
+    func manualInstallAfterFailureIsKept() {
+        let previous = ExtensionGap(missing: ["cccc"])
+        let wanted: Set<String> = ["aaaa", "cccc"]
+        let installed: Set<String> = ["aaaa", "cccc"]
+
+        let attempt = previous.attempt(wanted: wanted, installed: installed, retrying: false)
+        let next = ExtensionGap(wanted: wanted, installed: installed).remaining(installed: attempt)
+
+        #expect(attempt == installed)
+        #expect(next.present(installed: attempt) == ["aaaa", "cccc"])
     }
 }

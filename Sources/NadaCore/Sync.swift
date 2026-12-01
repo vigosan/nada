@@ -247,8 +247,8 @@ public struct ExtensionGap: Equatable {
         installed.union(missing).subtracting(leftover)
     }
 
-    public func attempt(wanted: Set<String>, retrying: Bool) -> Set<String> {
-        retrying ? wanted : wanted.subtracting(missing)
+    public func attempt(wanted: Set<String>, installed: Set<String>, retrying: Bool) -> Set<String> {
+        retrying ? wanted : wanted.subtracting(missing.subtracting(installed))
     }
 
     public func remaining(installed: Set<String>) -> ExtensionGap {

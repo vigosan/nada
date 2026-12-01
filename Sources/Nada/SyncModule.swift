@@ -195,7 +195,7 @@ final class SyncModule: BrowserModule {
     }
 
     private func install(_ wanted: Set<String>, installed: Set<String>) {
-        let attempt = gap.attempt(wanted: wanted, retrying: retry)
+        let attempt = gap.attempt(wanted: wanted, installed: installed, retrying: retry)
         retry = false
         gap = ExtensionGap(wanted: wanted, installed: installed)
         guard attempt != installed else { return report() }
