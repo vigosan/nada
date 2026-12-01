@@ -1,9 +1,13 @@
 import Foundation
 
 public struct SiteZoom: Codable, Equatable {
-    private var factors: [String: Double] = [:]
+    public private(set) var factors: [String: Double] = [:]
 
     public init() {}
+
+    public init(factors: [String: Double]) {
+        self.factors = factors
+    }
 
     public func factor(for page: URL?) -> Double {
         page?.host().flatMap { factors[$0] } ?? 1

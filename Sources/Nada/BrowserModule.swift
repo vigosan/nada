@@ -8,10 +8,13 @@ protocol BrowserModule: AnyObject {
     func run(_ commandID: String)
     func changeSetting(_ settingID: String)
     func whenReady(_ action: @escaping () -> Void)
+    func preferencesChanged()
 }
 
 extension BrowserModule {
     func whenReady(_ action: @escaping () -> Void) {
         action()
     }
+
+    func preferencesChanged() {}
 }

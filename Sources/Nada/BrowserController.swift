@@ -523,8 +523,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         case .reloadConfig:
             onReloadConfig()
         case .clearHistory:
-            library.history.clear()
-            library.saveHistory()
+            library.clearHistory(at: Date())
         case .makeDefaultBrowser:
             NSWorkspace.shared.setDefaultApplication(at: Bundle.main.bundleURL, toOpenURLsWithScheme: "http") { [weak self] error in
                 guard let error else { return }
@@ -719,9 +718,8 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
     private func record(_ pane: Pane) {
         guard !isPrivate, let url = pane.webView.url, ["http", "https"].contains(url.scheme),
               let title = pane.webView.title, !title.isEmpty else { return }
-        library.history.record(url: url, title: title, at: Date(), newVisit: pane.recordedURL != url)
+        library.recordVisit(url: url, title: title, at: Date(), newVisit: pane.recordedURL != url)
         pane.recordedURL = url
-        library.saveHistorySoon()
     }
 
     private func showActiveTab() {

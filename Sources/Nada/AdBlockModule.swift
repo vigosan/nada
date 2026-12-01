@@ -48,9 +48,19 @@ final class AdBlockModule: BrowserModule {
         toggle()
     }
 
+    func preferencesChanged() {
+        guard enabled == UserDefaults.standard.bool(forKey: "adblock.disabled") else { return }
+        enabled.toggle()
+        apply()
+    }
+
     private func toggle() {
         enabled.toggle()
         UserDefaults.standard.set(!enabled, forKey: "adblock.disabled")
+        apply()
+    }
+
+    private func apply() {
         if enabled {
             lists.forEach(content.add)
         } else {

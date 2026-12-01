@@ -37,6 +37,16 @@ final class VimKeysModule: NSObject, BrowserModule, WKScriptMessageHandler {
     func changeSetting(_ settingID: String) {
         enabled.toggle()
         UserDefaults.standard.set(!enabled, forKey: "vimkeys.disabled")
+        apply()
+    }
+
+    func preferencesChanged() {
+        guard enabled == UserDefaults.standard.bool(forKey: "vimkeys.disabled") else { return }
+        enabled.toggle()
+        apply()
+    }
+
+    private func apply() {
         for controller in controllers.allObjects {
             controller.setUserScript(script, enabled: enabled)
         }

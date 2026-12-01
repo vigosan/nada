@@ -150,9 +150,39 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
             buttons: ["Quitar", "Cancelar"]
         ) { [weak self] response in
             guard let self, response == .alertFirstButtonReturn else { return }
-            try? controller.unload(context)
-            contexts.removeAll { $0 === context }
-            try? FileManager.default.removeItem(at: Self.folder.appending(path: context.uniqueIdentifier))
+            discard(context)
+        }
+    }
+
+    private func discard(_ context: WKWebExtensionContext) {
+        try? controller.unload(context)
+        contexts.removeAll { $0 === context }
+        try? FileManager.default.removeItem(at: Self.folder.appending(path: context.uniqueIdentifier))
+    }
+
+    var installedStoreExtensions: Set<String> {
+        Set(((try? FileManager.default.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: nil)) ?? [])
+            .filter { ChromeStore.identifier(in: $0.lastPathComponent) == $0.lastPathComponent }
+            .filter { FileManager.default.fileExists(atPath: $0.appending(path: "manifest.json").path) }
+            .map(\.lastPathComponent))
+    }
+
+    @MainActor
+    func sync(installed: Set<String>) async {
+        let present = installedStoreExtensions
+        for identifier in installed.subtracting(present).sorted() {
+            do {
+                try await replace(identifier, with: download(identifier))
+            } catch {
+                NSLog("La extensión %@ no se pudo instalar: %@", identifier, "\(error)")
+            }
+        }
+        for identifier in present.subtracting(installed) {
+            if let context = contexts.first(where: { $0.uniqueIdentifier == identifier }) {
+                discard(context)
+            } else {
+                try? FileManager.default.removeItem(at: Self.folder.appending(path: identifier))
+            }
         }
     }
 
@@ -320,11 +350,7 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
     private func install(_ identifier: String) async -> Bool {
         guard let browser else { return false }
         do {
-            let (package, _) = try await URLSession.shared.data(from: ChromeStore.download(identifier))
-            guard let archive = ChromeStore.archive(in: package) else { throw CocoaError(.fileReadCorruptFile) }
-            let unpacked = FileManager.default.temporaryDirectory.appending(path: "nada-\(identifier)")
-            try? FileManager.default.removeItem(at: unpacked)
-            try unpack(archive, into: unpacked)
+            let unpacked = try await download(identifier)
             let webExtension = try await WKWebExtension(resourceBaseURL: unpacked)
             let name = webExtension.displayName ?? identifier
             let wanted = webExtension.requestedPermissions.map(\.rawValue).sorted().joined(separator: ", ")
@@ -336,11 +362,21 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
                 ) { continuation.resume(returning: $0) }
             }
             guard response == .alertFirstButtonReturn else { return false }
-            return await replace(identifier, with: unpacked)
+            try await replace(identifier, with: unpacked)
+            return true
         } catch {
             browser.ask("No se pudo instalar la extensión", detail: error.localizedDescription, buttons: ["Aceptar"]) { _ in }
             return false
         }
+    }
+
+    private func download(_ identifier: String) async throws -> URL {
+        let (package, _) = try await URLSession.shared.data(from: ChromeStore.download(identifier))
+        guard let archive = ChromeStore.archive(in: package) else { throw CocoaError(.fileReadCorruptFile) }
+        let unpacked = FileManager.default.temporaryDirectory.appending(path: "nada-\(identifier)")
+        try? FileManager.default.removeItem(at: unpacked)
+        try unpack(archive, into: unpacked)
+        return unpacked
     }
 
     private func unpack(_ archive: Data, into folder: URL) throws {
@@ -356,22 +392,16 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
     }
 
     @MainActor
-    private func replace(_ identifier: String, with unpacked: URL) async -> Bool {
+    private func replace(_ identifier: String, with unpacked: URL) async throws {
         let folder = Self.folder.appending(path: identifier)
-        do {
-            if let loaded = contexts.first(where: { $0.uniqueIdentifier == identifier }) {
-                try controller.unload(loaded)
-                contexts.removeAll { $0 === loaded }
-            }
-            try FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
-            try? FileManager.default.removeItem(at: folder)
-            try FileManager.default.moveItem(at: unpacked, to: folder)
-            await load(folder)
-            return true
-        } catch {
-            browser?.ask("No se pudo instalar la extensión", detail: error.localizedDescription, buttons: ["Aceptar"]) { _ in }
-            return false
+        if let loaded = contexts.first(where: { $0.uniqueIdentifier == identifier }) {
+            try controller.unload(loaded)
+            contexts.removeAll { $0 === loaded }
         }
+        try FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
+        try? FileManager.default.removeItem(at: folder)
+        try FileManager.default.moveItem(at: unpacked, to: folder)
+        await load(folder)
     }
 
     private func supplyMissingAPIs(in folder: URL) throws {

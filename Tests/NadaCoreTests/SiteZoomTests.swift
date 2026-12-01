@@ -45,4 +45,12 @@ struct SiteZoomTests {
         let restored = try JSONDecoder().decode(SiteZoom.self, from: JSONEncoder().encode(zoom))
         #expect(restored == zoom)
     }
+
+    @Test("los tamaños se pueden leer y volver a montar, para llevarlos tal cual a otro Mac")
+    func zoomRoundTrip() {
+        var zoom = SiteZoom()
+        zoom.set(1.25, for: URL(string: "https://letra-pequena.example/"))
+        zoom.set(0.8, for: URL(string: "https://example.com/"))
+        #expect(SiteZoom(factors: zoom.factors) == zoom)
+    }
 }
