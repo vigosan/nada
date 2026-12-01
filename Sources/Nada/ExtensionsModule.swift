@@ -16,6 +16,7 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
     private let storePages = NSHashTable<WKUserContentController>.weakObjects()
     private var connections: [ObjectIdentifier: NativeConnection] = [:]
     private var startup: Task<Void, Never>?
+    var onChange: () -> Void = {}
 
     override init() {
         let pages = WKWebViewConfiguration()
@@ -152,6 +153,7 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
         ) { [weak self] response in
             guard let self, response == .alertFirstButtonReturn else { return }
             discard(context)
+            onChange()
         }
     }
 
@@ -365,6 +367,7 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
             }
             guard response == .alertFirstButtonReturn else { return false }
             try await replace(identifier, with: unpacked)
+            onChange()
             return true
         } catch {
             browser.ask("No se pudo instalar la extensión", detail: error.localizedDescription, buttons: ["Aceptar"]) { _ in }

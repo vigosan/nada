@@ -246,4 +246,30 @@ struct SyncTests {
         #expect(SyncStatus.synced(now.addingTimeInterval(-7200)).label(now: now) == "iCloud · hace 2 h")
         #expect(SyncStatus.failed("No se puede escribir en /x").label(now: now) == "No se puede escribir en /x")
     }
+
+    @Test("una extensión que este Mac no pudo instalar sigue contando como instalada, para que no se borre en los demás Macs")
+    func failedInstallStaysInstalled() {
+        let gap = ExtensionGap(wanted: ["aaaa", "bbbb"], installed: ["bbbb"])
+        #expect(gap.present(installed: ["bbbb"]) == ["aaaa", "bbbb"])
+    }
+
+    @Test("una extensión que este Mac no pudo quitar sigue contando como quitada, para que no vuelva a instalarse en los demás Macs")
+    func failedRemovalStaysRemoved() {
+        let gap = ExtensionGap(wanted: ["bbbb"], installed: ["aaaa", "bbbb"])
+        #expect(gap.present(installed: ["aaaa", "bbbb"]) == ["bbbb"])
+    }
+
+    @Test("quitar a mano una extensión que sí se instaló se sigue notando como un cambio local")
+    func localRemovalIsStillSeen() {
+        let gap = ExtensionGap(wanted: ["aaaa", "bbbb"], installed: ["bbbb"])
+        #expect(gap.present(installed: []) == ["aaaa"])
+    }
+
+    @Test("solo se leen los archivos de otros Macs, nunca las copias en conflicto de iCloud ni el propio")
+    func onlyOtherDeviceFiles() {
+        let own = "8B2E663B-CA61-5364-BA92-3ADCCDD90BED"
+        let other = "11111111-2222-3333-4444-555555555555"
+        let names = ["\(own).json", "\(own) 2.json", "\(other).json", ".\(other).json.icloud", "notas.json", "\(other).txt"]
+        #expect(Sync.otherDevices(in: names, own: own) == ["\(other).json"])
+    }
 }

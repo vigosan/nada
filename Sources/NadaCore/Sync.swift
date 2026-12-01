@@ -192,6 +192,33 @@ extension Sync {
     }
 }
 
+public struct ExtensionGap: Equatable {
+    public var missing: Set<String>
+    public var leftover: Set<String>
+
+    public init(missing: Set<String> = [], leftover: Set<String> = []) {
+        self.missing = missing
+        self.leftover = leftover
+    }
+
+    public init(wanted: Set<String>, installed: Set<String>) {
+        missing = wanted.subtracting(installed)
+        leftover = installed.subtracting(wanted)
+    }
+
+    public func present(installed: Set<String>) -> Set<String> {
+        installed.union(missing).subtracting(leftover)
+    }
+}
+
+extension Sync {
+    public static func otherDevices(in names: [String], own: String) -> [String] {
+        names.filter { name in
+            name.hasSuffix(".json") && UUID(uuidString: String(name.dropLast(5))) != nil && name != "\(own).json"
+        }
+    }
+}
+
 public enum SyncStatus: Equatable {
     case off, waiting, synced(Date), failed(String)
 }

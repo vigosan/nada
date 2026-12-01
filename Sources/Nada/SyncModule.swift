@@ -15,7 +15,6 @@ final class SyncModule: BrowserModule {
     private var running = false
     private var again = false
     private var applying = false
-    private var unavailable: Set<String> = []
     private var pending: DispatchWorkItem?
     private var watcher: DispatchSourceFileSystemObject?
     private var activation: NSObjectProtocol?
@@ -27,6 +26,7 @@ final class SyncModule: BrowserModule {
         self.preferencesChanged = preferencesChanged
         status = Self.disabled ? .off : .waiting
         library.onChange = { [weak self] in self?.syncSoon() }
+        extensions.onChange = { [weak self] in self?.syncSoon() }
         activation = NotificationCenter.default.addObserver(
             forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
         ) { [weak self] _ in self?.sync() }
@@ -34,6 +34,19 @@ final class SyncModule: BrowserModule {
 
     private static var disabled: Bool {
         UserDefaults.standard.bool(forKey: "sync.disabled")
+    }
+
+    private var gap: ExtensionGap {
+        get {
+            ExtensionGap(
+                missing: Set(UserDefaults.standard.stringArray(forKey: "sync.extensions.missing") ?? []),
+                leftover: Set(UserDefaults.standard.stringArray(forKey: "sync.extensions.leftover") ?? [])
+            )
+        }
+        set {
+            UserDefaults.standard.set(newValue.missing.sorted(), forKey: "sync.extensions.missing")
+            UserDefaults.standard.set(newValue.leftover.sorted(), forKey: "sync.extensions.leftover")
+        }
     }
 
     var commands: [ModuleCommand] {
@@ -78,20 +91,18 @@ final class SyncModule: BrowserModule {
         }
         guard let folder = prepareFolder() else { return }
         running = true
-        let wanted = exchange(in: folder)
-        guard let wanted, wanted != extensions.installedStoreExtensions else {
-            unavailable = []
-            return finish()
-        }
+        let installed = extensions.installedStoreExtensions
+        guard let wanted = exchange(in: folder) else { return finish() }
+        gap = ExtensionGap(wanted: wanted, installed: installed)
+        guard wanted != installed else { return finish() }
         Task { @MainActor in
             await extensions.sync(installed: wanted)
-            unavailable = wanted.subtracting(extensions.installedStoreExtensions)
+            gap = ExtensionGap(wanted: wanted, installed: extensions.installedStoreExtensions)
             finish()
         }
     }
 
     private func finish() {
-        if status == .waiting { status = .synced(Date()) }
         running = false
         if again {
             again = false
@@ -139,15 +150,16 @@ final class SyncModule: BrowserModule {
 
     private func exchange(in folder: URL) -> Set<String>? {
         status = .waiting
-        let own = folder.appending(path: "\(Self.deviceID).json")
+        let device = Self.deviceID
+        let own = folder.appending(path: "\(device).json")
         let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
         for name in names where name.hasPrefix(".") && name.hasSuffix(".json.icloud") {
             try? FileManager.default.startDownloadingUbiquitousItem(at: folder.appending(path: String(name.dropFirst().dropLast(7))))
         }
+        guard !names.contains(".\(device).json.icloud") else { return nil }
         let ownData = try? Data(contentsOf: own)
         let previous = ownData.flatMap { Sync.states(from: [$0]).first } ?? SyncState(device: Host.current().localizedName ?? "Mac")
-        let others = Sync.states(from: names
-            .filter { !$0.hasPrefix(".") && $0.hasSuffix(".json") && $0 != own.lastPathComponent }
+        let others = Sync.states(from: Sync.otherDevices(in: names, own: device)
             .compactMap { try? Data(contentsOf: folder.appending(path: $0)) })
 
         let current = currentSnapshot()
@@ -155,6 +167,18 @@ final class SyncModule: BrowserModule {
         stamped.history = library.visits.entries
         stamped.historyCleared = [previous.historyCleared, library.historyCleared].compactMap { $0 }.max()
         let merged = Sync.merge(stamped, with: others)
+        let received = Sync.snapshot(of: merged)
+
+        do {
+            if try applyFiles(received, over: current) {
+                applying = true
+                reloadConfig()
+                applying = false
+            }
+        } catch {
+            fail("No se puede escribir en \(ConfigFile.url.deletingLastPathComponent().path)")
+            return nil
+        }
 
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
@@ -166,7 +190,9 @@ final class SyncModule: BrowserModule {
             fail("No se puede escribir en \(folder.path)")
             return nil
         }
-        return apply(merged, others: others, over: current)
+        apply(merged, received: received, others: others, over: current)
+        status = .synced(Date())
+        return received.extensions.filter { ChromeStore.identifier(in: $0) == $0 }
     }
 
     private static var deviceID: String {
@@ -201,29 +227,30 @@ final class SyncModule: BrowserModule {
                 "adblock.disabled": stored.bool(forKey: "adblock.disabled") ? "true" : "false",
                 "vimkeys.disabled": stored.bool(forKey: "vimkeys.disabled") ? "true" : "false",
             ],
-            extensions: extensions.installedStoreExtensions.union(unavailable),
+            extensions: gap.present(installed: extensions.installedStoreExtensions),
             zoom: library.zoom.factors
         )
     }
 
-    private func apply(_ merged: SyncState, others: [SyncState], over current: SyncSnapshot) -> Set<String> {
-        let received = Sync.snapshot(of: merged)
-
+    private func applyFiles(_ received: SyncSnapshot, over current: SyncSnapshot) throws -> Bool {
         let themes = Set(received.themes.keys).union(current.themes.keys).filter { !$0.contains("/") && received.themes[$0] != current.themes[$0] }
         for name in themes {
             let file = Self.themesFolder.appending(path: name)
             if let text = received.themes[name] {
-                try? FileManager.default.createDirectory(at: Self.themesFolder, withIntermediateDirectories: true)
-                try? text.write(to: file, atomically: true, encoding: .utf8)
+                try FileManager.default.createDirectory(at: Self.themesFolder, withIntermediateDirectories: true)
+                try text.write(to: file, atomically: true, encoding: .utf8)
             } else {
-                try? FileManager.default.removeItem(at: file)
+                try FileManager.default.removeItem(at: file)
             }
         }
         if received.config != current.config {
-            try? FileManager.default.createDirectory(at: ConfigFile.url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? received.config.write(to: ConfigFile.url, atomically: true, encoding: .utf8)
+            try FileManager.default.createDirectory(at: ConfigFile.url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try received.config.write(to: ConfigFile.url, atomically: true, encoding: .utf8)
         }
+        return !themes.isEmpty || received.config != current.config
+    }
 
+    private func apply(_ merged: SyncState, received: SyncSnapshot, others: [SyncState], over current: SyncSnapshot) {
         let bookmarksChanged = received.bookmarks != current.bookmarks
         if bookmarksChanged {
             library.bookmarks = Bookmarks(items: merged.bookmarks
@@ -260,9 +287,6 @@ final class SyncModule: BrowserModule {
         if bookmarksChanged { library.saveBookmarks() }
         if zoomChanged { library.saveZoom() }
         if historyChanged { library.saveHistory() }
-        if !themes.isEmpty || received.config != current.config { reloadConfig() }
         applying = false
-
-        return received.extensions.filter { ChromeStore.identifier(in: $0) == $0 }
     }
 }

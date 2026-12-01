@@ -25,6 +25,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
     private let modules: [BrowserModule]
     private var config: Config
     var onReloadConfig: () -> Void = {}
+    var onChangeSetting: () -> Void = {}
     var onNewWindow: (Bool) -> Void = { _ in }
     var onClose: () -> Void = {}
     let isPrivate: Bool
@@ -580,6 +581,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         } else {
             modules.first { $0.settings.contains { $0.id == id } }?.changeSetting(id)
         }
+        onChangeSetting()
     }
 
     private func openPalette(prefill: String = "", mode: Mode = .commands) {

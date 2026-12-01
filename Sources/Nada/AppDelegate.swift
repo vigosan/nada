@@ -67,6 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             restores: restores
         )
         browser.onReloadConfig = { [weak self] in self?.reloadConfig() }
+        browser.onChangeSetting = { [weak self] in self?.sync.syncSoon() }
         browser.onNewWindow = { [weak self] isPrivate in
             guard let self else { return }
             openWindow(loadConfig(), isPrivate: isPrivate, restores: false)
