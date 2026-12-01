@@ -13,6 +13,10 @@ public struct Bookmarks: Codable {
 
     public init() {}
 
+    public init(items: [Bookmark]) {
+        self.items = items
+    }
+
     public var categories: [String] {
         Set(items.map(\.category)).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
     }
