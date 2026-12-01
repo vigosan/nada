@@ -241,4 +241,9 @@ struct PaletteTests {
         #expect(Palette.items(query: "", tabTitles: ["Docs"], language: .en).first?.title == "Go to tab: Docs")
         #expect(SettingsSection.shortcutGroup(.panes).path(.en) == "Settings › Keyboard shortcuts › Panes")
     }
+
+    @Test("una ventana privada se anuncia en el idioma de la persona, porque es lo único que la distingue de una normal")
+    func privateWindowCaptionFollowsTheLanguage() {
+        #expect(Strings.privateWindow == Text(en: "Private", es: "Privada"))
+    }
 }

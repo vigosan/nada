@@ -85,7 +85,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         window.center()
         window.isReleasedWhenClosed = false
         window.setFrameAutosaveName("Nada")
-        strip.caption = isPrivate ? "Privada" : ""
+        strip.caption = isPrivate ? Strings.privateWindow[appLanguage] : ""
         window.delegate = self
 
         let root = NSView()

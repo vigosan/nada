@@ -14,6 +14,7 @@ extension Strings {
     public static let downloadFailed = Text(en: "Failed", es: "Falló")
     public static let downloadCancelled = Text(en: "Cancelled", es: "Cancelada")
     public static let clearList = Text(en: "Clear list", es: "Vaciar lista")
+    public static let privateWindow = Text(en: "Private", es: "Privada")
     public static let newTab = Text(en: "New tab", es: "Pestaña nueva")
     public static let palettePlaceholder = Text(en: "URL, search, tab or command…", es: "URL, búsqueda, pestaña u orden…")
     public static let findInPage = Text(en: "Find in page", es: "Buscar en la página")
