@@ -51,6 +51,8 @@ public enum PaletteAction: Equatable, Sendable {
     case saveBookmark(category: String)
     case removeBookmark
     case openBookmarkCategory(String)
+    case editBookmarkCategory(String)
+    case renameBookmarkCategory(from: String, to: String)
     case openDownloads
     case download(Int)
     case openDownloadedFile(Int)
@@ -196,13 +198,19 @@ public enum Palette {
         if let category {
             let items = bookmarks.items(in: category).map {
                 PaletteItem(title: $0.title, shortcut: $0.url.host() ?? "", action: .open($0.url))
-            }
+            } + [PaletteItem(title: "Renombrar categoría", shortcut: "›", action: .editBookmarkCategory(category))]
             return text.isEmpty ? items : matching(items, text)
         }
         guard text.isEmpty else { return bookmarks.matches(for: text).map(starredItem) }
         return bookmarks.categories.map {
             PaletteItem(title: $0, shortcut: "\(bookmarks.items(in: $0).count) ›", action: .openBookmarkCategory($0))
         }
+    }
+
+    public static func bookmarkRenameItems(query: String, category: String) -> [PaletteItem] {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, text != category else { return [] }
+        return [PaletteItem(title: "Renombrar a «\(text)»", shortcut: "↵", action: .renameBookmarkCategory(from: category, to: text))]
     }
 
     public static func downloadItems(query: String, downloads: DownloadList, selected: Int?) -> [PaletteItem] {

@@ -44,6 +44,12 @@ public struct Bookmarks: Codable {
         }
     }
 
+    public mutating func rename(category: String, to name: String) {
+        for index in items.indices where items[index].category == category {
+            items[index].category = name
+        }
+    }
+
     public mutating func remove(url: URL) {
         items.removeAll { $0.url == url }
     }

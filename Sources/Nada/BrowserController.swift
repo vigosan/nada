@@ -37,6 +37,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         case settings(SettingsSection?)
         case saveBookmark
         case bookmarks(String?)
+        case renameBookmarkCategory(String)
         case downloads(Int?)
         case find
     }
@@ -96,6 +97,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
                 return Palette.settingsItems(query: query, settings: settings, bindings: config.keyBindings, section: section)
             case .find: return Palette.findItems(query: query)
             case .bookmarks(let category): return Palette.bookmarkItems(query: query, bookmarks: library.bookmarks, category: category)
+            case .renameBookmarkCategory(let category): return Palette.bookmarkRenameItems(query: query, category: category)
             case .downloads(let selected): return Palette.downloadItems(query: query, downloads: downloads, selected: selected)
             case .saveBookmark:
                 guard let page = tabs.active?.focused?.webView.url else { return [] }
@@ -118,6 +120,8 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
                 openPalette(mode: .settings(section.parent))
             } else if case .bookmarks(.some) = mode {
                 openPalette(mode: .bookmarks(nil))
+            } else if case .renameBookmarkCategory(let category) = mode {
+                openPalette(mode: .bookmarks(category))
             } else if case .downloads(.some) = mode {
                 openPalette(mode: .downloads(nil))
             } else {
@@ -146,6 +150,14 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             }
             if case .download(let id) = action {
                 openPalette(mode: .downloads(id))
+                return
+            }
+            if case .editBookmarkCategory = action {
+                run(action)
+                return
+            }
+            if case .renameBookmarkCategory = action {
+                run(action)
                 return
             }
             closePalette()
@@ -481,6 +493,12 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             openPalette(mode: .bookmarks(nil))
         case .openBookmarkCategory(let category):
             openPalette(mode: .bookmarks(category))
+        case .editBookmarkCategory(let category):
+            openPalette(prefill: category, mode: .renameBookmarkCategory(category))
+        case .renameBookmarkCategory(let category, let name):
+            library.bookmarks.rename(category: category, to: name)
+            library.saveBookmarks()
+            openPalette(mode: .bookmarks(name))
         case .saveBookmark(let category):
             guard let pane = tabs.active?.focused, let url = pane.webView.url else { return }
             library.bookmarks.save(url: url, title: pane.title, category: category)
@@ -575,6 +593,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         case .settings(let section): section?.path ?? "Ajustes"
         case .saveBookmark: "Guardar en marcadores: elige o escribe una categoría"
         case .bookmarks(let category): category.map { "Marcadores › \($0)" } ?? "Marcadores"
+        case .renameBookmarkCategory(let category): "Renombrar «\(category)»: escribe el nombre nuevo"
         case .downloads(let selected):
             downloads.items.first { $0.id == selected }.map { "Descargas › \($0.name)" }
                 ?? (downloads.items.isEmpty ? "No hay descargas" : "Descargas")

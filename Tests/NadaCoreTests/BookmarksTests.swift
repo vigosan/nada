@@ -75,8 +75,43 @@ struct BookmarksTests {
         #expect(root.map(\.action) == [.openBookmarkCategory("Cocina"), .openBookmarkCategory("Trabajo")])
         #expect(root.map(\.shortcut) == ["1 ›", "2 ›"])
         let work = Palette.bookmarkItems(query: "", bookmarks: sample(), category: "Trabajo")
-        #expect(work.map(\.action) == [.open(github), .open(docs)])
+        #expect(work.prefix(2).map(\.action) == [.open(github), .open(docs)])
         #expect(work.first?.shortcut == "github.com")
+    }
+
+    @Test("renombrar una categoría mueve todas sus páginas y no toca las demás")
+    func renamingMovesEveryBookmark() {
+        var bookmarks = sample()
+        bookmarks.rename(category: "Trabajo", to: "Oficina")
+        #expect(bookmarks.categories == ["Cocina", "Oficina"])
+        #expect(bookmarks.items(in: "Oficina").map(\.url) == [github, docs])
+        #expect(bookmarks.bookmark(for: recipe)?.category == "Cocina")
+    }
+
+    @Test("renombrar a una categoría que ya existe junta las dos")
+    func renamingOntoAnExistingCategoryMerges() {
+        var bookmarks = sample()
+        bookmarks.rename(category: "Cocina", to: "Trabajo")
+        #expect(bookmarks.categories == ["Trabajo"])
+        #expect(bookmarks.items(in: "Trabajo").count == 3)
+    }
+
+    @Test("dentro de una categoría la última fila ofrece renombrarla, sin estorbar a las páginas")
+    func categoryOffersRenaming() {
+        let work = Palette.bookmarkItems(query: "", bookmarks: sample(), category: "Trabajo")
+        #expect(work.map(\.action) == [.open(github), .open(docs), .editBookmarkCategory("Trabajo")])
+        #expect(work.last?.title == "Renombrar categoría")
+        let found = Palette.bookmarkItems(query: "git", bookmarks: sample(), category: "Trabajo")
+        #expect(found.map(\.action) == [.open(github)])
+    }
+
+    @Test("al renombrar, solo se ofrece aplicar un nombre que cambia algo")
+    func renamingNeedsADifferentName() {
+        let items = Palette.bookmarkRenameItems(query: " Oficina ", category: "Trabajo")
+        #expect(items.map(\.action) == [.renameBookmarkCategory(from: "Trabajo", to: "Oficina")])
+        #expect(items.first?.title == "Renombrar a «Oficina»")
+        #expect(Palette.bookmarkRenameItems(query: "Trabajo", category: "Trabajo").isEmpty)
+        #expect(Palette.bookmarkRenameItems(query: "  ", category: "Trabajo").isEmpty)
     }
 
     @Test("buscar en la raíz de marcadores encuentra páginas de cualquier categoría")
