@@ -191,3 +191,30 @@ extension Sync {
         return History(entries: Array(kept), capacity: capacity)
     }
 }
+
+public enum SyncStatus: Equatable {
+    case off, waiting, synced(Date), failed(String)
+}
+
+extension SyncStatus {
+    public func label(now: Date) -> String {
+        switch self {
+        case .off:
+            return "Desactivada"
+        case .waiting:
+            return "iCloud · esperando"
+        case .synced(let date):
+            return "iCloud · \(Self.ago(now.timeIntervalSince(date)))"
+        case .failed(let message):
+            return message
+        }
+    }
+
+    private static func ago(_ seconds: TimeInterval) -> String {
+        switch seconds {
+        case ..<60: return "ahora"
+        case ..<3600: return "hace \(Int(seconds) / 60) min"
+        default: return "hace \(Int(seconds) / 3600) h"
+        }
+    }
+}

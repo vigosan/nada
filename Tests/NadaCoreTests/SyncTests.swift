@@ -236,4 +236,14 @@ struct SyncTests {
         #expect(result.entries.count == 2)
         #expect(entry(for: old, in: result) == nil)
     }
+
+    @Test("la fila de ajustes dice en claro si la sincronización está parada, esperando o al día, para saber si tus cambios ya llegaron")
+    func statusLabels() {
+        #expect(SyncStatus.off.label(now: now) == "Desactivada")
+        #expect(SyncStatus.waiting.label(now: now) == "iCloud · esperando")
+        #expect(SyncStatus.synced(now.addingTimeInterval(-30)).label(now: now) == "iCloud · ahora")
+        #expect(SyncStatus.synced(now.addingTimeInterval(-120)).label(now: now) == "iCloud · hace 2 min")
+        #expect(SyncStatus.synced(now.addingTimeInterval(-7200)).label(now: now) == "iCloud · hace 2 h")
+        #expect(SyncStatus.failed("No se puede escribir en /x").label(now: now) == "No se puede escribir en /x")
+    }
 }
