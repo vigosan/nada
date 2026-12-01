@@ -44,7 +44,7 @@ public enum Reader {
 
           const host = document.createElement("div");
           host.id = "nada-reader";
-          host.style.cssText = "position:fixed;inset:0;z-index:2147483646;overflow:auto";
+          host.style.cssText = "position:fixed;inset:0;z-index:2147483647;overflow:auto";
           const root = host.attachShadow({ mode: "open" });
           const style = document.createElement("style");
           style.textContent = `

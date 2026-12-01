@@ -197,6 +197,14 @@ struct ReaderTests {
         #expect(try await evaluate("return document.body.inert", in: webView) == false)
     }
 
+    @Test("la capa queda por encima de los avisos y chats que las páginas ponen en lo más alto")
+    func readerSitsAboveEverything() async throws {
+        let webView = try await page(Self.article + "<div style='position:fixed;inset:0;z-index:2147483647'>chat</div>")
+        #expect(try await toggle(webView) == "on")
+        let top: String? = try await evaluate("return getComputedStyle(document.getElementById('nada-reader')).zIndex", in: webView)
+        #expect(top == "2147483647")
+    }
+
     @Test("el esc que cierra el modo lectura no le llega también a la página")
     func escapeStaysWithTheReader() async throws {
         let webView = try await page(Self.article + "<script>window.escapes = 0; document.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.escapes++; });</script>")
