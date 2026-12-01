@@ -15,7 +15,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     )
     private lazy var modules: [BrowserModule] = [
         AdBlockModule(),
-        VimKeysModule { [weak self] url, webView in self?.browsers.forEach { $0.openInPane(url, from: webView) } },
+        VimKeysModule(
+            openInPane: { [weak self] url, webView in self?.browsers.forEach { $0.openInPane(url, from: webView) } },
+            onHints: { _, _ in }
+        ),
         extensions,
         sync,
     ]

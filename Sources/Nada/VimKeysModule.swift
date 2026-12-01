@@ -6,9 +6,11 @@ final class VimKeysModule: NSObject, BrowserModule, WKScriptMessageHandler {
     private let controllers = NSHashTable<WKUserContentController>.weakObjects()
     private let script = WKUserScript(source: VimKeys.script, injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: .defaultClient)
     private let openInPane: (URL, WKWebView) -> Void
+    private let onHints: (String, WKWebView) -> Void
 
-    init(openInPane: @escaping (URL, WKWebView) -> Void) {
+    init(openInPane: @escaping (URL, WKWebView) -> Void, onHints: @escaping (String, WKWebView) -> Void) {
         self.openInPane = openInPane
+        self.onHints = onHints
     }
 
     var commands: [ModuleCommand] {
@@ -24,11 +26,14 @@ final class VimKeysModule: NSObject, BrowserModule, WKScriptMessageHandler {
         guard !controllers.contains(controller) else { return }
         controllers.add(controller)
         controller.add(self, contentWorld: .defaultClient, name: VimKeys.openInPaneMessage)
+        controller.add(self, contentWorld: .defaultClient, name: VimKeys.hintsMessage)
         if enabled { controller.addUserScript(script) }
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let address = message.body as? String, let url = URL(string: address), let webView = message.webView else { return }
+        guard let body = message.body as? String, let webView = message.webView else { return }
+        if message.name == VimKeys.hintsMessage { return onHints(body, webView) }
+        guard let url = URL(string: body) else { return }
         openInPane(url, webView)
     }
 

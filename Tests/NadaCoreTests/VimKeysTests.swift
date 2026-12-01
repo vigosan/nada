@@ -17,10 +17,12 @@ struct VimKeysTests {
     }
 
     private let messages = Messages()
+    private let hintMessages = Messages()
 
     private func page(_ body: String) async throws -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.userContentController.add(messages, name: VimKeys.openInPaneMessage)
+        configuration.userContentController.add(hintMessages, name: VimKeys.hintsMessage)
         configuration.userContentController.addUserScript(
             WKUserScript(source: VimKeys.script, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
         )
@@ -176,5 +178,40 @@ struct VimKeysTests {
         ))
         try await press(label, in: webView)
         #expect(try await evaluate("document.activeElement.id", in: webView) == "field")
+    }
+
+    @Test("avisa cuando salen las etiquetas, cuando se pulsa un enlace con ellas y cuando se cierran sin elegir")
+    func hintsReportWhatHappens() async throws {
+        let webView = try await page(links)
+        try await press("f", in: webView)
+        #expect(hintMessages.received == ["shown"])
+        let label: String = try #require(await evaluate(
+            "document.getElementById('nada-hints').shadowRoot.querySelectorAll('span')[3].textContent",
+            in: webView
+        ))
+        try await press(contentsOf: label, in: webView)
+        #expect(hintMessages.received == ["shown", "used"])
+
+        hintMessages.received = []
+        let other = try await page(links)
+        try await press("f", "f", in: other)
+        #expect(hintMessages.received == ["shown", "hidden"])
+    }
+
+    @Test("la guía puede quitar las etiquetas desde fuera sin dejar el teclado atrapado")
+    func hintsCanBeHiddenFromOutside() async throws {
+        let webView = try await page("<div style='height:5000px'>" + links + "</div>")
+        try await press("f", in: webView)
+        _ = try await webView.callAsyncJavaScript(VimKeys.hideHints, contentWorld: .page)
+        #expect(try await evaluate("!!document.getElementById('nada-hints')", in: webView) == false)
+        try await press("j", in: webView)
+        let scrolled: Double = try #require(await evaluate("scrollY", in: webView))
+        #expect(scrolled > 0)
+    }
+
+    private func press(contentsOf text: String, in webView: WKWebView) async throws {
+        for character in text {
+            try await press(String(character), in: webView)
+        }
     }
 }

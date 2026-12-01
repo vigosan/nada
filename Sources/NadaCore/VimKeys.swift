@@ -1,5 +1,7 @@
 public enum VimKeys {
     public static let openInPaneMessage = "nadaOpenInPane"
+    public static let hintsMessage = "nadaHints"
+    public static let hideHints = "window.nadaHideHints?.()"
 
     public static let script = #"""
     (() => {
@@ -102,12 +104,18 @@ public enum VimKeys {
           return { el, tag, label: names[index] };
         });
         hints = { host, items, typed: "", mode };
+        report("shown");
       };
 
-      const hideHints = () => {
+      const report = (what) => webkit.messageHandlers.\#(hintsMessage)?.postMessage(what);
+
+      const hideHints = (reason = "hidden") => {
         hints.host.remove();
         hints = null;
+        report(reason);
       };
+
+      window.nadaHideHints = () => hints && hideHints();
 
       const activate = (el, mode) => {
         if (mode === "pane" && el.href) {
@@ -134,7 +142,7 @@ public enum VimKeys {
         if (matching.length === 1 && matching[0].label === hints.typed) {
           const { el } = matching[0];
           const mode = hints.mode;
-          hideHints();
+          hideHints("used");
           activate(el, mode);
         }
       };
