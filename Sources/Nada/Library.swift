@@ -15,6 +15,10 @@ final class Library {
     private static let permissionsFile = URL.applicationSupportDirectory.appending(path: "Nada/permissions.json")
     var permissions: SitePermissions
     let unreadable: [URL]
+
+    var unreadableSynced: [URL] {
+        unreadable.filter { $0 != Self.permissionsFile }
+    }
     private var historySave: DispatchWorkItem?
 
     init() {

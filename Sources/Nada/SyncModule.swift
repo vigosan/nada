@@ -397,7 +397,7 @@ final class SyncModule: BrowserModule {
     }
 
     private func currentSnapshot(installed: Set<String>) throws(Unreadable) -> SyncSnapshot {
-        if let file = library.unreadable.first { throw Unreadable(path: file.path) }
+        if let file = library.unreadableSynced.first { throw Unreadable(path: file.path) }
         let themes = try Self.readable(Self.themesFolder) { try LocalFile.contents(of: $0, options: .skipsHiddenFiles) }
         var texts: [String: String] = [:]
         for file in themes where !file.hasDirectoryPath {
