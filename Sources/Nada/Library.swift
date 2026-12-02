@@ -12,6 +12,8 @@ final class Library {
     var bookmarks: Bookmarks
     private static let zoomFile = URL.applicationSupportDirectory.appending(path: "Nada/zoom.json")
     var zoom: SiteZoom
+    private static let permissionsFile = URL.applicationSupportDirectory.appending(path: "Nada/permissions.json")
+    var permissions: SitePermissions
     let unreadable: [URL]
     private var historySave: DispatchWorkItem?
 
@@ -30,6 +32,7 @@ final class Library {
         visits = load(History.self, from: Self.visitsFile) ?? history
         bookmarks = load(Bookmarks.self, from: Self.bookmarksFile) ?? Bookmarks()
         zoom = load(SiteZoom.self, from: Self.zoomFile) ?? SiteZoom()
+        permissions = load(SitePermissions.self, from: Self.permissionsFile) ?? SitePermissions()
         self.unreadable = unreadable
     }
 
@@ -86,6 +89,10 @@ final class Library {
     func saveZoom() {
         Self.save(zoom, to: Self.zoomFile, unless: unreadable)
         onChange()
+    }
+
+    func savePermissions() {
+        Self.save(permissions, to: Self.permissionsFile, unless: unreadable)
     }
 
     func saveBookmarks() {

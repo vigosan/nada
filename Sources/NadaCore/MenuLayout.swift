@@ -83,6 +83,7 @@ public enum MenuLayout {
             .separator,
             .command("clear_history", symbol: "trash"),
             .command("clear_site_data", symbol: "trash.slash"),
+            .command("site_permissions", symbol: "video"),
         ]),
         MenuSection(title: Strings.windowMenu, entries: [
             .system("minimize"),

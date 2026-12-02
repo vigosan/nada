@@ -60,4 +60,29 @@ struct SitePermissionsTests {
         #expect(read.all.map(\.origin) == ["https://a.example", "https://a.example", "https://b.example"])
         #expect(read.all.first?.device == .camera)
     }
+
+    @Test("la paleta enseña cada sitio con su permiso, en el idioma de la persona, y elegir uno lo quita")
+    func permissionsAreListedAndForgotten() {
+        var permissions = SitePermissions()
+        permissions.remember(.allow, for: meet, .camera)
+        permissions.remember(.deny, for: "http://localhost:8080", .microphone)
+        let spanish = Palette.permissionItems(query: "", permissions: permissions, language: .es)
+        #expect(spanish.map(\.title) == ["http://localhost:8080", "meet.example.com"])
+        #expect(spanish.map(\.shortcut) == ["Micrófono · denegado", "Cámara · permitida"])
+        #expect(spanish.last?.action == .forgetPermission(meet, .camera))
+        let english = Palette.permissionItems(query: "meet", permissions: permissions, language: .en)
+        #expect(english.map(\.shortcut) == ["Camera · allowed"])
+    }
+
+    @Test("los permisos se encuentran en la paleta y en el menú Historial, junto a borrar los datos de los sitios")
+    func permissionsCommandIsFound() throws {
+        #expect(Palette.items(query: "permisos de sitios", tabTitles: [], language: .es).first?.action == .openPermissions)
+        #expect(Palette.items(query: "site permissions", tabTitles: [], language: .en).first?.action == .openPermissions)
+        let history = try #require(MenuLayout.menus.first { $0.title == Strings.historyMenu })
+        let names = history.entries.compactMap { entry -> String? in
+            if case .command(let name, _) = entry { return name }
+            return nil
+        }
+        #expect(names.suffix(2) == ["clear_site_data", "site_permissions"])
+    }
 }

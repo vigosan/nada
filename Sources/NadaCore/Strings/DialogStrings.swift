@@ -10,6 +10,20 @@ extension Strings {
     public static let allow = Text(en: "Allow", es: "Permitir")
     public static let dontAllow = Text(en: "Don't Allow", es: "No permitir")
     public static let retry = Text(en: "Retry", es: "Reintentar")
+    public static let allowThisTime = Text(en: "Allow This Time", es: "Permitir esta vez")
+    public static let sitePermissions = Text(en: "Site permissions", es: "Permisos de sitios")
+    public static let noSavedPermissions = Text(en: "No saved permissions", es: "No hay permisos guardados")
+
+    public static func permissionState(_ device: CaptureDevice, _ decision: PermissionDecision) -> Text {
+        switch (device, decision) {
+        case (.camera, .allow): Text(en: "Camera · allowed", es: "Cámara · permitida")
+        case (.camera, .deny): Text(en: "Camera · denied", es: "Cámara · denegada")
+        case (.microphone, .allow): Text(en: "Microphone · allowed", es: "Micrófono · permitido")
+        case (.microphone, .deny): Text(en: "Microphone · denied", es: "Micrófono · denegado")
+        case (.cameraAndMicrophone, .allow): Text(en: "Camera and microphone · allowed", es: "Cámara y micrófono · permitidos")
+        case (.cameraAndMicrophone, .deny): Text(en: "Camera and microphone · denied", es: "Cámara y micrófono · denegados")
+        }
+    }
     public static let pageClosedUnexpectedly = Text(
         en: "The page closed unexpectedly.",
         es: "La página se ha cerrado inesperadamente."

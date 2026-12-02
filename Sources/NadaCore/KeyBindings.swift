@@ -112,6 +112,7 @@ public struct Command: Sendable {
         Command(name: "find_previous", group: .page, title: Text(en: "Previous match", es: "Coincidencia anterior"), action: .findPrevious),
         Command(name: "clear_history", group: .page, title: Text(en: "Clear history", es: "Borrar historial"), action: .clearHistory),
         Command(name: "clear_site_data", group: .page, title: Text(en: "Clear cookies and site data", es: "Borrar cookies y datos de sitios"), action: .clearSiteData),
+        Command(name: "site_permissions", group: .page, title: Strings.sitePermissions, action: .openPermissions),
         Command(name: "print", group: .page, title: Text(en: "Print or save as PDF", es: "Imprimir o guardar como PDF"), action: .printPage),
         Command(name: "pause_media", group: .page, title: Text(en: "Pause everything playing", es: "Pausar todo lo que suena"), action: .pauseMedia),
         Command(name: "fill_video", group: .page, title: Text(en: "Fill the window with the video", es: "Vídeo a toda la ventana"), action: .fillVideo),

@@ -40,6 +40,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         case bookmarks(String?)
         case renameBookmarkCategory(String)
         case downloads(Int?)
+        case permissions
         case find
     }
 
@@ -105,6 +106,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             case .find: return Palette.findItems(query: query, language: appLanguage)
             case .bookmarks(let category): return Palette.bookmarkItems(query: query, bookmarks: library.bookmarks, category: category, language: appLanguage)
             case .renameBookmarkCategory(let category): return Palette.bookmarkRenameItems(query: query, category: category, language: appLanguage)
+            case .permissions: return Palette.permissionItems(query: query, permissions: library.permissions, language: appLanguage)
             case .downloads(let selected): return Palette.downloadItems(query: query, downloads: downloads, selected: selected, language: appLanguage)
             case .saveBookmark:
                 guard let page = tabs.active?.focused?.webView.url else { return [] }
@@ -308,6 +310,16 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         tabs.tabs.enumerated().map { index, tab in
             RemoteTab(index: index + 1, title: tab.title, url: tab.focused?.webView.url?.absoluteString ?? "", active: index == tabs.activeIndex)
         }
+    }
+
+    func rememberedCapture(_ site: String, _ device: CaptureDevice) -> PermissionDecision? {
+        isPrivate ? nil : library.permissions.decision(for: site, device)
+    }
+
+    func rememberCapture(_ decision: PermissionDecision, _ site: String, _ device: CaptureDevice) {
+        guard !isPrivate else { return }
+        library.permissions.remember(decision, for: site, device)
+        library.savePermissions()
     }
 
     func resolve(_ address: String) -> URL? {
@@ -546,6 +558,12 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             cancelDownload(id)
         case .openGuide:
             openGuide()
+        case .openPermissions:
+            openPalette(mode: .permissions)
+        case .forgetPermission(let origin, let device):
+            library.permissions.forget(origin, device)
+            library.savePermissions()
+            openPalette(mode: .permissions)
         case .clearDownloads:
             downloads.clear()
             downloadFiles = downloadFiles.filter { id, _ in downloads.items.contains { $0.id == id } }
@@ -640,6 +658,8 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
                 ?? Strings.bookmarks[appLanguage]
         case .renameBookmarkCategory(let category):
             Strings.renamePlaceholder(Bookmarks.displayName(of: category, appLanguage))[appLanguage]
+        case .permissions:
+            (library.permissions.all.isEmpty ? Strings.noSavedPermissions : Strings.sitePermissions)[appLanguage]
         case .downloads(let selected):
             downloads.items.first { $0.id == selected }.map { Strings.path(Strings.downloads, Text($0.name))[appLanguage] }
                 ?? (downloads.items.isEmpty ? Strings.noDownloads : Strings.downloads)[appLanguage]

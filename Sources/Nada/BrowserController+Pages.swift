@@ -124,12 +124,22 @@ extension BrowserController: WKNavigationDelegate {
         case .microphone: .microphone
         default: .cameraAndMicrophone
         }
+        let site = SitePermissions.origin(scheme: origin.protocol, host: origin.host, port: origin.port)
+        if let decision = rememberedCapture(site, device) {
+            return decisionHandler(decision == .allow ? .grant : .deny)
+        }
         ask(
             Strings.allowCapture(host: origin.host, device)[appLanguage],
             detail: "",
-            buttons: [Strings.allow[appLanguage], Strings.dontAllow[appLanguage]]
-        ) {
-            decisionHandler($0 == .alertFirstButtonReturn ? .grant : .deny)
+            buttons: [Strings.allow[appLanguage], Strings.allowThisTime[appLanguage], Strings.dontAllow[appLanguage]]
+        ) { [weak self] response in
+            let decision: PermissionDecision? = switch response {
+            case .alertFirstButtonReturn, .alertSecondButtonReturn: .allow
+            case .alertThirdButtonReturn: .deny
+            default: nil
+            }
+            if let decision, response != .alertSecondButtonReturn { self?.rememberCapture(decision, site, device) }
+            decisionHandler(decision == .allow ? .grant : .deny)
         }
     }
 

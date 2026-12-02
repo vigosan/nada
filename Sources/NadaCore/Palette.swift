@@ -61,6 +61,8 @@ public enum PaletteAction: Equatable, Sendable {
     case cancelDownload(Int)
     case clearDownloads
     case openGuide
+    case openPermissions
+    case forgetPermission(String, CaptureDevice)
 }
 
 public enum SettingsSection: Equatable, Sendable {
@@ -253,6 +255,18 @@ public enum Palette {
         let settled = downloads.items.count - downloads.running
         let clearing = settled == 0 ? [] : [PaletteItem(title: Strings.clearList[language], shortcut: "\(settled)", action: .clearDownloads)]
         return text.isEmpty ? items + clearing : matching(items + clearing, text)
+    }
+
+    public static func permissionItems(query: String, permissions: SitePermissions, language: Language) -> [PaletteItem] {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let items = permissions.all.map { permission in
+            PaletteItem(
+                title: permission.origin.hasPrefix("https://") ? String(permission.origin.dropFirst(8)) : permission.origin,
+                shortcut: Strings.permissionState(permission.device, permission.decision)[language],
+                action: .forgetPermission(permission.origin, permission.device)
+            )
+        }
+        return text.isEmpty ? items : matching(items, text)
     }
 
     private static func starredItem(for bookmark: Bookmark, _ language: Language) -> PaletteItem {
