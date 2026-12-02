@@ -21,6 +21,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ),
         extensions,
         sync,
+        ImportModule(library: library) { [weak self] message, detail, buttons, completion in
+            self?.browser?.ask(message, detail: detail, buttons: buttons, completion: completion)
+        },
     ]
     private var browser: BrowserController? {
         browsers.first { $0.window.isKeyWindow } ?? browsers.first { $0.window.isMainWindow } ?? browsers.last
