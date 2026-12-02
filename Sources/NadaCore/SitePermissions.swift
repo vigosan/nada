@@ -18,7 +18,7 @@ public struct SitePermission: Equatable, Sendable {
 }
 
 public struct SitePermissions: Codable, Equatable {
-    private var decisions: [String: [CaptureDevice: PermissionDecision]] = [:]
+    private var decisions: [String: [String: PermissionDecision]] = [:]
 
     public init() {}
 
@@ -27,20 +27,20 @@ public struct SitePermissions: Codable, Equatable {
     }
 
     public func decision(for origin: String, _ device: CaptureDevice) -> PermissionDecision? {
-        let parts = Self.parts(of: device).map { decisions[origin]?[$0] }
+        let parts = Self.parts(of: device).map { decisions[origin]?[$0.rawValue] }
         if parts.contains(.deny) { return .deny }
         return parts.allSatisfy { $0 == .allow } ? .allow : nil
     }
 
     public mutating func remember(_ decision: PermissionDecision, for origin: String, _ device: CaptureDevice) {
         for part in Self.parts(of: device) {
-            decisions[origin, default: [:]][part] = decision
+            decisions[origin, default: [:]][part.rawValue] = decision
         }
     }
 
     public mutating func forget(_ origin: String, _ device: CaptureDevice) {
         for part in Self.parts(of: device) {
-            decisions[origin]?[part] = nil
+            decisions[origin]?[part.rawValue] = nil
         }
         if decisions[origin]?.isEmpty == true { decisions[origin] = nil }
     }
@@ -48,7 +48,7 @@ public struct SitePermissions: Codable, Equatable {
     public var all: [SitePermission] {
         decisions.keys.sorted().flatMap { origin in
             [CaptureDevice.camera, .microphone].compactMap { device in
-                decisions[origin]?[device].map { SitePermission(origin: origin, device: device, decision: $0) }
+                decisions[origin]?[device.rawValue].map { SitePermission(origin: origin, device: device, decision: $0) }
             }
         }
     }

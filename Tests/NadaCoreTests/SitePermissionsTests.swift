@@ -85,4 +85,12 @@ struct SitePermissionsTests {
         }
         #expect(names.suffix(2) == ["clear_site_data", "site_permissions"])
     }
+
+    @Test("el archivo se guarda como JSON legible y se sigue leyendo aunque cambie el código, para no perder lo decidido")
+    func fileFormatIsStable() throws {
+        let saved = #"{"decisions":{"https://meet.example.com":{"camera":"allow","microphone":"deny"}}}"#
+        let read = try JSONDecoder().decode(SitePermissions.self, from: Data(saved.utf8))
+        #expect(read.decision(for: meet, .camera) == .allow)
+        #expect(read.decision(for: meet, .microphone) == .deny)
+    }
 }
