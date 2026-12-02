@@ -1,4 +1,4 @@
-public enum CaptureDevice: Sendable {
+public enum CaptureDevice: String, Codable, CaseIterable, Sendable {
     case camera
     case microphone
     case cameraAndMicrophone
