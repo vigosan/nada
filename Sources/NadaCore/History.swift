@@ -34,6 +34,23 @@ public struct History: Codable {
         }
     }
 
+    public mutating func absorb(_ imported: [HistoryEntry]) {
+        var merged = Dictionary(entries.map { ($0.url, $0) }, uniquingKeysWith: { first, _ in first })
+        for entry in imported where !SearchEngine.isResultsPage(entry.url) {
+            guard let known = merged[entry.url] else {
+                merged[entry.url] = entry
+                continue
+            }
+            merged[entry.url] = HistoryEntry(
+                url: entry.url,
+                title: known.lastVisit >= entry.lastVisit ? known.title : entry.title,
+                visits: max(known.visits, entry.visits),
+                lastVisit: max(known.lastVisit, entry.lastVisit)
+            )
+        }
+        self = History(entries: Array(merged.values), capacity: capacity)
+    }
+
     public mutating func clear() {
         entries = []
     }

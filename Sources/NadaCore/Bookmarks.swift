@@ -52,6 +52,14 @@ public struct Bookmarks: Codable {
         }
     }
 
+    @discardableResult
+    public mutating func absorb(_ imported: [Bookmark]) -> Int {
+        var known = Set(items.map(\.url))
+        let added = imported.filter { known.insert($0.url).inserted }
+        items += added
+        return added.count
+    }
+
     public mutating func rename(category: String, to name: String) {
         for index in items.indices where items[index].category == category {
             items[index].category = name
