@@ -22,6 +22,23 @@ public enum BrowserImport {
 
     public struct UnreadableDatabase: Error {
         public let path: String
+        public let denied: Bool
+
+        public init(path: String, denied: Bool) {
+            self.path = path
+            self.denied = denied
+        }
+    }
+
+    public static func isPermissionDenied(_ error: Error) -> Bool {
+        if let database = error as? UnreadableDatabase { return database.denied }
+        if let cocoa = error as? CocoaError { return cocoa.code == .fileReadNoPermission }
+        let error = error as NSError
+        return error.domain == NSPOSIXErrorDomain && [Int(EPERM), Int(EACCES)].contains(error.code)
+    }
+
+    public static func seen(_ entries: [HistoryEntry], at date: Date) -> [HistoryEntry] {
+        entries.map { HistoryEntry(url: $0.url, title: $0.title, visits: $0.visits, lastVisit: max($0.lastVisit, date)) }
     }
 
     public static let historyLimit = 5000
@@ -49,13 +66,16 @@ public enum BrowserImport {
         components?.queryItems = [URLQueryItem(name: "immutable", value: "1")]
         var handle: OpaquePointer?
         defer { sqlite3_close(handle) }
-        guard let address = components?.string,
-              sqlite3_open_v2(address, &handle, SQLITE_OPEN_READONLY | SQLITE_OPEN_URI, nil) == SQLITE_OK else {
-            throw UnreadableDatabase(path: file.path)
+        guard let address = components?.string else { throw UnreadableDatabase(path: file.path, denied: false) }
+        let opened = sqlite3_open_v2(address, &handle, SQLITE_OPEN_READONLY | SQLITE_OPEN_URI, nil)
+        guard opened == SQLITE_OK else {
+            throw UnreadableDatabase(path: file.path, denied: [EPERM, EACCES].contains(sqlite3_system_errno(handle)) || opened == SQLITE_PERM)
         }
         var statement: OpaquePointer?
         defer { sqlite3_finalize(statement) }
-        guard sqlite3_prepare_v2(handle, query, -1, &statement, nil) == SQLITE_OK else { throw UnreadableDatabase(path: file.path) }
+        guard sqlite3_prepare_v2(handle, query, -1, &statement, nil) == SQLITE_OK else {
+            throw UnreadableDatabase(path: file.path, denied: [EPERM, EACCES].contains(sqlite3_system_errno(handle)))
+        }
         var entries: [HistoryEntry] = []
         while sqlite3_step(statement) == SQLITE_ROW {
             guard let text = sqlite3_column_text(statement, 0), let url = webAddress(String(cString: text)) else { continue }
@@ -83,7 +103,7 @@ public enum BrowserImport {
         nodes.flatMap { node -> [Bookmark] in
             if node.type == "folder" { return chromium(node.children ?? [], path: path + [node.name], browser: browser) }
             guard let url = webAddress(node.url) else { return [] }
-            return [Bookmark(url: url, title: node.name, category: category(path, fallback: browser))]
+            return [Bookmark(url: url, title: node.name.isEmpty ? url.host() ?? url.absoluteString : node.name, category: category(path, fallback: browser))]
         }
     }
 
@@ -97,7 +117,8 @@ public enum BrowserImport {
             return children(of: node).flatMap { safari($0, path: path + [node["Title"] as? String ?? ""], fallback: fallback) }
         case "WebBookmarkTypeLeaf":
             guard let url = webAddress(node["URLString"] as? String) else { return [] }
-            let title = (node["URIDictionary"] as? [String: Any])?["title"] as? String ?? url.host() ?? url.absoluteString
+            let named = (node["URIDictionary"] as? [String: Any])?["title"] as? String ?? ""
+            let title = named.isEmpty ? url.host() ?? url.absoluteString : named
             return [Bookmark(url: url, title: title, category: category(path, fallback: fallback))]
         default:
             return []

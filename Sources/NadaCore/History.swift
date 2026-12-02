@@ -34,7 +34,9 @@ public struct History: Codable {
         }
     }
 
-    public mutating func absorb(_ imported: [HistoryEntry]) {
+    @discardableResult
+    public mutating func absorb(_ imported: [HistoryEntry]) -> Int {
+        let before = Set(entries.map(\.url))
         var merged = Dictionary(entries.map { ($0.url, $0) }, uniquingKeysWith: { first, _ in first })
         for entry in imported where !SearchEngine.isResultsPage(entry.url) {
             guard let known = merged[entry.url] else {
@@ -49,6 +51,7 @@ public struct History: Codable {
             )
         }
         self = History(entries: Array(merged.values), capacity: capacity)
+        return Set(entries.map(\.url)).subtracting(before).count
     }
 
     public mutating func clear() {

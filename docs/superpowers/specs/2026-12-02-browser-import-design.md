@@ -39,3 +39,10 @@ Vicent eligió leer Safari directamente (marcadores e historial). macOS protege 
 - Fechas: Chromium cuenta microsegundos desde 1601; Safari, segundos desde 2001.
 - La app añade un módulo con las órdenes de importación y el aviso de Acceso total al disco.
 - Lo importado se guarda como lo propio: el historial entra también en las visitas de este Mac, así que la sincronización lo lleva a los demás.
+
+## Decisiones tras la revisión
+
+- Lo importado cuenta como visto en el momento de importar (las visitas se conservan). Si no, la sincronización lo borraba al aplicar un borrado de historial anterior en cualquier Mac.
+- Limitación conocida: si se importa el mismo navegador en varios Macs con la sincronización activa, sus visitas se suman entre Macs, porque la sincronización suma las visitas de cada Mac. Evitarlo exige separar lo importado en la sincronización; queda pendiente.
+- Safari: no se comprueba el permiso por adelantado. Se intenta leer y un error de permiso lleva al aviso de Acceso total al disco; si Safari no tiene archivos, no hay nada que importar.
+

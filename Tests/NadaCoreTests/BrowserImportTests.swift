@@ -175,4 +175,37 @@ struct BrowserImportTests {
         let none = GuidePage.html(keys: keys, language: .es, background: "#000000", foreground: "#ffffff", accent: "#ff0000", importFrom: nil)
         #expect(!none.contains("Importar de"))
     }
+
+    @Test("lo importado cuenta como visto al importar, para que un borrado de historial anterior no lo elimine al sincronizar")
+    func importedHistorySurvivesAnEarlierClear() {
+        let cleared = Date(timeIntervalSince1970: 5_000)
+        let imported = BrowserImport.seen([HistoryEntry(url: news, title: "Noticias", visits: 12, lastVisit: t0)], at: Date(timeIntervalSince1970: 9_000))
+        var state = SyncState(device: "A")
+        state.history = imported
+        #expect(Sync.history(of: [state], cleared: cleared).entries.map(\.url) == [news])
+        #expect(imported.first?.visits == 12)
+    }
+
+    @Test("el resumen cuenta solo las páginas nuevas, así importar otra vez no parece duplicar el historial")
+    func onlyNewPagesAreCounted() {
+        var history = History()
+        let visits = [HistoryEntry(url: news, title: "Noticias", visits: 12, lastVisit: t1)]
+        #expect(history.absorb(visits) == 1)
+        #expect(history.absorb(visits) == 0)
+    }
+
+    @Test("un marcador sin título se enseña con el nombre del sitio, no como una fila vacía")
+    func untitledBookmarksUseTheSite() throws {
+        let json = #"{"roots": {"bookmark_bar": {"type": "folder", "name": "Bar", "children": [{"type": "url", "name": "", "url": "https://github.com/"}]}}}"#
+        #expect(try BrowserImport.chromiumBookmarks(Data(json.utf8), browser: "Chrome").first?.title == "github.com")
+    }
+
+    @Test("leer Safari sin Acceso total al disco se reconoce como falta de permiso, y que no haya archivos no lo es")
+    func permissionErrorsAreRecognised() {
+        #expect(BrowserImport.isPermissionDenied(CocoaError(.fileReadNoPermission)))
+        #expect(BrowserImport.isPermissionDenied(NSError(domain: NSPOSIXErrorDomain, code: Int(EPERM))))
+        #expect(BrowserImport.isPermissionDenied(BrowserImport.UnreadableDatabase(path: "/x", denied: true)))
+        #expect(!BrowserImport.isPermissionDenied(CocoaError(.fileReadNoSuchFile)))
+        #expect(!BrowserImport.isPermissionDenied(BrowserImport.UnreadableDatabase(path: "/x", denied: false)))
+    }
 }

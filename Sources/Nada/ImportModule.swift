@@ -32,7 +32,9 @@ final class ImportModule: BrowserModule {
     func run(_ commandID: String) {
         guard commandID.hasPrefix(Self.prefix), let source = ImportSource(rawValue: String(commandID.dropFirst(Self.prefix.count))) else { return }
         DispatchQueue.global(qos: .userInitiated).async {
-            let result = Result { try Self.read(source) }
+            let result = Result { try Self.read(source) }.mapError { error -> Error in
+                source == .safari && BrowserImport.isPermissionDenied(error) ? NeedsFullDiskAccess() : error
+            }
             DispatchQueue.main.async { self.finish(source, result) }
         }
     }
@@ -42,9 +44,6 @@ final class ImportModule: BrowserModule {
         let files = FileManager.default
         let marks = source.bookmarks(home: home)
         let visits = source.history(home: home)
-        if source == .safari, !files.isReadableFile(atPath: marks.path) || !files.isReadableFile(atPath: visits.path) {
-            throw NeedsFullDiskAccess()
-        }
         let bookmarks = try files.fileExists(atPath: marks.path)
             ? source == .safari
                 ? BrowserImport.safariBookmarks(Data(contentsOf: marks), readingList: Strings.readingList[appLanguage])
@@ -60,11 +59,12 @@ final class ImportModule: BrowserModule {
         switch result {
         case .success(let imported):
             let added = library.bookmarks.absorb(imported.bookmarks)
-            library.history.absorb(imported.history)
-            library.visits.absorb(imported.history)
+            let seen = BrowserImport.seen(imported.history, at: Date())
+            let pages = library.history.absorb(seen)
+            library.visits.absorb(seen)
             library.saveBookmarks()
             library.saveHistory()
-            ask(Strings.imported(bookmarks: added, pages: imported.history.count, from: source.name)[appLanguage], "", [Strings.ok[appLanguage]]) { _ in }
+            ask(Strings.imported(bookmarks: added, pages: pages, from: source.name)[appLanguage], "", [Strings.ok[appLanguage]]) { _ in }
         case .failure(is NeedsFullDiskAccess):
             ask(
                 Strings.safariNeedsFullDiskAccess[appLanguage],
@@ -74,7 +74,8 @@ final class ImportModule: BrowserModule {
                 if response == .alertFirstButtonReturn { NSWorkspace.shared.open(Self.fullDiskAccess) }
             }
         case .failure(let error):
-            ask(Strings.importFailed[appLanguage], error.localizedDescription, [Strings.ok[appLanguage]]) { _ in }
+            let detail = (error as? BrowserImport.UnreadableDatabase).map { Strings.cannotRead($0.path)[appLanguage] } ?? error.localizedDescription
+            ask(Strings.importFailed[appLanguage], detail, [Strings.ok[appLanguage]]) { _ in }
         }
     }
 
