@@ -1,4 +1,5 @@
 import Foundation
+import SQLite3
 
 public enum BrowserImport {
     public static func chromiumBookmarks(_ json: Data, browser: String) throws -> [Bookmark] {
@@ -17,6 +18,56 @@ public enum BrowserImport {
             let path = ["BookmarksBar", "BookmarksMenu"].contains(title) ? [] : [title]
             return children(of: node).flatMap { safari($0, path: path, fallback: "Safari") }
         }
+    }
+
+    public struct UnreadableDatabase: Error {
+        public let path: String
+    }
+
+    public static let historyLimit = 5000
+
+    public static func chromiumHistory(at file: URL) throws -> [HistoryEntry] {
+        try rows(
+            in: file,
+            "SELECT url, title, visit_count, last_visit_time FROM urls WHERE hidden = 0 ORDER BY last_visit_time DESC LIMIT \(historyLimit)"
+        ) { Date(timeIntervalSince1970: $0 / 1_000_000 - 11_644_473_600) }
+    }
+
+    public static func safariHistory(at file: URL) throws -> [HistoryEntry] {
+        try rows(
+            in: file,
+            """
+            SELECT i.url, v.title, i.visit_count, MAX(v.visit_time) FROM history_items i
+            JOIN history_visits v ON v.history_item = i.id GROUP BY i.id ORDER BY 4 DESC LIMIT \(historyLimit)
+            """
+        ) { Date(timeIntervalSinceReferenceDate: $0) }
+    }
+
+    private static func rows(in file: URL, _ query: String, date: (Double) -> Date) throws -> [HistoryEntry] {
+        var components = URLComponents(url: file, resolvingAgainstBaseURL: false)
+        components?.scheme = "file"
+        components?.queryItems = [URLQueryItem(name: "immutable", value: "1")]
+        var handle: OpaquePointer?
+        defer { sqlite3_close(handle) }
+        guard let address = components?.string,
+              sqlite3_open_v2(address, &handle, SQLITE_OPEN_READONLY | SQLITE_OPEN_URI, nil) == SQLITE_OK else {
+            throw UnreadableDatabase(path: file.path)
+        }
+        var statement: OpaquePointer?
+        defer { sqlite3_finalize(statement) }
+        guard sqlite3_prepare_v2(handle, query, -1, &statement, nil) == SQLITE_OK else { throw UnreadableDatabase(path: file.path) }
+        var entries: [HistoryEntry] = []
+        while sqlite3_step(statement) == SQLITE_ROW {
+            guard let text = sqlite3_column_text(statement, 0), let url = webAddress(String(cString: text)) else { continue }
+            let title = sqlite3_column_text(statement, 1).map { String(cString: $0) } ?? ""
+            entries.append(HistoryEntry(
+                url: url,
+                title: title.isEmpty ? url.host() ?? url.absoluteString : title,
+                visits: max(1, Int(sqlite3_column_int64(statement, 2))),
+                lastVisit: date(sqlite3_column_double(statement, 3))
+            ))
+        }
+        return entries
     }
 
     static func webAddress(_ text: String?) -> URL? {

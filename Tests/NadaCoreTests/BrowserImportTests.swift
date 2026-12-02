@@ -1,4 +1,5 @@
 import Foundation
+import SQLite3
 import Testing
 @testable import NadaCore
 
@@ -104,5 +105,44 @@ struct BrowserImportTests {
             Bookmark(url: URL(string: "https://trenes.example/")!, title: "Trenes", category: "Viajes"),
             Bookmark(url: URL(string: "https://articulo.example/")!, title: "Artículo", category: "Lista de lectura"),
         ])
+    }
+
+    private func database(_ statements: [String]) throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appending(path: "nada-import-\(UUID().uuidString).db")
+        var handle: OpaquePointer?
+        try #require(sqlite3_open(url.path, &handle) == SQLITE_OK)
+        defer { sqlite3_close(handle) }
+        for statement in statements {
+            try #require(sqlite3_exec(handle, statement, nil, nil, nil) == SQLITE_OK, "\(statement)")
+        }
+        return url
+    }
+
+    @Test("las fechas de Chrome (microsegundos desde 1601) y Safari (segundos desde 2001) llegan bien, y lo oculto de Chrome no entra")
+    func chromiumAndSafariTimes() throws {
+        let chrome = try database([
+            "CREATE TABLE urls(id INTEGER PRIMARY KEY AUTOINCREMENT,url LONGVARCHAR,title LONGVARCHAR,visit_count INTEGER DEFAULT 0 NOT NULL,typed_count INTEGER DEFAULT 0 NOT NULL,last_visit_time INTEGER NOT NULL,hidden INTEGER DEFAULT 0 NOT NULL)",
+            "INSERT INTO urls (url, title, visit_count, last_visit_time, hidden) VALUES ('https://news.example.com/', 'Noticias', 12, 13_380_000_000_000_000, 0)",
+            "INSERT INTO urls (url, title, visit_count, last_visit_time, hidden) VALUES ('https://hidden.example/', 'Oculta', 3, 13_380_000_000_000_000, 1)",
+            "INSERT INTO urls (url, title, visit_count, last_visit_time, hidden) VALUES ('chrome://settings/', 'Ajustes', 3, 13_380_000_000_000_000, 0)",
+        ])
+        let fromChrome = try BrowserImport.chromiumHistory(at: chrome)
+        #expect(fromChrome == [HistoryEntry(
+            url: URL(string: "https://news.example.com/")!, title: "Noticias", visits: 12,
+            lastVisit: Date(timeIntervalSince1970: 13_380_000_000 - 11_644_473_600)
+        )])
+
+        let safari = try database([
+            "CREATE TABLE history_items (id INTEGER PRIMARY KEY AUTOINCREMENT,url TEXT NOT NULL UNIQUE,domain_expansion TEXT NULL,visit_count INTEGER NOT NULL,daily_visit_counts BLOB NOT NULL,weekly_visit_counts BLOB NULL,autocomplete_triggers BLOB NULL,should_recompute_derived_visit_counts INTEGER NOT NULL,visit_count_score INTEGER NOT NULL,status_code INTEGER NOT NULL DEFAULT 0)",
+            "CREATE TABLE history_visits (id INTEGER PRIMARY KEY AUTOINCREMENT,history_item INTEGER NOT NULL,visit_time REAL NOT NULL,title TEXT NULL,load_successful BOOLEAN NOT NULL DEFAULT 1)",
+            "INSERT INTO history_items (id, url, visit_count, daily_visit_counts, should_recompute_derived_visit_counts, visit_count_score) VALUES (1, 'https://github.com/', 7, x'', 0, 0)",
+            "INSERT INTO history_visits (history_item, visit_time, title) VALUES (1, 700000000, 'GitHub antiguo')",
+            "INSERT INTO history_visits (history_item, visit_time, title) VALUES (1, 800000000, 'GitHub')",
+        ])
+        let fromSafari = try BrowserImport.safariHistory(at: safari)
+        #expect(fromSafari == [HistoryEntry(
+            url: URL(string: "https://github.com/")!, title: "GitHub", visits: 7,
+            lastVisit: Date(timeIntervalSinceReferenceDate: 800_000_000)
+        )])
     }
 }
