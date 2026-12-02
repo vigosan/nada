@@ -7,7 +7,7 @@ struct GuidePageTests {
     private let keys = Guide.keys(bindings: KeyBindings(config: ""), vimKeys: true, split: .horizontal)
 
     private func page(_ language: Language) -> String {
-        GuidePage.html(keys: keys, language: language, background: "#1b1c27", foreground: "#cdd0e6", accent: "#6cc4f2")
+        GuidePage.html(keys: keys, language: language, background: "#1b1c27", foreground: "#cdd0e6", accent: "#6cc4f2", importFrom: nil)
     }
 
     @Test("dibuja cada tecla por separado para que se lea como teclado, no como texto")
@@ -25,7 +25,7 @@ struct GuidePageTests {
 
     @Test("usa los colores del tema activo, no unos fijos")
     func usesTheThemeColours() {
-        let html = GuidePage.html(keys: keys, language: .es, background: "#ffffff", foreground: "#111111", accent: "#ff0000")
+        let html = GuidePage.html(keys: keys, language: .es, background: "#ffffff", foreground: "#111111", accent: "#ff0000", importFrom: nil)
         #expect(html.contains("#ffffff") && html.contains("#111111") && html.contains("#ff0000"))
         #expect(!html.contains("#1b1c27"))
     }
@@ -33,7 +33,7 @@ struct GuidePageTests {
     @Test("no enseña un paso que se ha omitido")
     func leavesOutMissingSteps() {
         let short = Guide.keys(bindings: KeyBindings(config: ""), vimKeys: false, split: .horizontal)
-        let html = GuidePage.html(keys: short, language: .es, background: "#000000", foreground: "#ffffff", accent: "#ff0000")
+        let html = GuidePage.html(keys: short, language: .es, background: "#000000", foreground: "#ffffff", accent: "#ff0000", importFrom: nil)
         #expect(!html.contains("data-step=\"hint\""))
     }
 

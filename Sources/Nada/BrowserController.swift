@@ -897,7 +897,9 @@ extension BrowserController {
             language: appLanguage,
             background: colors.background.hex,
             foreground: colors.foreground.hex,
-            accent: colors.accent.hex
+            accent: colors.accent.hex,
+            importFrom: ImportSource.available(home: .homeDirectory) { FileManager.default.fileExists(atPath: $0.path) }
+                .first { $0 != .safari }?.name ?? ImportSource.safari.name
         )
         pane.webView.loadHTMLString(html, baseURL: nil)
     }

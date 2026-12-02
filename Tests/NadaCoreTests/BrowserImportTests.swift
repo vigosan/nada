@@ -145,4 +145,34 @@ struct BrowserImportTests {
             lastVisit: Date(timeIntervalSinceReferenceDate: 800_000_000)
         )])
     }
+
+    @Test("se ofrece importar solo de los navegadores que han dejado datos en este Mac, y Safari siempre")
+    func onlyBrowsersWithDataAreOffered() {
+        let home = URL(fileURLWithPath: "/Users/ana")
+        let present: Set<String> = [
+            "/Users/ana/Library/Application Support/BraveSoftware/Brave-Browser/Default/History",
+            "/Users/ana/Library/Application Support/Google/Chrome/Default/Bookmarks",
+        ]
+        let sources = ImportSource.available(home: home) { present.contains($0.path) }
+        #expect(sources == [.chrome, .brave, .safari])
+        #expect(ImportSource.chrome.bookmarks(home: home).path == "/Users/ana/Library/Application Support/Google/Chrome/Default/Bookmarks")
+        #expect(ImportSource.safari.history(home: home).path == "/Users/ana/Library/Safari/History.db")
+        #expect(Strings.importFrom(ImportSource.brave.name)[.en] == "Import from Brave")
+        #expect(Strings.importFrom(ImportSource.brave.name)[.es] == "Importar de Brave")
+    }
+
+    @Test("el resumen dice cuánto se ha traído, para saber que ha funcionado")
+    func summaryCountsWhatCameIn() {
+        #expect(Strings.imported(bookmarks: 70, pages: 811, from: "Safari")[.es] == "Safari: 70 marcadores y 811 páginas del historial")
+        #expect(Strings.imported(bookmarks: 1, pages: 1, from: "Chrome")[.en] == "Chrome: 1 bookmark and 1 history page")
+    }
+
+    @Test("el último paso de la guía recuerda que se puede importar si hay otro navegador")
+    func guideMentionsImport() {
+        let keys = Guide.keys(bindings: KeyBindings(config: ""), vimKeys: true, split: .horizontal)
+        let html = GuidePage.html(keys: keys, language: .es, background: "#000000", foreground: "#ffffff", accent: "#ff0000", importFrom: "Chrome")
+        #expect(html.contains("Importar de Chrome"))
+        let none = GuidePage.html(keys: keys, language: .es, background: "#000000", foreground: "#ffffff", accent: "#ff0000", importFrom: nil)
+        #expect(!none.contains("Importar de"))
+    }
 }

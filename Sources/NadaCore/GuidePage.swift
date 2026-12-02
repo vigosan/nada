@@ -3,9 +3,10 @@ import Foundation
 public enum GuidePage {
     public static let message = "nadaGuide"
 
-    public static func html(keys: [GuideKey], language: Language, background: String, foreground: String, accent: String) -> String {
+    public static func html(keys: [GuideKey], language: Language, background: String, foreground: String, accent: String, importFrom: String?) -> String {
         let palette = keys.first { $0.step == .palette }?.keys ?? ""
-        let sections = keys.map { section($0, keys: keys, language: language) }.joined(separator: "\n")
+        let hint = importFrom.map { Strings.comingFrom($0, palette: palette)[language] }
+        let sections = keys.map { section($0, keys: keys, language: language, hint: hint) }.joined(separator: "\n")
         let dots = keys.map { "<b data-step=\"\(name($0.step))\"></b>" }.joined()
         return """
         <!doctype html>
@@ -97,8 +98,8 @@ public enum GuidePage {
         "window.nadaGuide.show(\"\(name(step))\", \(hintsShown), \(guideFocused))"
     }
 
-    private static func section(_ key: GuideKey, keys: [GuideKey], language: Language) -> String {
-        guard key.step != .close else { return summary(keys, language: language) }
+    private static func section(_ key: GuideKey, keys: [GuideKey], language: Language, hint: String?) -> String {
+        guard key.step != .close else { return summary(keys, language: language, hint: hint) }
         let hints = key.step == .hint
             ? "<p data-hints=\"before\">\(escape(Strings.guideDetail(.hint)[language]))</p><p data-hints=\"after\">\(escape(Strings.hintsShownLine[language]))</p>"
             : "<p>\(escape(Strings.guideDetail(key.step)[language]))</p>"
@@ -111,7 +112,7 @@ public enum GuidePage {
         """
     }
 
-    private static func summary(_ keys: [GuideKey], language: Language) -> String {
+    private static func summary(_ keys: [GuideKey], language: Language, hint: String?) -> String {
         let rows = keys.map { key in
             let done = key.step != .close
             return "<li class=\"\(done ? "done" : "now")\"><span>\(done ? "✓ " : "")\(escape(Strings.guideSummary(key.step)[language]))</span><span>\(escape(key.keys))</span></li>"
@@ -120,6 +121,7 @@ public enum GuidePage {
         <section data-step="close" hidden>
         <ol>\(rows)</ol>
         <p>\(escape(Strings.guideDetail(.close)[language]))</p>
+        \(hint.map { "<p>\(escape($0))</p>" } ?? "")
         </section>
         """
     }
