@@ -57,3 +57,28 @@ public struct SitePermissions: Codable, Equatable {
         device == .cameraAndMicrophone ? [.camera, .microphone] : [device]
     }
 }
+
+public enum CapturePrompt {
+    public struct Outcome: Equatable, Sendable {
+        public let decision: PermissionDecision
+        public let remember: Bool
+
+        public init(decision: PermissionDecision, remember: Bool) {
+            self.decision = decision
+            self.remember = remember
+        }
+    }
+
+    public static func buttons(embedded: Bool) -> [Text] {
+        embedded ? [Strings.allowThisTime, Strings.dontAllow] : [Strings.allowThisTime, Strings.allow, Strings.dontAllow]
+    }
+
+    public static func outcome(button: Int?, embedded: Bool) -> Outcome {
+        switch (button, embedded) {
+        case (0, _): Outcome(decision: .allow, remember: false)
+        case (1, false): Outcome(decision: .allow, remember: true)
+        case (2, false): Outcome(decision: .deny, remember: true)
+        default: Outcome(decision: .deny, remember: false)
+        }
+    }
+}

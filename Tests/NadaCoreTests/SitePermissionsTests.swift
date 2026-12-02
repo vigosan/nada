@@ -93,4 +93,20 @@ struct SitePermissionsTests {
         #expect(read.decision(for: meet, .camera) == .allow)
         #expect(read.decision(for: meet, .microphone) == .deny)
     }
+
+    @Test("intro da permitir esta vez, no para siempre, y solo permitir o no permitir se recuerdan")
+    func returnAllowsJustThisTime() {
+        #expect(CapturePrompt.buttons(embedded: false) == [Strings.allowThisTime, Strings.allow, Strings.dontAllow])
+        #expect(CapturePrompt.outcome(button: 0, embedded: false) == CapturePrompt.Outcome(decision: .allow, remember: false))
+        #expect(CapturePrompt.outcome(button: 1, embedded: false) == CapturePrompt.Outcome(decision: .allow, remember: true))
+        #expect(CapturePrompt.outcome(button: 2, embedded: false) == CapturePrompt.Outcome(decision: .deny, remember: true))
+        #expect(CapturePrompt.outcome(button: nil, embedded: false) == CapturePrompt.Outcome(decision: .deny, remember: false))
+    }
+
+    @Test("un marco de otro sitio dentro de la página solo puede tener la cámara esta vez, para no dejarla concedida a nombre de la página")
+    func embeddedFramesAreNeverRemembered() {
+        #expect(CapturePrompt.buttons(embedded: true) == [Strings.allowThisTime, Strings.dontAllow])
+        #expect(CapturePrompt.outcome(button: 0, embedded: true) == CapturePrompt.Outcome(decision: .allow, remember: false))
+        #expect(CapturePrompt.outcome(button: 1, embedded: true) == CapturePrompt.Outcome(decision: .deny, remember: false))
+    }
 }

@@ -124,22 +124,21 @@ extension BrowserController: WKNavigationDelegate {
         case .microphone: .microphone
         default: .cameraAndMicrophone
         }
+        let asking = frame.securityOrigin
         let site = SitePermissions.origin(scheme: origin.protocol, host: origin.host, port: origin.port)
-        if let decision = rememberedCapture(site, device) {
+        let embedded = SitePermissions.origin(scheme: asking.protocol, host: asking.host, port: asking.port) != site
+        if !embedded, let decision = rememberedCapture(site, device) {
             return decisionHandler(decision == .allow ? .grant : .deny)
         }
         ask(
-            Strings.allowCapture(host: origin.host, device)[appLanguage],
+            Strings.allowCapture(host: asking.host, device)[appLanguage],
             detail: "",
-            buttons: [Strings.allow[appLanguage], Strings.allowThisTime[appLanguage], Strings.dontAllow[appLanguage]]
+            buttons: CapturePrompt.buttons(embedded: embedded).map { $0[appLanguage] }
         ) { [weak self] response in
-            let decision: PermissionDecision? = switch response {
-            case .alertFirstButtonReturn, .alertSecondButtonReturn: .allow
-            case .alertThirdButtonReturn: .deny
-            default: nil
-            }
-            if let decision, response != .alertSecondButtonReturn { self?.rememberCapture(decision, site, device) }
-            decisionHandler(decision == .allow ? .grant : .deny)
+            let pressed = response.rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
+            let outcome = CapturePrompt.outcome(button: (0..<3).contains(pressed) ? pressed : nil, embedded: embedded)
+            if outcome.remember { self?.rememberCapture(outcome.decision, site, device) }
+            decisionHandler(outcome.decision == .allow ? .grant : .deny)
         }
     }
 
