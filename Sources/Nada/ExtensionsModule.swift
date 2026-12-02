@@ -318,8 +318,18 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
     }
 
     private func connect(to application: String?, for context: WKWebExtensionContext) -> NativeConnection? {
-        guard let host = NativeConnection.host(named: application, for: context.uniqueIdentifier),
-              let connection = try? NativeConnection(host) else { return nil }
+        guard let host = NativeConnection.host(named: application, for: context.uniqueIdentifier) else {
+            NSLog("Mensajería nativa: no hay ayudante %@ para %@", application ?? "-", context.uniqueIdentifier)
+            return nil
+        }
+        let connection: NativeConnection
+        do {
+            connection = try NativeConnection(host)
+        } catch {
+            NSLog("Mensajería nativa: %@ no arrancó: %@", host.path, "\(error)")
+            return nil
+        }
+        NSLog("Mensajería nativa: conectado %@ para %@", host.path, context.uniqueIdentifier)
         connections[ObjectIdentifier(connection)] = connection
         return connection
     }

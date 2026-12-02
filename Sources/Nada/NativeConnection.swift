@@ -42,6 +42,11 @@ final class NativeConnection {
     }
 
     func close() {
+        NSLog(
+            "Mensajería nativa: se cierra %@ (%@)",
+            process.executableURL?.lastPathComponent ?? "-",
+            process.isRunning ? "sigue en marcha" : "salió con \(process.terminationStatus)"
+        )
         output.fileHandleForReading.readabilityHandler = nil
         if process.isRunning { process.terminate() }
         onClose?()
