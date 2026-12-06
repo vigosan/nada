@@ -1,0 +1,22 @@
+name: Filters
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  filters:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make filters FILTERS_DIR="$PWD/.build/filters"
+      - run: cd .build/filters && zip -q ../filters.zip *.json
+      - run: |
+          gh release view filters >/dev/null 2>&1 || gh release create filters --prerelease --latest=false --title "Filtros" --notes "Listas de bloqueo de anuncios ya convertidas para Nada. Se renuevan cada día y Nada las descarga sola."
+          gh release upload filters .build/filters.zip --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
