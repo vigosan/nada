@@ -21,4 +21,17 @@ public enum YouTubeAds {
       });
     })();
     """#
+
+    public static let hide = #"""
+    (() => {
+      if (!/(^|\.)youtube\.com$/.test(location.hostname)) return;
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(
+        "#player-ads, ytd-ad-slot-renderer, ytd-companion-slot-renderer," +
+        "ytd-engagement-panel-section-list-renderer[target-id=engagement-panel-ads]" +
+        "{ display: none !important; }"
+      );
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    })();
+    """#
 }

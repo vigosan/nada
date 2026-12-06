@@ -50,3 +50,41 @@ struct YouTubeAdsTests {
         #expect(result == response)
     }
 }
+
+@MainActor
+@Suite("Además de los del vídeo, YouTube pinta anuncios en la barra lateral que las listas no tapan, y hay que ocultarlos", .serialized)
+struct YouTubeSidebarAdsTests {
+    private let page = """
+        <div id=secondary>
+          <div id=player-ads>anuncio arriba</div>
+          <ytd-companion-slot-renderer>anuncio acompañante</ytd-companion-slot-renderer>
+          <ytd-engagement-panel-section-list-renderer target-id=engagement-panel-ads>panel de anuncios</ytd-engagement-panel-section-list-renderer>
+          <ytd-engagement-panel-section-list-renderer target-id=engagement-panel-structured-description>descripción</ytd-engagement-panel-section-list-renderer>
+          <ytd-ad-slot-renderer>anuncio entre vídeos</ytd-ad-slot-renderer>
+          <ytd-compact-video-renderer>vídeo recomendado</ytd-compact-video-renderer>
+        </div>
+        """
+
+    private func visible(on address: String) async throws -> [String] {
+        let configuration = WKWebViewConfiguration()
+        configuration.userContentController.addUserScript(
+            WKUserScript(source: YouTubeAds.hide, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+        )
+        let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 400, height: 300), configuration: configuration)
+        webView.loadHTMLString("<body>\(page)</body>", baseURL: URL(string: address))
+        while webView.isLoading { try await Task.sleep(for: .milliseconds(20)) }
+        let script = "JSON.stringify([...document.querySelectorAll('#secondary > *')].filter(e => getComputedStyle(e).display != 'none').map(e => e.textContent))"
+        let result = try #require(try await webView.evaluateJavaScript(script) as? String)
+        return try JSONDecoder().decode([String].self, from: Data(result.utf8))
+    }
+
+    @Test("junto a un vídeo solo quedan la descripción y las recomendaciones")
+    func sidebarAdsAreHidden() async throws {
+        #expect(try await visible(on: "https://www.youtube.com/watch?v=x") == ["descripción", "vídeo recomendado"])
+    }
+
+    @Test("en otras webs no oculta nada: esos nombres allí no tienen por qué ser anuncios")
+    func otherSitesAreLeftAlone() async throws {
+        #expect(try await visible(on: "https://example.com/").count == 6)
+    }
+}

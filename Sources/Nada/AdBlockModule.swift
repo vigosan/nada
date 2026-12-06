@@ -12,6 +12,7 @@ final class AdBlockModule: BrowserModule {
         content.addUserScript(WKUserScript(source: ConsentWalls.unlockScroll, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         content.addUserScript(WKUserScript(source: ConsentWalls.rejectYouTube, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         content.addUserScript(WKUserScript(source: YouTubeAds.prune, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        content.addUserScript(WKUserScript(source: YouTubeAds.hide, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         load()
     }
 
