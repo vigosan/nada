@@ -6,6 +6,7 @@ final class AdBlockModule: BrowserModule {
     private var lists: [WKContentRuleList] = []
     private var enabled = !UserDefaults.standard.bool(forKey: "adblock.disabled")
     private var loading = 0
+    private var generation = 0
     private var waiting: [() -> Void] = []
 
     private let scripts = [
@@ -18,6 +19,7 @@ final class AdBlockModule: BrowserModule {
     init() {
         if enabled { scripts.forEach(content.addUserScript) }
         load()
+        update()
     }
 
     var commands: [ModuleCommand] {
@@ -42,13 +44,6 @@ final class AdBlockModule: BrowserModule {
         }
     }
 
-    private func loaded(_ list: WKContentRuleList?) {
-        list.map(add)
-        loading -= 1
-        guard loading == 0 else { return }
-        waiting.forEach { $0() }
-        waiting = []
-    }
 
     func changeSetting(_ settingID: String) {
         toggle()
@@ -75,8 +70,11 @@ final class AdBlockModule: BrowserModule {
         }
     }
 
+    private var updated: URL {
+        URL.applicationSupportDirectory.appending(path: "Nada/filters")
+    }
+
     private func load() {
-        let updated = URL.applicationSupportDirectory.appending(path: "Nada/filters")
         let bundled = Bundle.main.resourceURL?.appending(path: "filters")
         let directory = FileManager.default.fileExists(atPath: updated.path) ? updated : bundled ?? updated
         let files = ((try? FileManager.default.contentsOfDirectory(
@@ -88,29 +86,69 @@ final class AdBlockModule: BrowserModule {
             return
         }
         let identifiers = files.map(identifier)
-        loading = files.count
-        store.getAvailableContentRuleListIdentifiers { available in
-            for stale in available ?? [] where !identifiers.contains(stale) {
-                store.removeContentRuleList(forIdentifier: stale) { _ in }
+        var compiled: [WKContentRuleList] = []
+        var pending = files.count
+        loading += 1
+        generation += 1
+        let current = generation
+        for (file, identifier) in zip(files, identifiers) {
+            compile(file, identifier, in: store) { [weak self] list in
+                list.map { compiled.append($0) }
+                pending -= 1
+                guard pending == 0 else { return }
+                self?.replace(with: compiled, keeping: identifiers, in: store, current: current)
             }
         }
-        for (file, identifier) in zip(files, identifiers) {
-            store.lookUpContentRuleList(forIdentifier: identifier) { [weak self] cached, _ in
-                if let cached {
-                    self?.loaded(cached)
-                    return
+    }
+
+    private func compile(_ file: URL, _ identifier: String, in store: WKContentRuleListStore, then done: @escaping (WKContentRuleList?) -> Void) {
+        store.lookUpContentRuleList(forIdentifier: identifier) { cached, _ in
+            if let cached { return done(cached) }
+            guard let json = try? String(contentsOf: file, encoding: .utf8) else {
+                NSLog("Bloqueo de anuncios: no se puede leer %@", file.path)
+                return done(nil)
+            }
+            store.compileContentRuleList(forIdentifier: identifier, encodedContentRuleList: json) { compiled, error in
+                if let error {
+                    NSLog("Bloqueo de anuncios: %@ no compila: %@", file.lastPathComponent, "\(error)")
                 }
-                guard let json = try? String(contentsOf: file, encoding: .utf8) else {
-                    NSLog("Bloqueo de anuncios: no se puede leer %@", file.path)
-                    self?.loaded(nil)
-                    return
+                done(compiled)
+            }
+        }
+    }
+
+    private func replace(with compiled: [WKContentRuleList], keeping identifiers: [String], in store: WKContentRuleListStore, current: Int) {
+        if current == generation {
+            lists = compiled
+            content.removeAllContentRuleLists()
+            if enabled { lists.forEach(content.add) }
+            store.getAvailableContentRuleListIdentifiers { available in
+                for stale in available ?? [] where !identifiers.contains(stale) {
+                    store.removeContentRuleList(forIdentifier: stale) { _ in }
                 }
-                store.compileContentRuleList(forIdentifier: identifier, encodedContentRuleList: json) { compiled, error in
-                    if let error {
-                        NSLog("Bloqueo de anuncios: %@ no compila: %@", file.lastPathComponent, "\(error)")
-                    }
-                    self?.loaded(compiled)
+            }
+        }
+        loading -= 1
+        guard loading == 0 else { return }
+        waiting.forEach { $0() }
+        waiting = []
+    }
+
+    private func update() {
+        let last = UserDefaults.standard.object(forKey: "adblock.filtersUpdated") as? Date
+        guard FilterUpdate.isDue(lastUpdate: last, now: Date()) else { return }
+        let directory = updated
+        Task.detached {
+            do {
+                let (archive, response) = try await URLSession.shared.download(from: FilterUpdate.source)
+                guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw FilterArchiveError() }
+                try FilterUpdate.install(archive, into: directory)
+                await MainActor.run {
+                    UserDefaults.standard.set(Date(), forKey: "adblock.filtersUpdated")
+                    self.load()
                 }
+            } catch {
+                NSLog("Bloqueo de anuncios: no se pudieron renovar las listas: %@", "\(error)")
             }
         }
     }
@@ -118,10 +156,5 @@ final class AdBlockModule: BrowserModule {
     private func identifier(for file: URL) -> String {
         let modified = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
         return "\(file.deletingPathExtension().lastPathComponent)-\(Int(modified?.timeIntervalSince1970 ?? 0))"
-    }
-
-    private func add(_ list: WKContentRuleList) {
-        lists.append(list)
-        if enabled { content.add(list) }
     }
 }

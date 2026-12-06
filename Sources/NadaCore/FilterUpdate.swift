@@ -1,6 +1,8 @@
 import Foundation
 
-public struct FilterArchiveError: Error {}
+public struct FilterArchiveError: Error {
+    public init() {}
+}
 
 public enum FilterUpdate {
     public static let source = URL(string: "https://github.com/vigosan/nada/releases/download/filters/filters.zip")!
