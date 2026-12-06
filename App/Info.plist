@@ -32,7 +32,7 @@
     <key>SUFeedURL</key>
     <string>https://nada.vicent.io/appcast.xml</string>
     <key>SUPublicEDKey</key>
-    <string>5zduVOVqayXlmE4G+tEJeHiyvBzb+wRYppXhvjONuY0=</string>
+    <string>DIPevShRrQAb+hiFysrbNXVubLkJ25y+PtqxD2O7Sts=</string>
     <key>SUEnableAutomaticChecks</key>
     <true/>
     <key>SUAutomaticallyUpdate</key>
