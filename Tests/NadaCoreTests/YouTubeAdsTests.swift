@@ -52,8 +52,8 @@ struct YouTubeAdsTests {
 }
 
 @MainActor
-@Suite("Además de los del vídeo, YouTube pinta anuncios en la barra lateral que las listas no tapan, y hay que ocultarlos", .serialized)
-struct YouTubeSidebarAdsTests {
+@Suite("Además de los del vídeo, YouTube pinta anuncios en la barra lateral, la portada y las búsquedas que las listas no tapan, y hay que ocultarlos", .serialized)
+struct YouTubePageAdsTests {
     private let page = """
         <div id=secondary>
           <div id=player-ads>anuncio arriba</div>
@@ -61,6 +61,10 @@ struct YouTubeSidebarAdsTests {
           <ytd-engagement-panel-section-list-renderer target-id=engagement-panel-ads>panel de anuncios</ytd-engagement-panel-section-list-renderer>
           <ytd-engagement-panel-section-list-renderer target-id=engagement-panel-structured-description>descripción</ytd-engagement-panel-section-list-renderer>
           <ytd-ad-slot-renderer>anuncio entre vídeos</ytd-ad-slot-renderer>
+          <ytd-in-feed-ad-layout-renderer>anuncio en la portada</ytd-in-feed-ad-layout-renderer>
+          <ytd-display-ad-renderer>anuncio gráfico</ytd-display-ad-renderer>
+          <ytd-promoted-sparkles-web-renderer>resultado patrocinado</ytd-promoted-sparkles-web-renderer>
+          <ytd-banner-promo-renderer>banner promocional</ytd-banner-promo-renderer>
           <ytd-compact-video-renderer>vídeo recomendado</ytd-compact-video-renderer>
         </div>
         """
@@ -78,13 +82,13 @@ struct YouTubeSidebarAdsTests {
         return try JSONDecoder().decode([String].self, from: Data(result.utf8))
     }
 
-    @Test("junto a un vídeo solo quedan la descripción y las recomendaciones")
-    func sidebarAdsAreHidden() async throws {
+    @Test("entre los anuncios solo quedan la descripción y los vídeos de verdad")
+    func pageAdsAreHidden() async throws {
         #expect(try await visible(on: "https://www.youtube.com/watch?v=x") == ["descripción", "vídeo recomendado"])
     }
 
     @Test("en otras webs no oculta nada: esos nombres allí no tienen por qué ser anuncios")
     func otherSitesAreLeftAlone() async throws {
-        #expect(try await visible(on: "https://example.com/").count == 6)
+        #expect(try await visible(on: "https://example.com/").count == 10)
     }
 }

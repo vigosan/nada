@@ -27,7 +27,8 @@ public enum YouTubeAds {
       if (!/(^|\.)youtube\.com$/.test(location.hostname)) return;
       const sheet = new CSSStyleSheet();
       sheet.replaceSync(
-        "#player-ads, ytd-ad-slot-renderer, ytd-companion-slot-renderer," +
+        "#player-ads, ytd-ad-slot-renderer, ytd-companion-slot-renderer, ytd-in-feed-ad-layout-renderer," +
+        "ytd-display-ad-renderer, ytd-promoted-sparkles-web-renderer, ytd-banner-promo-renderer," +
         "ytd-engagement-panel-section-list-renderer[target-id=engagement-panel-ads]" +
         "{ display: none !important; }"
       );
