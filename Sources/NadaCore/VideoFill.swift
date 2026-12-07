@@ -10,6 +10,7 @@ public enum VideoFill {
         });
         root.removeAttribute("data-nada-filling");
         document.removeEventListener("keydown", window.__nadaFillEscape, true);
+        removeEventListener("popstate", restore);
         delete window.__nadaFillEscape;
         dispatchEvent(new Event("resize"));
       };
@@ -53,6 +54,7 @@ public enum VideoFill {
         restore();
       };
       document.addEventListener("keydown", window.__nadaFillEscape, true);
+      addEventListener("popstate", restore);
       dispatchEvent(new Event("resize"));
       return "on";
     })()

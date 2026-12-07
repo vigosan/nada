@@ -108,6 +108,23 @@ struct VideoFillTests {
         #expect(try await toggle(webView) == "on")
     }
 
+    @Test("volver atrás lo devuelve, porque YouTube cambia de página sin recargar y la página se quedaría sin scroll")
+    func goingBackRestores() async throws {
+        let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 400, height: 300))
+        let html = "<body style='margin: 0; height: 2000px'>\(player)</body>"
+        webView.loadSimulatedRequest(URLRequest(url: URL(string: "https://example.com/")!), responseHTML: html)
+        while webView.isLoading { try await Task.sleep(for: .milliseconds(20)) }
+        let before = try await frame(webView, "#player")
+        webView.load(URLRequest(url: URL(string: "https://example.com/#watch")!))
+        while webView.isLoading { try await Task.sleep(for: .milliseconds(20)) }
+        _ = try await toggle(webView)
+        webView.goBack()
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(try await webView.evaluateJavaScript("getComputedStyle(document.documentElement).overflowY") as? String == "visible")
+        #expect(try await frame(webView, "#player") == before)
+        #expect(try await toggle(webView) == "on")
+    }
+
     @Test("sin vídeo en la página no toca nada")
     func withoutVideoNothingChanges() async throws {
         let webView = try await page("<p id=text>texto</p>")
