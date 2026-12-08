@@ -49,7 +49,7 @@ public struct PaneLayout: Codable {
     public mutating func split(_ axis: SplitAxis) -> Int {
         let id = nextID
         nextID += 1
-        root = Self.splitting(root, leaf: focused, axis: axis, new: id)
+        root = Self.equalized(Self.splitting(root, leaf: focused, axis: axis, new: id))
         zoomed = false
         focused = id
         return id
@@ -57,7 +57,7 @@ public struct PaneLayout: Codable {
 
     public mutating func closeFocused() -> Bool {
         guard case .split = root, let kept = Self.removing(focused, from: root), let next = kept.next else { return false }
-        root = kept.node
+        root = Self.equalized(kept.node)
         zoomed = false
         focused = next
         return true

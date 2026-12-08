@@ -173,6 +173,28 @@ struct PaneLayoutTests {
         #expect(layout.frames[bottom]!.height == 0.5)
     }
 
+    @Test("dividir varias veces seguidas deja columnas iguales, no mitades de mitades")
+    func splittingKeepsPanesEqual() {
+        var layout = PaneLayout()
+        let middle = layout.split(.horizontal)
+        let right = layout.split(.horizontal)
+        for id in [0, middle, right] {
+            #expect(abs(layout.frames[id]!.width - 1.0 / 3.0) < 0.0001)
+        }
+    }
+
+    @Test("al cerrar un panel los que quedan se reparten el espacio a partes iguales")
+    func closingKeepsPanesEqual() {
+        var layout = PaneLayout()
+        _ = layout.split(.horizontal)
+        let right = layout.split(.horizontal)
+        layout.focus(0)
+        layout.resize(.right)
+        layout.focus(right)
+        #expect(layout.closeFocused() == true)
+        #expect(layout.frames[0]!.width == 0.5)
+    }
+
     @Test("panel siguiente y anterior recorren todos en orden de lectura y dan la vuelta")
     func cyclingVisitsEveryPane() {
         var layout = PaneLayout()
