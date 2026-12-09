@@ -481,6 +481,9 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             showActiveTab()
         case .toggleFullscreen:
             window.toggleFullScreen(nil)
+        case .cycleWindowSize:
+            guard !window.styleMask.contains(.fullScreen), let screen = window.screen else { return }
+            window.setFrame(WindowSize.next(after: window.frame, in: screen.visibleFrame), display: true, animate: true)
         case .nextTab:
             tabs.selectNext()
             showActiveTab()

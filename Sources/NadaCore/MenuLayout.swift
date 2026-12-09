@@ -89,6 +89,7 @@ public enum MenuLayout {
             .system("minimize"),
             .system("zoom"),
             .command("fullscreen", symbol: "arrow.up.left.and.arrow.down.right"),
+            .command("cycle_window_size", symbol: "macwindow"),
             .separator,
             .command("previous_tab", symbol: "chevron.left.square"),
             .command("next_tab", symbol: "chevron.right.square"),

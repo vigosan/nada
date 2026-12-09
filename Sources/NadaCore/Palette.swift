@@ -21,6 +21,7 @@ public enum PaletteAction: Equatable, Sendable {
     case resizePane(Direction)
     case cyclePane(forward: Bool)
     case toggleFullscreen
+    case cycleWindowSize
     case zoomPane
     case nextTab
     case previousTab

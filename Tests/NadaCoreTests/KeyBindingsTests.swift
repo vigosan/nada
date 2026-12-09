@@ -28,6 +28,7 @@ struct KeyBindingsTests {
         #expect(bindings.label(for: .nextTab) == "⌃⇥")
         #expect(bindings.label(for: .previousTab) == "⌃⇧⇥")
         #expect(bindings.label(for: .equalizePanes) == "⌃⌘=")
+        #expect(bindings.label(for: .cycleWindowSize) == "⌃⌘0")
         #expect(bindings.label(for: .reopenTab) == "⇧⌘T")
         #expect(bindings.label(for: .zoomIn) == "⌘+")
         #expect(bindings.label(for: .startFind) == "⌘F")

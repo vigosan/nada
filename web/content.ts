@@ -163,6 +163,7 @@ const en = {
         title: "Window",
         items: [
           { keys: ["⌘↩"], text: "Full screen" },
+          { keys: ["⌃⌘0"], text: "Cycle the window through ⅔, ¾ and full size, centred" },
           { keys: ["⌥⌘I"], text: "Developer tools" },
           { keys: ["⌘,"], text: "Settings" },
           { keys: ["⇧⌘,"], text: "Reload the configuration" },
@@ -374,6 +375,7 @@ const es: Content = {
         title: "Ventana",
         items: [
           { keys: ["⌘↩"], text: "Pantalla completa" },
+          { keys: ["⌃⌘0"], text: "Pasar la ventana por ⅔, ¾ y tamaño completo, centrada" },
           { keys: ["⌥⌘I"], text: "Herramientas de desarrollador" },
           { keys: ["⌘,"], text: "Ajustes" },
           { keys: ["⇧⌘,"], text: "Recargar la configuración" },
