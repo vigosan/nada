@@ -711,7 +711,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             tab.panes.removeValue(forKey: closing)
         } else {
             _ = tabs.closeActive()
-            if tabs.active == nil { addTab(configuration: WKWebViewConfiguration()) }
+            if tabs.active == nil { return window.close() }
         }
         showActiveTab()
     }

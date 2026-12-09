@@ -130,7 +130,7 @@ const en = {
         title: "Tabs",
         items: [
           { keys: ["⌘T"], text: "New tab" },
-          { keys: ["⌘W"], text: "Close the pane, or the tab when it is the last one" },
+          { keys: ["⌘W"], text: "Close the pane, the tab when it is the last one, and the window after the last tab" },
           { keys: ["⌘1 – ⌘9"], text: "Go to a tab by its number" },
           { keys: ["⌃⇥", "⌃⇧⇥", "⇧⌘]", "⇧⌘["], text: "Next and previous tab" },
           { keys: ["⇧⌘T"], text: "Reopen what you just closed" },
@@ -342,7 +342,7 @@ const es: Content = {
         title: "Pestañas",
         items: [
           { keys: ["⌘T"], text: "Pestaña nueva" },
-          { keys: ["⌘W"], text: "Cerrar el panel, o la pestaña si es el último" },
+          { keys: ["⌘W"], text: "Cerrar el panel, la pestaña si es el último y la ventana tras la última pestaña" },
           { keys: ["⌘1 – ⌘9"], text: "Ir a una pestaña por su número" },
           { keys: ["⌃⇥", "⌃⇧⇥", "⇧⌘]", "⇧⌘["], text: "Pestaña siguiente y anterior" },
           { keys: ["⇧⌘T"], text: "Reabrir lo que acabas de cerrar" },
