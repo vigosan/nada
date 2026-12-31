@@ -41,6 +41,11 @@ final class NoticeView: NSVisualEffectView {
         label.textColor = Theme.text
     }
 
+    func hide() {
+        hiding?.cancel()
+        isHidden = true
+    }
+
     func show(_ text: String, for seconds: TimeInterval) {
         hiding?.cancel()
         label.stringValue = text
@@ -50,7 +55,7 @@ final class NoticeView: NSVisualEffectView {
                 .announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue,
             ])
         }
-        let work = DispatchWorkItem { [weak self] in self?.isHidden = true }
+        let work = DispatchWorkItem { [weak self] in self?.hide() }
         hiding = work
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
     }

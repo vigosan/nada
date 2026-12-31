@@ -679,7 +679,10 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
     }
 
     func configReloaded(_ errors: [ConfigError]) {
-        guard errors.isEmpty else { return openPalette(mode: .configErrors(errors)) }
+        guard errors.isEmpty else {
+            noticeView.hide()
+            return openPalette(mode: .configErrors(errors))
+        }
         show(notice: Strings.configReloaded[appLanguage])
     }
 

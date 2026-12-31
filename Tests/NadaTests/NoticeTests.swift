@@ -46,6 +46,7 @@ struct NoticeTests {
     @Test("al recargar una configuración con errores se enseñan, y sin errores se confirma")
     func reloadingShowsProblems() {
         let lab = Lab()
+        lab.browser.show(notice: "hay errores", for: 6)
         lab.browser.configReloaded(Config(text: "tema = oscuro").errors)
         #expect(lab.browser.notice == nil)
         #expect(lab.browser.paletteItems == ["línea 1: opción desconocida «tema»", "line 1: unknown option \"tema\""].filter { $0.hasPrefix(appLanguage == .es ? "lí" : "li") })
