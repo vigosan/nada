@@ -36,6 +36,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
     private lazy var privateStore = WKWebsiteDataStore.nonPersistent()
     private var appearanceObservation: NSKeyValueObservation?
     private var mediaTimer: Timer?
+    private var mediaTurn = 0
     private enum Mode: Equatable {
         case commands
         case settings(SettingsSection?)
@@ -231,6 +232,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         responderObservation = window.observe(\.firstResponder) { [weak self] _, _ in self?.followClickedPane() }
         appearanceObservation = NSApp.observe(\.effectiveAppearance) { [weak self] _, _ in self?.applyTheme() }
         mediaTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.checkMedia() }
+        mediaTimer?.tolerance = 0.5
     }
 
     private static func wideAsPossible(_ view: NSView, _ width: CGFloat) -> NSLayoutConstraint {
@@ -387,9 +389,20 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         extensions?.didFocusWindow(self)
     }
 
+    static let turnsBetweenFullChecks = 10
+
+    func panesToCheck(turn: Int) -> [Pane] {
+        let visible = visiblePanes
+        return panesInOrder.filter { pane in
+            pane.pending == nil && (turn % Self.turnsBetweenFullChecks == 0 || pane.hasMedia || visible.contains { $0 === pane })
+        }
+    }
+
     private func checkMedia() {
-        for pane in panesInOrder where pane.pending == nil {
+        mediaTurn += 1
+        for pane in panesToCheck(turn: mediaTurn) {
             pane.webView.requestMediaPlaybackState { [weak self, weak pane] state in
+                pane?.hasMedia = state != .none
                 guard let pane, pane.isPlaying != (state == .playing) else { return }
                 pane.isPlaying = state == .playing
                 self?.refresh()

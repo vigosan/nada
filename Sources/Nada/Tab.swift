@@ -33,6 +33,7 @@ final class Pane: NSObject {
     var failedURL: URL?
     var pending: SessionPage?
     var isPlaying = false
+    var hasMedia = false
     var isGuide = false
     var questions: [Question] = []
     var hasAsked = false
