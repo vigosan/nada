@@ -2,3 +2,4 @@
 .swiftpm/
 filters/target/
 dist/
+clave-*.txt
