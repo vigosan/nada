@@ -33,7 +33,7 @@ extension BrowserController: WKNavigationDelegate {
         _ webView: WKWebView,
         decidePolicyFor navigationAction: WKNavigationAction,
         preferences: WKWebpagePreferences,
-        decisionHandler: @escaping (WKNavigationActionPolicy, WKWebpagePreferences) -> Void
+        decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy, WKWebpagePreferences) -> Void
     ) {
         if navigationAction.targetFrame?.isMainFrame == true,
            ExtensionPage.needsNormalPane(from: webView.url, to: navigationAction.request.url),
@@ -69,7 +69,7 @@ extension BrowserController: WKNavigationDelegate {
     func webView(
         _ webView: WKWebView,
         decidePolicyFor navigationResponse: WKNavigationResponse,
-        decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void
+        decisionHandler: @escaping @MainActor @Sendable (WKNavigationResponsePolicy) -> Void
     ) {
         let disposition = (navigationResponse.response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Disposition")
         let attachment = disposition?.lowercased().hasPrefix("attachment") == true
@@ -88,7 +88,7 @@ extension BrowserController: WKNavigationDelegate {
         _ webView: WKWebView,
         runJavaScriptAlertPanelWithMessage message: String,
         initiatedByFrame frame: WKFrameInfo,
-        completionHandler: @escaping () -> Void
+        completionHandler: @escaping @MainActor @Sendable () -> Void
     ) {
         askFromScript(webView, message, frame: frame, buttons: [Strings.ok[appLanguage]]) { _ in completionHandler() }
     }
@@ -97,7 +97,7 @@ extension BrowserController: WKNavigationDelegate {
         _ webView: WKWebView,
         runJavaScriptConfirmPanelWithMessage message: String,
         initiatedByFrame frame: WKFrameInfo,
-        completionHandler: @escaping (Bool) -> Void
+        completionHandler: @escaping @MainActor @Sendable (Bool) -> Void
     ) {
         askFromScript(webView, message, frame: frame, buttons: [Strings.ok[appLanguage], Strings.cancel[appLanguage]]) { completionHandler($0 == .alertFirstButtonReturn) }
     }
@@ -107,7 +107,7 @@ extension BrowserController: WKNavigationDelegate {
         runJavaScriptTextInputPanelWithPrompt prompt: String,
         defaultText: String?,
         initiatedByFrame frame: WKFrameInfo,
-        completionHandler: @escaping (String?) -> Void
+        completionHandler: @escaping @MainActor @Sendable (String?) -> Void
     ) {
         let field = NSTextField(string: defaultText ?? "")
         field.frame = NSRect(x: 0, y: 0, width: 260, height: 24)
@@ -120,7 +120,7 @@ extension BrowserController: WKNavigationDelegate {
         _ webView: WKWebView,
         runOpenPanelWith parameters: WKOpenPanelParameters,
         initiatedByFrame frame: WKFrameInfo,
-        completionHandler: @escaping ([URL]?) -> Void
+        completionHandler: @escaping @MainActor @Sendable ([URL]?) -> Void
     ) {
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = parameters.allowsMultipleSelection
@@ -133,7 +133,7 @@ extension BrowserController: WKNavigationDelegate {
         requestMediaCapturePermissionFor origin: WKSecurityOrigin,
         initiatedByFrame frame: WKFrameInfo,
         type: WKMediaCaptureType,
-        decisionHandler: @escaping (WKPermissionDecision) -> Void
+        decisionHandler: @escaping @MainActor @Sendable (WKPermissionDecision) -> Void
     ) {
         let device: CaptureDevice = switch type {
         case .camera: .camera
@@ -162,7 +162,7 @@ extension BrowserController: WKNavigationDelegate {
     func webView(
         _ webView: WKWebView,
         didReceive challenge: URLAuthenticationChallenge,
-        completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+        completionHandler: @escaping @MainActor @Sendable (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
     ) {
         let space = challenge.protectionSpace
         switch Challenge(method: space.authenticationMethod) {
@@ -175,7 +175,7 @@ extension BrowserController: WKNavigationDelegate {
     private func checkTrust(
         of space: URLProtectionSpace,
         in webView: WKWebView,
-        _ completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+        _ completionHandler: @escaping @MainActor @Sendable (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
     ) {
         guard let trust = space.serverTrust, space.host == webView.url?.host(),
               let leaf = (SecTrustCopyCertificateChain(trust) as? [SecCertificate])?.first else {
@@ -187,9 +187,10 @@ extension BrowserController: WKNavigationDelegate {
             completionHandler(.useCredential, URLCredential(trust: trust))
             return
         }
+        nonisolated(unsafe) let evaluated = trust
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             var failure: CFError?
-            let valid = SecTrustEvaluateWithError(trust, &failure)
+            let valid = SecTrustEvaluateWithError(evaluated, &failure)
             let reason = failure.map { ($0 as Error).localizedDescription } ?? ""
             DispatchQueue.main.async {
                 guard let self, !valid else {
@@ -207,7 +208,7 @@ extension BrowserController: WKNavigationDelegate {
                         return
                     }
                     self.trustedCertificates.trust(certificate, host: space.host, port: space.port)
-                    completionHandler(.useCredential, URLCredential(trust: trust))
+                    completionHandler(.useCredential, URLCredential(trust: evaluated))
                 }
             }
         }
@@ -216,7 +217,7 @@ extension BrowserController: WKNavigationDelegate {
     private func askCredentials(
         for space: URLProtectionSpace,
         in webView: WKWebView,
-        _ completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+        _ completionHandler: @escaping @MainActor @Sendable (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
     ) {
         let user = NSTextField(frame: NSRect(x: 0, y: 30, width: 260, height: 24))
         user.placeholderString = Strings.user[appLanguage]

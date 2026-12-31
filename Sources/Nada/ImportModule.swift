@@ -39,7 +39,7 @@ final class ImportModule: BrowserModule {
         }
     }
 
-    private static func read(_ source: ImportSource) throws -> (bookmarks: [Bookmark], history: [HistoryEntry]) {
+    private nonisolated static func read(_ source: ImportSource) throws -> (bookmarks: [Bookmark], history: [HistoryEntry]) {
         let home = URL.homeDirectory
         let files = FileManager.default
         let marks = source.bookmarks(home: home)

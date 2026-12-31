@@ -1,4 +1,4 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.2
 import PackageDescription
 
 let package = Package(
@@ -12,9 +12,9 @@ let package = Package(
         .executableTarget(
             name: "Nada",
             dependencies: ["NadaCore", .product(name: "Sparkle", package: "Sparkle")],
-            swiftSettings: [.swiftLanguageMode(.v5)]
+            swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
         .testTarget(name: "NadaCoreTests", dependencies: ["NadaCore"]),
-        .testTarget(name: "NadaTests", dependencies: ["Nada", "NadaCore"], swiftSettings: [.swiftLanguageMode(.v5)]),
+        .testTarget(name: "NadaTests", dependencies: ["Nada", "NadaCore"], swiftSettings: [.defaultIsolation(MainActor.self)]),
     ]
 )

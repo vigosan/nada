@@ -1,4 +1,4 @@
 import Foundation
 import NadaCore
 
-let appLanguage = Language.matching(Locale.preferredLanguages)
+nonisolated let appLanguage = Language.matching(Locale.preferredLanguages)

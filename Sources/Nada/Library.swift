@@ -47,7 +47,7 @@ final class Library {
         self.unreadable = unreadable
     }
 
-    static func save(_ value: some Encodable, to file: URL) {
+    nonisolated static func save(_ value: some Encodable, to file: URL) {
         do {
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(value).write(to: file, options: .atomic)
@@ -56,7 +56,7 @@ final class Library {
         }
     }
 
-    private static func save(_ value: some Encodable, to file: URL, unless unreadable: [URL]) {
+    private nonisolated static func save(_ value: some Encodable, to file: URL, unless unreadable: [URL]) {
         guard !unreadable.contains(file) else {
             return NSLog("No se guarda %@ para no borrar lo que no se pudo leer", file.path)
         }

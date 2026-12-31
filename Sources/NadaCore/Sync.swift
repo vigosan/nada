@@ -1,6 +1,6 @@
 import Foundation
 
-public struct Stamped<Value: Codable & Equatable>: Codable, Equatable {
+public struct Stamped<Value: Codable & Equatable & Sendable>: Codable, Equatable, Sendable {
     public var value: Value
     public var modified: Date
 
@@ -10,7 +10,7 @@ public struct Stamped<Value: Codable & Equatable>: Codable, Equatable {
     }
 }
 
-public struct SyncSnapshot: Equatable {
+public struct SyncSnapshot: Equatable, Sendable {
     public var config: String
     public var themes: [String: String]
     public var bookmarks: [String: Bookmark]
@@ -35,7 +35,7 @@ public struct SyncSnapshot: Equatable {
     }
 }
 
-public struct SyncState: Codable, Equatable {
+public struct SyncState: Codable, Equatable, Sendable {
     public var device: String
     public var config: Stamped<String>?
     public var themes: [String: Stamped<String?>] = [:]
@@ -239,7 +239,7 @@ extension Sync {
     }
 }
 
-public struct ExtensionGap: Equatable {
+public struct ExtensionGap: Equatable, Sendable {
     public var missing: Set<String>
     public var leftover: Set<String>
 

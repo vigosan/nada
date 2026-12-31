@@ -4,7 +4,7 @@ import NadaCore
 import WebKit
 
 final class SyncModule: BrowserModule {
-    private static let themesFolder = URL.homeDirectory.appending(path: ".config/nada/themes")
+    private nonisolated static let themesFolder = URL.homeDirectory.appending(path: ".config/nada/themes")
     private static let preferenceKeys = ["search.engine", "adblock.disabled", "vimkeys.disabled"]
 
     private let library: Library
@@ -33,7 +33,7 @@ final class SyncModule: BrowserModule {
         extensions.onChange = { [weak self] in self?.syncSoon() }
         activation = NotificationCenter.default.addObserver(
             forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
-        ) { [weak self] _ in self?.sync(retrying: true) }
+        ) { [weak self] _ in MainActor.assumeIsolated { self?.sync(retrying: true) } }
     }
 
     private static var enabled: Bool {
@@ -151,7 +151,7 @@ final class SyncModule: BrowserModule {
         }
     }
 
-    private func background<Value>(_ blocking: Bool, _ work: @escaping () -> Value, then: @escaping (Value) -> Void) {
+    private func background<Value: Sendable>(_ blocking: Bool, _ work: @escaping @Sendable () -> Value, then: @escaping @MainActor @Sendable (Value) -> Void) {
         if blocking {
             then(queue.sync(execute: work))
         } else {
@@ -279,7 +279,7 @@ final class SyncModule: BrowserModule {
         watcher = source
     }
 
-    private struct Request {
+    private nonisolated struct Request: Sendable {
         let folder: URL
         let device: String
         let current: SyncSnapshot
@@ -290,7 +290,7 @@ final class SyncModule: BrowserModule {
         let seen: [String: Date]?
     }
 
-    private struct Exchange {
+    private nonisolated struct Exchange: Sendable {
         let merged: SyncState
         let received: SyncSnapshot
         let data: Data
@@ -300,11 +300,11 @@ final class SyncModule: BrowserModule {
         let history: (all: History, own: History)?
     }
 
-    private enum Outcome {
+    private nonisolated enum Outcome: Sendable {
         case unchanged, waiting, failed(String), merged(Exchange)
     }
 
-    private static func exchange(_ request: Request) -> Outcome {
+    private nonisolated static func exchange(_ request: Request) -> Outcome {
         let folder = request.folder
         let own = folder.appending(path: "\(request.device).json")
         let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
@@ -370,11 +370,11 @@ final class SyncModule: BrowserModule {
         ))
     }
 
-    private static func modified(_ file: URL) -> Date? {
+    private nonisolated static func modified(_ file: URL) -> Date? {
         try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
     }
 
-    private static func isDownloaded(_ file: URL) -> Bool {
+    private nonisolated static func isDownloaded(_ file: URL) -> Bool {
         let status = try? file.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]).ubiquitousItemDownloadingStatus
         guard let status, status != .current else { return true }
         try? FileManager.default.startDownloadingUbiquitousItem(at: file)
@@ -388,7 +388,7 @@ final class SyncModule: BrowserModule {
             .takeRetainedValue() as? String
     }
 
-    private static let defaults = SyncSnapshot(
+    private nonisolated static let defaults = SyncSnapshot(
         config: Config.template(appLanguage),
         themes: [:],
         bookmarks: [:],

@@ -1,6 +1,6 @@
 import Foundation
 
-public struct HistoryEntry: Codable, Equatable {
+public struct HistoryEntry: Codable, Equatable, Sendable {
     public var url: URL
     public var title: String
     public var visits: Int
@@ -22,7 +22,7 @@ public struct HistoryEntry: Codable, Equatable {
     }
 }
 
-private struct SearchKey {
+private struct SearchKey: Sendable {
     let site: String
     let isSiteRoot: Bool
     let isResultsPage: Bool
@@ -44,7 +44,7 @@ private struct SearchKey {
     }
 }
 
-public struct History: Codable {
+public struct History: Codable, Sendable {
     private enum CodingKeys: CodingKey {
         case entries, capacity
     }

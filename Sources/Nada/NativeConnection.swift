@@ -29,7 +29,7 @@ final class NativeConnection {
         process.arguments = [host.origin]
         process.standardInput = input
         process.standardOutput = output
-        output.fileHandleForReading.readabilityHandler = { [weak self] handle in
+        output.fileHandleForReading.readabilityHandler = { @Sendable [weak self] handle in
             let bytes = handle.availableData
             DispatchQueue.main.async { self?.received(bytes) }
         }

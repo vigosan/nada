@@ -1,6 +1,6 @@
 import Foundation
 
-public struct SiteZoom: Codable, Equatable {
+public struct SiteZoom: Codable, Equatable, Sendable {
     public private(set) var factors: [String: Double] = [:]
 
     public init() {}

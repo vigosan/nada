@@ -1,7 +1,7 @@
 import AppKit
 import NadaCore
 
-enum RemoteSocket {
+nonisolated enum RemoteSocket {
     static var path: String {
         ProcessInfo.processInfo.environment["NADA_SOCKET"]
             ?? URL.applicationSupportDirectory.appending(path: "Nada/nada.sock").path
@@ -66,7 +66,7 @@ final class RemoteServer {
             return nil
         }
         let source = DispatchSource.makeReadSource(fileDescriptor: descriptor, queue: .global(qos: .userInitiated))
-        source.setEventHandler { [answer] in
+        source.setEventHandler { @Sendable [answer] in
             let connection = accept(descriptor, nil, nil)
             guard connection >= 0 else { return }
             DispatchQueue.global(qos: .userInitiated).async {
@@ -80,7 +80,7 @@ final class RemoteServer {
                 }
             }
         }
-        source.setCancelHandler { [path] in
+        source.setCancelHandler { @Sendable [path] in
             close(descriptor)
             unlink(path)
         }

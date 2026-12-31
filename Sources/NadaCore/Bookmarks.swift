@@ -1,12 +1,12 @@
 import Foundation
 
-public struct Bookmark: Codable, Equatable {
+public struct Bookmark: Codable, Equatable, Sendable {
     public var url: URL
     public var title: String
     public var category: String
 }
 
-public struct Bookmarks: Codable {
+public struct Bookmarks: Codable, Sendable {
     public static let uncategorized = "Sin categoría"
 
     public static func displayName(of category: String, _ language: Language) -> String {

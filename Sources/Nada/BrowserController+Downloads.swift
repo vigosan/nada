@@ -7,7 +7,7 @@ extension BrowserController: WKDownloadDelegate {
         _ download: WKDownload,
         decideDestinationUsing response: URLResponse,
         suggestedFilename: String,
-        completionHandler: @escaping (URL?) -> Void
+        completionHandler: @escaping @MainActor @Sendable (URL?) -> Void
     ) {
         let folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
         let name = Downloads.freeName(for: suggestedFilename) {
@@ -15,7 +15,7 @@ extension BrowserController: WKDownloadDelegate {
         }
         let id = downloads.start(name: name)
         downloadFiles[id] = folder.appending(path: name)
-        let observation = download.progress.observe(\.fractionCompleted) { [weak self] progress, _ in
+        let observation = download.progress.observe(\.fractionCompleted) { @Sendable [weak self] progress, _ in
             let fraction = progress.fractionCompleted
             DispatchQueue.main.async { self?.downloadProgressed(id, to: fraction) }
         }

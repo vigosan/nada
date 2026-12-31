@@ -23,10 +23,10 @@ extension BrowserController {
     private func evaluate(_ script: String) async -> RemoteResponse {
         guard let webView = focusedPane?.webView else { return RemoteResponse(ok: false, output: Strings.noActivePage[appLanguage]) }
         do {
-            return RemoteResponse(ok: true, output: RemoteResult.render(try await run("return (\n\(script)\n);", in: webView)))
+            return RemoteResponse(ok: true, output: try await run("return (\n\(script)\n);", in: webView))
         } catch where message(of: error).hasPrefix("SyntaxError") {
             do {
-                return RemoteResponse(ok: true, output: RemoteResult.render(try await run(script, in: webView)))
+                return RemoteResponse(ok: true, output: try await run(script, in: webView))
             } catch {
                 return RemoteResponse(ok: false, output: message(of: error))
             }
@@ -35,10 +35,10 @@ extension BrowserController {
         }
     }
 
-    private func run(_ body: String, in webView: WKWebView) async throws -> Any? {
+    private func run(_ body: String, in webView: WKWebView) async throws -> String {
         try await withCheckedThrowingContinuation { continuation in
             webView.callAsyncJavaScript(body, arguments: [:], in: nil, in: .page) { result in
-                continuation.resume(with: result.map { $0 as Any? })
+                continuation.resume(with: result.map { RemoteResult.render($0) })
             }
         }
     }

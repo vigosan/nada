@@ -2,7 +2,7 @@ import AppKit
 import NadaCore
 import WebKit
 
-enum ConfigFile {
+nonisolated enum ConfigFile {
     static let url = URL.homeDirectory.appending(path: ".config/nada/config")
 }
 
@@ -224,9 +224,9 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         restore(session)
         extensions?.didOpenWindow(self)
         extensions?.didFocusWindow(self)
-        responderObservation = window.observe(\.firstResponder) { [weak self] _, _ in self?.followClickedPane() }
-        appearanceObservation = NSApp.observe(\.effectiveAppearance) { [weak self] _, _ in self?.applyTheme() }
-        mediaTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.checkMedia() }
+        responderObservation = window.observe(\.firstResponder) { [weak self] _, _ in MainActor.assumeIsolated { self?.followClickedPane() } }
+        appearanceObservation = NSApp.observe(\.effectiveAppearance) { [weak self] _, _ in MainActor.assumeIsolated { self?.applyTheme() } }
+        mediaTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.checkMedia() } }
         mediaTimer?.tolerance = 0.5
     }
 
@@ -589,7 +589,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
                 self?.onClearHistory()
             }
         case .makeDefaultBrowser:
-            NSWorkspace.shared.setDefaultApplication(at: Bundle.main.bundleURL, toOpenURLsWithScheme: "http") { [weak self] error in
+            NSWorkspace.shared.setDefaultApplication(at: Bundle.main.bundleURL, toOpenURLsWithScheme: "http") { @Sendable [weak self] error in
                 guard let error else { return }
                 DispatchQueue.main.async {
                     self?.ask(
@@ -828,19 +828,25 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         pane.webView.navigationDelegate = self
         pane.observations = [
             pane.webView.observe(\.title) { [weak self, weak pane] _, _ in
-                pane.map { self?.record($0) }
-                pane.map { self?.extensions?.didChangeTabProperties(.title, for: $0) }
-                self?.refresh()
+                MainActor.assumeIsolated {
+                    pane.map { self?.record($0) }
+                    pane.map { self?.extensions?.didChangeTabProperties(.title, for: $0) }
+                    self?.refresh()
+                }
             },
             pane.webView.observe(\.url) { [weak self, weak pane] _, _ in
-                pane.map { self?.extensions?.didChangeTabProperties(.URL, for: $0) }
-                self?.onSessionChange()
-                self?.refresh()
+                MainActor.assumeIsolated {
+                    pane.map { self?.extensions?.didChangeTabProperties(.URL, for: $0) }
+                    self?.onSessionChange()
+                    self?.refresh()
+                }
             },
-            pane.webView.observe(\.estimatedProgress) { [weak self] _, _ in self?.refresh() },
+            pane.webView.observe(\.estimatedProgress) { [weak self] _, _ in MainActor.assumeIsolated { self?.refresh() } },
             pane.webView.observe(\.isLoading) { [weak self, weak pane] _, _ in
-                pane.map { self?.extensions?.didChangeTabProperties(.loading, for: $0) }
-                self?.refresh()
+                MainActor.assumeIsolated {
+                    pane.map { self?.extensions?.didChangeTabProperties(.loading, for: $0) }
+                    self?.refresh()
+                }
             },
         ]
         return pane
