@@ -123,7 +123,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
                 query: query,
                 tabTitles: tabs.tabs.map(\.title),
                 activeTab: tabs.activeIndex,
-                moduleCommands: self.modules.flatMap(\.commands) + guideCommands,
+                moduleCommands: self.modules.flatMap(\.commands) + siteCommands + guideCommands,
                 searchEngine: searchEngine,
                 bindings: config.keyBindings,
                 history: library.history,
@@ -340,6 +340,18 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         AddressResolver.url(for: address, searchEngine: searchEngine)
     }
 
+    private var site: String? {
+        isPrivate ? nil : SiteExceptions.site(of: focusedPane?.webView.url)
+    }
+
+    private var siteCommands: [ModuleCommand] {
+        site.map { site in modules.flatMap { $0.commands(on: site) } } ?? []
+    }
+
+    func prepare(_ preferences: WKWebpagePreferences, for url: URL?) {
+        modules.forEach { $0.prepare(preferences, for: url) }
+    }
+
     func activate(_ pane: Pane) {
         guard let index = tabs.tabs.firstIndex(where: { $0.panes.values.contains { $0 === pane } }),
               let id = tabs.tabs[index].panes.first(where: { $0.value === pane })?.key else { return }
@@ -454,6 +466,11 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             showActiveTab()
         case .module(let id):
             if id == Self.skipGuide { return endGuide() }
+            if let site, siteCommands.contains(where: { $0.id == id }) {
+                let pages = panesInOrder.map(\.webView).filter { SiteExceptions.site(of: $0.url) == site }
+                modules.first { $0.commands(on: site).contains { $0.id == id } }?.run(id, on: site, pages: pages)
+                return
+            }
             modules.first { $0.commands.contains { $0.id == id } }?.run(id)
         case .openSettings:
             openPalette(mode: .settings(nil))

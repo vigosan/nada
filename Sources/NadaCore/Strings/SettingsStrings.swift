@@ -15,6 +15,18 @@ extension Strings {
         enabled ? Text(en: "On", es: "Activado") : Text(en: "Off", es: "Desactivado")
     }
 
+    public static func vimKeysHere(_ enabled: Bool, _ site: String) -> Text {
+        enabled
+            ? Text(en: "Turn off Vim keys on \(site)", es: "Desactivar teclas vim en \(site)")
+            : Text(en: "Turn on Vim keys on \(site)", es: "Activar teclas vim en \(site)")
+    }
+
+    public static func adBlockingHere(_ enabled: Bool, _ site: String) -> Text {
+        enabled
+            ? Text(en: "Turn off ad blocking on \(site)", es: "Desactivar bloqueo de anuncios en \(site)")
+            : Text(en: "Turn on ad blocking on \(site)", es: "Activar bloqueo de anuncios en \(site)")
+    }
+
     public static func vimKeysValue(_ enabled: Bool) -> Text {
         enabled ? Text(en: "On", es: "Activadas") : Text(en: "Off", es: "Desactivadas")
     }

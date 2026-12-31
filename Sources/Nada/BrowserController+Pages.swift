@@ -32,17 +32,18 @@ extension BrowserController: WKNavigationDelegate {
     func webView(
         _ webView: WKWebView,
         decidePolicyFor navigationAction: WKNavigationAction,
-        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+        preferences: WKWebpagePreferences,
+        decisionHandler: @escaping (WKNavigationActionPolicy, WKWebpagePreferences) -> Void
     ) {
         if navigationAction.targetFrame?.isMainFrame == true,
            ExtensionPage.needsNormalPane(from: webView.url, to: navigationAction.request.url),
            let pane = pane(for: webView) {
-            decisionHandler(.cancel)
+            decisionHandler(.cancel, preferences)
             leaveExtensionPage(pane, for: navigationAction.request)
             return
         }
         if let url = navigationAction.request.url, OutsideLink.leavesBrowser(url) {
-            decisionHandler(.cancel)
+            decisionHandler(.cancel, preferences)
             openOutside(url, asked: navigationAction, in: webView)
             return
         }
@@ -52,10 +53,11 @@ extension BrowserController: WKNavigationDelegate {
         )
         if newTab, !navigationAction.shouldPerformDownload {
             openInBackground(navigationAction.request)
-            decisionHandler(.cancel)
+            decisionHandler(.cancel, preferences)
             return
         }
-        decisionHandler(navigationAction.shouldPerformDownload ? .download : .allow)
+        if navigationAction.targetFrame?.isMainFrame != false { prepare(preferences, for: navigationAction.request.url) }
+        decisionHandler(navigationAction.shouldPerformDownload ? .download : .allow, preferences)
     }
 
     func webView(

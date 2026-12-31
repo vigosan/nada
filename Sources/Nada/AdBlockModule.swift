@@ -9,12 +9,9 @@ final class AdBlockModule: BrowserModule {
     private var generation = 0
     private var waiting: [() -> Void] = []
 
-    private let scripts = [
-        WKUserScript(source: ConsentWalls.unlockScroll, injectionTime: .atDocumentStart, forMainFrameOnly: true),
-        WKUserScript(source: ConsentWalls.rejectYouTube, injectionTime: .atDocumentStart, forMainFrameOnly: true),
-        WKUserScript(source: YouTubeAds.prune, injectionTime: .atDocumentStart, forMainFrameOnly: false),
-        WKUserScript(source: YouTubeAds.hide, injectionTime: .atDocumentStart, forMainFrameOnly: true),
-    ]
+    private static let exceptSite = Selector(("_setContentBlockersEnabled:"))
+    private var exceptions = SiteExceptions(sites: UserDefaults.standard.stringArray(forKey: "adblock.sites") ?? [])
+    private lazy var scripts = makeScripts()
 
     init() {
         if enabled { scripts.forEach(content.addUserScript) }
@@ -24,6 +21,36 @@ final class AdBlockModule: BrowserModule {
 
     var commands: [ModuleCommand] {
         []
+    }
+
+    func commands(on site: String) -> [ModuleCommand] {
+        guard enabled, WKWebpagePreferences.instancesRespond(to: Self.exceptSite) else { return [] }
+        return [ModuleCommand(id: "adblock.site", title: Strings.adBlockingHere(!exceptions.sites.contains(site), site)[appLanguage])]
+    }
+
+    func run(_ commandID: String, on site: String, pages: [WKWebView]) {
+        exceptions.toggle(site)
+        UserDefaults.standard.set(exceptions.sites, forKey: "adblock.sites")
+        scripts.forEach { content.setUserScript($0, enabled: false) }
+        scripts = makeScripts()
+        scripts.forEach { content.setUserScript($0, enabled: enabled) }
+        pages.forEach { $0.reload() }
+    }
+
+    func prepare(_ preferences: WKWebpagePreferences, for url: URL?) {
+        guard exceptions.contains(url), preferences.responds(to: Self.exceptSite) else { return }
+        preferences.setValue(false, forKey: "contentBlockersEnabled")
+    }
+
+    private func makeScripts() -> [WKUserScript] {
+        [
+            (ConsentWalls.unlockScroll, true),
+            (ConsentWalls.rejectYouTube, true),
+            (YouTubeAds.prune, false),
+            (YouTubeAds.hide, true),
+        ].map { source, mainOnly in
+            WKUserScript(source: exceptions.skipping(source), injectionTime: .atDocumentStart, forMainFrameOnly: mainOnly)
+        }
     }
 
     func configure(_ configuration: WKWebViewConfiguration) {

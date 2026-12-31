@@ -19,12 +19,12 @@ struct VimKeysTests {
     private let messages = Messages()
     private let hintMessages = Messages()
 
-    private func page(_ body: String) async throws -> WKWebView {
+    private func page(_ body: String, except sites: [String] = []) async throws -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.userContentController.add(messages, name: VimKeys.openInPaneMessage)
         configuration.userContentController.add(hintMessages, name: VimKeys.hintsMessage)
         configuration.userContentController.addUserScript(
-            WKUserScript(source: VimKeys.script, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
+            WKUserScript(source: VimKeys.script(except: sites), injectionTime: .atDocumentEnd, forMainFrameOnly: true)
         )
         let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 800, height: 600), configuration: configuration)
         let window = NSWindow(contentRect: webView.frame, styleMask: [.borderless], backing: .buffered, defer: false)
@@ -53,6 +53,17 @@ struct VimKeysTests {
 
     private func evaluate<Value>(_ script: String, in webView: WKWebView) async throws -> Value? {
         try await webView.callAsyncJavaScript("return \(script)", contentWorld: .page) as? Value
+    }
+
+    @Test("en un sitio exceptuado las teclas son de la página, y se pueden devolver sin recargarla")
+    func exceptedSitesKeepTheirKeys() async throws {
+        let webView = try await page(links + "<div style='height:5000px'></div><script>keys = []; addEventListener('keydown', e => keys.push(e.key))</script>", except: ["example.com"])
+        try await press("j", "f", in: webView)
+        #expect(try await evaluate("keys.join('')", in: webView) == "jf")
+        #expect(try await evaluate("document.querySelector('#nada-hints') === null", in: webView) == true)
+        _ = try await webView.evaluateJavaScript(VimKeys.setEnabled(true))
+        try await press("f", in: webView)
+        #expect(try await evaluate("document.querySelector('#nada-hints') !== null", in: webView) == true)
     }
 
     @Test("una página no puede pulsar las teclas por su cuenta: así abría paneles y pestañas sin que nadie tocara el teclado")

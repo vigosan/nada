@@ -4,7 +4,8 @@ import WebKit
 final class VimKeysModule: NSObject, BrowserModule, WKScriptMessageHandler {
     private var enabled = !UserDefaults.standard.bool(forKey: "vimkeys.disabled")
     private let controllers = NSHashTable<WKUserContentController>.weakObjects()
-    private let script = WKUserScript(source: VimKeys.script, injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: .defaultClient)
+    private var exceptions = SiteExceptions(sites: UserDefaults.standard.stringArray(forKey: "vimkeys.sites") ?? [])
+    private lazy var script = makeScript()
     private let openInPane: (URL, WKWebView) -> Void
     private let onHints: (String, WKWebView) -> Void
 
@@ -15,6 +16,28 @@ final class VimKeysModule: NSObject, BrowserModule, WKScriptMessageHandler {
 
     var commands: [ModuleCommand] {
         []
+    }
+
+    func commands(on site: String) -> [ModuleCommand] {
+        guard enabled else { return [] }
+        return [ModuleCommand(id: "vimkeys.site", title: Strings.vimKeysHere(!exceptions.sites.contains(site), site)[appLanguage])]
+    }
+
+    func run(_ commandID: String, on site: String, pages: [WKWebView]) {
+        exceptions.toggle(site)
+        UserDefaults.standard.set(exceptions.sites, forKey: "vimkeys.sites")
+        let old = script
+        script = makeScript()
+        for controller in controllers.allObjects {
+            controller.setUserScript(old, enabled: false)
+            controller.setUserScript(script, enabled: enabled)
+        }
+        let change = VimKeys.setEnabled(!exceptions.sites.contains(site))
+        pages.forEach { $0.evaluateJavaScript(change, in: nil, in: .defaultClient) }
+    }
+
+    private func makeScript() -> WKUserScript {
+        WKUserScript(source: VimKeys.script(except: exceptions.sites), injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: .defaultClient)
     }
 
     var settings: [Setting] {

@@ -3,10 +3,18 @@ public enum VimKeys {
     public static let hintsMessage = "nadaHints"
     public static let hideHints = "window.nadaHideHints?.()"
 
-    public static let script = #"""
+    public static let script = script(except: [])
+
+    public static func setEnabled(_ enabled: Bool) -> String {
+        "window.nadaHideHints?.(); window.__nadaVimEnabled = \(enabled); 0"
+    }
+
+    public static func script(except sites: [String]) -> String {
+        #"""
     (() => {
       if (window.__nadaVimKeys) return;
       window.__nadaVimKeys = true;
+      window.__nadaVimEnabled = !\#(SiteExceptions.matchesPage(sites));
 
       const hintKey = "f";
       const chars = "sadjklewcmpghr";
@@ -153,7 +161,7 @@ public enum VimKeys {
       window.addEventListener("scroll", () => hints && hideHints(), true);
 
       window.addEventListener("keydown", (event) => {
-        if (!event.isTrusted || event.metaKey || event.ctrlKey || event.altKey) return;
+        if (!window.__nadaVimEnabled || !event.isTrusted || event.metaKey || event.ctrlKey || event.altKey) return;
         if (hints) {
           event.preventDefault();
           event.stopImmediatePropagation();
@@ -185,4 +193,5 @@ public enum VimKeys {
       }, true);
     })();
     """#
+    }
 }
