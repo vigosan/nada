@@ -32,11 +32,19 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             self?.handleShortcut(event) == true ? nil : event
         }
+        ExtensionUpdates.apply(from: ExtensionUpdates.folder, to: Self.folder)
         let folders = ((try? FileManager.default.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: nil)) ?? [])
             .filter { FileManager.default.fileExists(atPath: $0.appending(path: "manifest.json").path) }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
         startup = Task { @MainActor in
             for folder in folders { await load(folder) }
+        }
+        Task { @MainActor [weak self] in
+            await self?.startup?.value
+            while let self {
+                await checkForUpdates()
+                try? await Task.sleep(for: .seconds(3600))
+            }
         }
     }
 
@@ -415,7 +423,7 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
         }
     }
 
-    private func download(_ identifier: String) async throws -> URL {
+    func download(_ identifier: String) async throws -> URL {
         let (package, _) = try await URLSession.shared.data(from: ChromeStore.download(identifier))
         guard let archive = ChromeStore.archive(in: package) else { throw CocoaError(.fileReadCorruptFile) }
         let unpacked = FileManager.default.temporaryDirectory.appending(path: "nada-\(identifier)")

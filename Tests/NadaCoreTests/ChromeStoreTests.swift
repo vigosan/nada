@@ -58,3 +58,37 @@ struct ChromeStoreTests {
         #expect(ExtensionShim.userAgentSuffix.contains("Chrome/\(version)."))
     }
 }
+
+@Suite("Una extensión se mantiene al día sin que nadie tenga que acordarse")
+struct ExtensionUpdateTests {
+    private let vault = "nngceckbapebfimnlniiiahkandclblb"
+    private let blocker = "ddkjiahejlhfcafbddmgiahcphecmpfh"
+
+    @Test("se pregunta de una vez por todas, con la versión que hay puesta")
+    func checkNamesEveryExtension() {
+        let url = ChromeStore.updateCheck([vault: "2026.1", blocker: "1.0"])
+        #expect(url.host() == "clients2.google.com")
+        #expect(url.query()?.contains("response=updatecheck") == true)
+        #expect(url.query()?.hasSuffix("&x=id%3D\(blocker)%26v%3D1.0%26uc&x=id%3D\(vault)%26v%3D2026.1%26uc") == true)
+    }
+
+    @Test("solo cuenta una versión más nueva de algo instalado")
+    func onlyNewerVersionsCount() {
+        let answer = """
+        <?xml version="1.0" encoding="UTF-8"?><gupdate xmlns="http://www.google.com/update2/response" protocol="2.0">
+        <app appid="\(blocker)" status="ok"><updatecheck codebase="https://a/b.crx" status="ok" version="2026.10"/></app>
+        <app appid="\(vault)" status="ok"><updatecheck status="noupdate"/></app>
+        <app appid="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" status="ok"><updatecheck status="ok" version="9"/></app></gupdate>
+        """
+        #expect(ChromeStore.updates(in: Data(answer.utf8), for: [blocker: "2026.9", vault: "1"]) == [blocker: "2026.10"])
+        #expect(ChromeStore.updates(in: Data(answer.utf8), for: [blocker: "2026.10"]).isEmpty)
+        #expect(ChromeStore.updates(in: Data("no es xml".utf8), for: [blocker: "1"]).isEmpty)
+    }
+
+    @Test("las versiones se comparan por números: 1.10 es más nueva que 1.9 y 1.0 es la misma que 1", arguments: [
+        ("1.10", "1.9", true), ("1.9", "1.10", false), ("1.0", "1", false), ("2", "1.9.9", true), ("1.0.1", "1", true),
+    ])
+    func versionsCompareByNumber(new: String, old: String, newer: Bool) {
+        #expect(ChromeStore.isNewer(new, than: old) == newer)
+    }
+}

@@ -65,6 +65,32 @@ public enum ChromeStore {
         return components.url!
     }
 
+    public static func updateCheck(_ installed: [String: String]) -> URL {
+        var components = URLComponents(string: "https://clients2.google.com/service/update2/crx")!
+        components.percentEncodedQuery =
+            "response=updatecheck&prodversion=\(ExtensionShim.chromeVersion).0&acceptformat=crx3"
+            + installed.sorted { $0.key < $1.key }.map { "&x=id%3D\($0.key)%26v%3D\($0.value.filter { $0.isNumber || $0 == "." })%26uc" }.joined()
+        return components.url!
+    }
+
+    public static func updates(in answer: Data, for installed: [String: String]) -> [String: String] {
+        let reader = UpdateReader()
+        let parser = XMLParser(data: answer)
+        parser.delegate = reader
+        guard parser.parse() else { return [:] }
+        return reader.versions.filter { identifier, version in
+            installed[identifier].map { isNewer(version, than: $0) } ?? false
+        }
+    }
+
+    public static func isNewer(_ version: String, than old: String) -> Bool {
+        let new = version.split(separator: ".").map { Int($0) ?? 0 }
+        let old = old.split(separator: ".").map { Int($0) ?? 0 }
+        let count = max(new.count, old.count)
+        let padded = { (parts: [Int]) in parts + Array(repeating: 0, count: count - parts.count) }
+        return padded(old).lexicographicallyPrecedes(padded(new))
+    }
+
     public static func archive(in package: Data) -> Data? {
         let bytes = [UInt8](package.prefix(12))
         guard bytes.count == 12, bytes.prefix(4).elementsEqual("Cr24".utf8), bytes[4] == 3 else { return nil }
@@ -72,5 +98,21 @@ public enum ChromeStore {
         guard package.count > 12 + header + 4 else { return nil }
         let archive = package.dropFirst(12 + header)
         return archive.prefix(4).elementsEqual([0x50, 0x4B, 0x03, 0x04]) ? Data(archive) : nil
+    }
+}
+
+private final class UpdateReader: NSObject, XMLParserDelegate {
+    var versions: [String: String] = [:]
+    private var identifier: String?
+
+    func parser(
+        _ parser: XMLParser,
+        didStartElement element: String,
+        namespaceURI: String?,
+        qualifiedName: String?,
+        attributes: [String: String] = [:]
+    ) {
+        if element == "app" { identifier = attributes["appid"] }
+        if element == "updatecheck", attributes["status"] == "ok", let identifier { versions[identifier] = attributes["version"] }
     }
 }

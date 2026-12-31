@@ -144,6 +144,23 @@ extension Strings {
         )
     }
 
+    public static let update = Text(en: "Update", es: "Actualizar")
+    public static let dontUpdate = Text(en: "Don't Update", es: "No actualizar")
+
+    public static func updateWantsMoreQuestion(_ name: String) -> Text {
+        Text(
+            en: "Update \"\(name)\"? The new version asks for more permissions.",
+            es: "¿Actualizar «\(name)»? La versión nueva pide más permisos."
+        )
+    }
+
+    public static func updateWantsMoreDetail(_ access: String) -> Text {
+        Text(
+            en: "What it adds: \(access)\n\nIf you don't update, the version you have keeps working.",
+            es: "Lo que añade: \(access)\n\nSi no la actualizas, la versión que tienes sigue funcionando."
+        )
+    }
+
     public static func extensionCanReadPages(permissions: String) -> Text {
         Text(
             en: "It will be able to read and change the pages you visit.\n\nPermissions: \(permissions)",
