@@ -15,5 +15,6 @@ let package = Package(
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         .testTarget(name: "NadaCoreTests", dependencies: ["NadaCore"]),
+        .testTarget(name: "NadaTests", dependencies: ["Nada", "NadaCore"], swiftSettings: [.swiftLanguageMode(.v5)]),
     ]
 )

@@ -2,26 +2,31 @@ import Foundation
 import NadaCore
 
 final class Library {
-    private static let historyFile = URL.applicationSupportDirectory.appending(path: "Nada/history.json")
-    private static let visitsFile = URL.applicationSupportDirectory.appending(path: "Nada/visits.json")
-    private static let bookmarksFile = URL.applicationSupportDirectory.appending(path: "Nada/bookmarks.json")
+    private let historyFile: URL
+    private let visitsFile: URL
+    private let bookmarksFile: URL
     var history: History
     var visits: History
     var historyCleared: Date?
     var onChange: () -> Void = {}
     var bookmarks: Bookmarks
-    private static let zoomFile = URL.applicationSupportDirectory.appending(path: "Nada/zoom.json")
+    private let zoomFile: URL
     var zoom: SiteZoom
-    private static let permissionsFile = URL.applicationSupportDirectory.appending(path: "Nada/permissions.json")
+    private let permissionsFile: URL
     var permissions: SitePermissions
     let unreadable: [URL]
 
     var unreadableSynced: [URL] {
-        unreadable.filter { $0 != Self.permissionsFile }
+        unreadable.filter { $0 != permissionsFile }
     }
     private var historySave: DispatchWorkItem?
 
-    init() {
+    init(folder: URL = .applicationSupportDirectory.appending(path: "Nada")) {
+        historyFile = folder.appending(path: "history.json")
+        visitsFile = folder.appending(path: "visits.json")
+        bookmarksFile = folder.appending(path: "bookmarks.json")
+        zoomFile = folder.appending(path: "zoom.json")
+        permissionsFile = folder.appending(path: "permissions.json")
         var unreadable: [URL] = []
         func load<Value: Decodable>(_ type: Value.Type, from file: URL) -> Value? {
             do {
@@ -32,11 +37,11 @@ final class Library {
                 return nil
             }
         }
-        history = load(History.self, from: Self.historyFile) ?? History()
-        visits = load(History.self, from: Self.visitsFile) ?? history
-        bookmarks = load(Bookmarks.self, from: Self.bookmarksFile) ?? Bookmarks()
-        zoom = load(SiteZoom.self, from: Self.zoomFile) ?? SiteZoom()
-        permissions = load(SitePermissions.self, from: Self.permissionsFile) ?? SitePermissions()
+        history = load(History.self, from: historyFile) ?? History()
+        visits = load(History.self, from: visitsFile) ?? history
+        bookmarks = load(Bookmarks.self, from: bookmarksFile) ?? Bookmarks()
+        zoom = load(SiteZoom.self, from: zoomFile) ?? SiteZoom()
+        permissions = load(SitePermissions.self, from: permissionsFile) ?? SitePermissions()
         self.unreadable = unreadable
     }
 
@@ -71,18 +76,18 @@ final class Library {
 
     func saveHistory() {
         historySave?.cancel()
-        Self.save(history, to: Self.historyFile, unless: unreadable)
-        Self.save(visits, to: Self.visitsFile, unless: unreadable)
+        Self.save(history, to: historyFile, unless: unreadable)
+        Self.save(visits, to: visitsFile, unless: unreadable)
         onChange()
     }
 
     func saveHistorySoon() {
         historySave?.cancel()
-        let work = DispatchWorkItem { [weak self] in
+        let work = DispatchWorkItem { [weak self, historyFile, visitsFile] in
             guard let history = self?.history, let visits = self?.visits, let unreadable = self?.unreadable else { return }
             DispatchQueue.global(qos: .utility).async {
-                Self.save(history, to: Self.historyFile, unless: unreadable)
-                Self.save(visits, to: Self.visitsFile, unless: unreadable)
+                Self.save(history, to: historyFile, unless: unreadable)
+                Self.save(visits, to: visitsFile, unless: unreadable)
             }
         }
         historySave = work
@@ -91,16 +96,16 @@ final class Library {
     }
 
     func saveZoom() {
-        Self.save(zoom, to: Self.zoomFile, unless: unreadable)
+        Self.save(zoom, to: zoomFile, unless: unreadable)
         onChange()
     }
 
     func savePermissions() {
-        Self.save(permissions, to: Self.permissionsFile, unless: unreadable)
+        Self.save(permissions, to: permissionsFile, unless: unreadable)
     }
 
     func saveBookmarks() {
-        Self.save(bookmarks, to: Self.bookmarksFile, unless: unreadable)
+        Self.save(bookmarks, to: bookmarksFile, unless: unreadable)
         onChange()
     }
 }
