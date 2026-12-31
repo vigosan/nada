@@ -4,7 +4,7 @@ import WebKit
 
 extension BrowserController: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        guideDidLoad(webView)
+        tour.pageLoaded(webView)
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {

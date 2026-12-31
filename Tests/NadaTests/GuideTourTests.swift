@@ -16,7 +16,7 @@ struct GuideTourTests {
         lab.browser.run(.openGuide)
         #expect(lab.browser.focusedPane === guide)
         #expect(lab.browser.panesInOrder.filter(\.isGuide).count == 1)
-        lab.browser.endGuide()
+        lab.browser.tour.end()
         #expect(lab.browser.panesInOrder.contains { $0.isGuide } == false)
     }
 
@@ -31,7 +31,7 @@ struct GuideTourTests {
         }
         lab.browser.run(.openGuide)
         #expect(offered())
-        lab.browser.endGuide()
+        lab.browser.tour.end()
         #expect(!offered())
     }
 
@@ -41,7 +41,7 @@ struct GuideTourTests {
         lab.browser.open(URL(string: "https://uno.invalid/")!)
         lab.browser.run(.openGuide)
         #expect(lab.browser.session?.tabs.map(\.url.absoluteString) == ["https://uno.invalid/"])
-        lab.browser.endGuide()
+        lab.browser.tour.end()
         #expect(lab.browser.session?.closed == [])
     }
 }

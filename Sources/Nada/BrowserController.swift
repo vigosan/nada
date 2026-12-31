@@ -16,15 +16,15 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
     private let strip = TabStripView()
     private let container = PanesView()
     private var responderObservation: NSKeyValueObservation?
-    private let palette = PaletteView()
+    let palette = PaletteView()
     private let noticeView = NoticeView()
     private let progressBar = NSView()
     private lazy var progressWidth = progressBar.widthAnchor.constraint(equalToConstant: 0)
     private var centeredPalette: [NSLayoutConstraint] = []
     private var cornerPalette: [NSLayoutConstraint] = []
-    private var tabs = TabList<Tab>()
+    var tabs = TabList<Tab>()
     private let modules: [BrowserModule]
-    private var config: Config
+    var config: Config
     var onReloadConfig: () -> Void = {}
     var onChangeSetting: () -> Void = {}
     var onNewWindow: (Bool) -> Void = { _ in }
@@ -32,12 +32,12 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
     var onClearHistory: () -> Void = {}
     var onSessionChange: () -> Void = {}
     let isPrivate: Bool
-    private let showsGuide: Bool
+    let showsGuide: Bool
     private lazy var privateStore = WKWebsiteDataStore.nonPersistent()
     private var appearanceObservation: NSKeyValueObservation?
     private var mediaTimer: Timer?
     private var mediaTurn = 0
-    private enum Mode: Equatable {
+    enum Mode: Equatable {
         case commands
         case settings(SettingsSection?)
         case saveBookmark
@@ -51,15 +51,10 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
 
     private var mode = Mode.commands
     private var lastFind = ""
-    private var closedPages: [URL] = []
-    private var guide: Guide?
-    private weak var guidePane: Pane?
-    private var guideAxis = SplitAxis.horizontal
-    private var guideHintsShown = false
-    private var guideHintUsed = false
-    private var guideShown = ""
+    var closedPages: [URL] = []
+    private(set) lazy var tour = GuideTour(browser: self)
     private weak var announcedPane: Pane?
-    private var extensions: WKWebExtensionController? {
+    var extensions: WKWebExtensionController? {
         modules.lazy.compactMap { ($0 as? ExtensionsModule)?.controller }.first
     }
     var downloads = DownloadList()
@@ -125,7 +120,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
                 query: query,
                 tabTitles: tabs.tabs.map(\.title),
                 activeTab: tabs.activeIndex,
-                moduleCommands: self.modules.flatMap(\.commands) + siteCommands + guideCommands,
+                moduleCommands: self.modules.flatMap(\.commands) + siteCommands + tour.commands,
                 searchEngine: searchEngine,
                 bindings: config.keyBindings,
                 history: library.history,
@@ -148,7 +143,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         }
         palette.onDismiss = { [unowned self] in
             palette.isHidden = true
-            updateGuide()
+            tour.update()
         }
         container.onMoveDivider = { [weak self] in self?.moveDivider($0, to: $1) }
         strip.onSelect = { [unowned self] index in run(.selectTab(index)) }
@@ -418,47 +413,6 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         onClose()
     }
 
-    func forgetClosedPages() {
-        closedPages = []
-    }
-
-    var session: Session? {
-        guard config.restoresWindows, !isPrivate else { return nil }
-        return Session(pages: tabs.tabs.map(\.sessionPage), active: tabs.activeIndex ?? 0, closed: closedPages)
-    }
-
-    private func restore(_ session: Session?) {
-        closedPages = session?.closed ?? []
-        for page in session?.tabs ?? [] {
-            let pane = pendingPane(page)
-            guard let split = page.split else {
-                tabs.append(makeTab(pane))
-                continue
-            }
-            let tab = Tab(layout: split.layout, panes: split.others.mapValues(pendingPane).merging([split.layout.focused: pane]) { $1 })
-            tab.layout.preservesZoom = config.preservesZoomOnNavigation
-            tabs.append(tab)
-        }
-        guard let session, !session.tabs.isEmpty else {
-            if showsGuide {
-                UserDefaults.standard.set(true, forKey: "guide.shown")
-                return openGuide()
-            }
-            addTab(configuration: WKWebViewConfiguration())
-            openPalette()
-            return
-        }
-        tabs.select(session.active)
-        showActiveTab()
-    }
-
-    private func pendingPane(_ page: SessionPage) -> Pane {
-        let pane = makePane(configuration: WKWebViewConfiguration())
-        pane.pending = page
-        extensions?.didOpenTab(pane)
-        return pane
-    }
-
     func run(_ action: PaletteAction) {
         switch action {
         case .newWindow(let isPrivate):
@@ -489,7 +443,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             tabs.select(index)
             showActiveTab()
         case .module(let id):
-            if id == Self.skipGuide { return endGuide() }
+            if id == GuideTour.skip { return tour.end() }
             if let site, siteCommands.contains(where: { $0.id == id }) {
                 let pages = panesInOrder.map(\.webView).filter { SiteExceptions.site(of: $0.url) == site }
                 modules.first { $0.commands(on: site).contains { $0.id == id } }?.run(id, on: site, pages: pages)
@@ -612,7 +566,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         case .cancelDownload(let id):
             cancelDownload(id)
         case .openGuide:
-            openGuide()
+            tour.start()
         case .openPermissions:
             openPalette(mode: .permissions)
         case .forgetPermission(let origin, let device):
@@ -732,7 +686,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         onChangeSetting()
     }
 
-    private func openPalette(prefill: String = "", mode: Mode = .commands) {
+    func openPalette(prefill: String = "", mode: Mode = .commands) {
         self.mode = mode
         NSLayoutConstraint.deactivate(mode == .find ? centeredPalette : cornerPalette)
         NSLayoutConstraint.activate(mode == .find ? cornerPalette : centeredPalette)
@@ -754,7 +708,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
                 ?? (downloads.items.isEmpty ? Strings.noDownloads : Strings.downloads)[appLanguage]
         }
         palette.open(prefill: prefill, placeholder: placeholder)
-        updateGuide()
+        tour.update()
     }
 
     private func zoomPage(_ change: (Double) -> Double) {
@@ -850,7 +804,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
     }
 
     @discardableResult
-    private func addTab(configuration: WKWebViewConfiguration) -> Pane {
+    func addTab(configuration: WKWebViewConfiguration) -> Pane {
         let pane = makePane(configuration: configuration)
         tabs.append(makeTab(pane))
         extensions?.didOpenTab(pane)
@@ -858,13 +812,13 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         return pane
     }
 
-    private func makeTab(_ pane: Pane) -> Tab {
+    func makeTab(_ pane: Pane) -> Tab {
         let tab = Tab(pane: pane)
         tab.layout.preservesZoom = config.preservesZoomOnNavigation
         return tab
     }
 
-    private func makePane(configuration: WKWebViewConfiguration, extensionPage: Bool = false) -> Pane {
+    func makePane(configuration: WKWebViewConfiguration, extensionPage: Bool = false) -> Pane {
         if !extensionPage { modules.forEach { $0.configure(configuration) } }
         if isPrivate { configuration.websiteDataStore = privateStore }
         let pane = Pane(configuration: configuration, extensionPage: extensionPage)
@@ -917,7 +871,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         }
     }
 
-    private func showActiveTab() {
+    func showActiveTab() {
         let tab = tabs.active
         for pane in tab?.panes.values ?? [:].values {
             loadPending(pane)
@@ -957,7 +911,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             extensions?.didActivateTab(pane, previousActiveTab: announcedPane)
             announcedPane = pane
         }
-        updateGuide()
+        tour.update()
     }
 
     func downloadsChanged() {
@@ -976,134 +930,10 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
     private func closePalette() {
         palette.isHidden = true
         focusPage()
-        updateGuide()
+        tour.update()
     }
 
     private func focusPage() {
         window.makeFirstResponder(tabs.active?.focused.flatMap { $0.isBlank ? nil : $0.webView })
-    }
-}
-
-extension BrowserController {
-    private static let skipGuide = "guide.skip"
-
-    private var guideCommands: [ModuleCommand] {
-        guide == nil ? [] : [ModuleCommand(id: Self.skipGuide, title: Strings.skipGuide[appLanguage])]
-    }
-
-    private var guideKeys: [GuideKey] {
-        Guide.keys(bindings: config.keyBindings, vimKeys: !UserDefaults.standard.bool(forKey: "vimkeys.disabled"), split: guideAxis)
-    }
-
-    private func tab(of pane: Pane) -> Tab? {
-        tabs.tabs.first { $0.panes.values.contains { $0 === pane } }
-    }
-
-    private func openGuide() {
-        if guide != nil, let pane = guidePane { return activate(pane) }
-        let configuration = WKWebViewConfiguration()
-        configuration.userContentController.add(GuideMessages(browser: self), name: GuidePage.message)
-        let pane = addTab(configuration: configuration)
-        pane.isGuide = true
-        guidePane = pane
-        guideAxis = .horizontal
-        guideHintsShown = false
-        guideHintUsed = false
-        guide = Guide(steps: guideKeys.map(\.step))
-        loadGuidePage()
-        palette.isHidden = true
-        showActiveTab()
-    }
-
-    private func loadGuidePage() {
-        guard let pane = guidePane else { return }
-        guideShown = ""
-        let colors = Theme.colors
-        let html = GuidePage.html(
-            keys: guideKeys,
-            language: appLanguage,
-            background: colors.background.hex,
-            foreground: colors.foreground.hex,
-            accent: colors.accent.hex,
-            importFrom: ImportSource.available(home: .homeDirectory) { FileManager.default.fileExists(atPath: $0.path) }
-                .first { $0 != .safari }?.name ?? ImportSource.safari.name
-        )
-        pane.webView.loadHTMLString(html, baseURL: nil)
-    }
-
-    private func updateGuide() {
-        guard var guide else { return }
-        guard let pane = guidePane, let tab = tab(of: pane) else { return endGuide() }
-        let others = tab.panes.filter { $0.value !== pane }
-        if let guideID = tab.panes.first(where: { $0.value === pane })?.key, let other = others.first?.key,
-           let mine = tab.layout.frames[guideID], let theirs = tab.layout.frames[other] {
-            let axis: SplitAxis = abs(theirs.minX - mine.minX) >= abs(theirs.minY - mine.minY) ? .horizontal : .vertical
-            if axis != guideAxis {
-                guideAxis = axis
-                loadGuidePage()
-            }
-        }
-        let focused = tab.focused === pane
-        let before = guide.step
-        guide.observe(GuideFacts(
-            paletteOpen: !palette.isHidden && tabs.active === tab,
-            paneCount: tab.panes.count,
-            practiceHasPage: others.values.contains { !$0.isBlank || $0.webView.isLoading },
-            hintsShown: guideHintsShown,
-            hintUsed: guideHintUsed,
-            guideFocused: focused
-        ))
-        guideHintUsed = false
-        self.guide = guide
-        if guide.step == .hint, before != .hint {
-            others.values.forEach { $0.webView.evaluateJavaScript("document.activeElement?.blur()") }
-        }
-        let script = GuidePage.show(guide.step, hintsShown: guide.hintsShown, guideFocused: focused && palette.isHidden)
-        guard script != guideShown else { return }
-        guideShown = script
-        pane.webView.evaluateJavaScript(script)
-    }
-
-    func guideDidLoad(_ webView: WKWebView) {
-        guard let guide, let pane = pane(for: webView), let guidePane, tab(of: pane) === tab(of: guidePane) else { return }
-        if pane.isGuide {
-            guideShown = ""
-        } else if guide.step == .hint {
-            webView.evaluateJavaScript("document.activeElement?.blur()")
-        }
-        updateGuide()
-    }
-
-    func hintsChanged(_ what: String, in webView: WKWebView) {
-        guard guide != nil, let pane = pane(for: webView), !pane.isGuide else { return }
-        guideHintsShown = what == "shown"
-        if what == "used" { guideHintUsed = true }
-        updateGuide()
-    }
-
-    func endGuide() {
-        guard guide != nil else { return }
-        guide = nil
-        let pane = guidePane
-        guidePane = nil
-        let tab = pane.flatMap(tab(of:)) ?? tabs.active
-        for other in tab?.panes.values ?? [:].values where other !== pane {
-            other.webView.evaluateJavaScript(VimKeys.hideHints, in: nil, in: .defaultClient)
-        }
-        if let pane, tab?.panes.values.contains(where: { $0 === pane }) == true { close(pane) }
-        if tabs.active?.focused?.isBlank == true { openPalette() }
-    }
-}
-
-final class GuideMessages: NSObject, WKScriptMessageHandler {
-    private weak var browser: BrowserController?
-
-    init(browser: BrowserController) {
-        self.browser = browser
-    }
-
-    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.body as? String == "skip" else { return }
-        browser?.endGuide()
     }
 }
