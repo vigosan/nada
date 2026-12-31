@@ -46,8 +46,8 @@ public enum Reader {
           host.id = "nada-reader";
           host.style.cssText = "position:fixed;inset:0;z-index:2147483647;overflow:auto";
           const root = host.attachShadow({ mode: "open" });
-          const style = document.createElement("style");
-          style.textContent = `
+          const sheet = new CSSStyleSheet();
+          sheet.replaceSync(`
             :host { display: block; background: ${look.background}; color: ${look.foreground}; color-scheme: light dark; }
             article { max-width: 38em; margin: 0 auto; padding: 4em 1.5em 6em; font: 19px/1.65 ${look.font}; overflow-wrap: break-word; }
             h1 { font-size: 2em; line-height: 1.2; letter-spacing: -0.01em; margin: 0 0 .4em; }
@@ -61,7 +61,8 @@ public enum Reader {
             code { font-family: ui-monospace, Menlo, monospace; }
             blockquote { margin: 1.5em 0; padding-left: 1em; border-left: 3px solid color-mix(in srgb, ${look.foreground} 25%, ${look.background}); }
             table { border-collapse: collapse; } th, td { padding: .3em .6em; }
-          `;
+          `);
+          root.adoptedStyleSheets = [sheet];
           const body = document.createElement("article");
           const title = document.createElement("h1");
           title.textContent = article.title || document.title;
@@ -73,7 +74,7 @@ public enum Reader {
             body.append(byline);
           }
           body.append(...[...document.importNode(parsed.body, true).childNodes]);
-          root.append(style, body);
+          root.append(body);
 
           const saved = { overflow: document.documentElement.style.overflow, inert: document.body.inert, focus: document.activeElement, x: scrollX, y: scrollY };
           const onKey = (event) => {

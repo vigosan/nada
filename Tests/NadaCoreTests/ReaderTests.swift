@@ -16,7 +16,7 @@ struct ReaderTests {
     </article>
     """
 
-    func page(_ body: String, scripts: [String] = []) async throws -> WKWebView {
+    func page(_ body: String, scripts: [String] = [], head: String = "") async throws -> WKWebView {
         let configuration = WKWebViewConfiguration()
         for source in scripts {
             configuration.userContentController.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
@@ -24,13 +24,22 @@ struct ReaderTests {
         let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 800, height: 600), configuration: configuration)
         let window = NSWindow(contentRect: webView.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = webView
-        webView.loadHTMLString("<!doctype html><title>Cómo leer sin distracciones en la web | Blog</title><body style='margin:0'>\(body)</body>", baseURL: URL(string: "https://example.com/blog/leer")!)
+        webView.loadHTMLString("<!doctype html><title>Cómo leer sin distracciones en la web | Blog</title>\(head)<body style='margin:0'>\(body)</body>", baseURL: URL(string: "https://example.com/blog/leer")!)
         while webView.isLoading { try await Task.sleep(for: .milliseconds(20)) }
         return webView
     }
 
     func evaluate<Value>(_ script: String, in webView: WKWebView) async throws -> Value? {
         try await webView.callAsyncJavaScript(script, contentWorld: .page) as? Value
+    }
+
+    @Test("el artículo se ve con su letra y sus márgenes también en una web que prohíbe los estilos ajenos")
+    func staysStyledUnderAStrictPolicy() async throws {
+        let policy = "<meta http-equiv='Content-Security-Policy' content=\"default-src 'none'\">"
+        let webView = try await page(Self.article, head: policy)
+        #expect(try await toggle(webView) == "on")
+        let size: String? = try await evaluate("return getComputedStyle(document.querySelector('#nada-reader').shadowRoot.querySelector('article')).fontSize", in: webView)
+        #expect(size == "19px")
     }
 
     @Test("Readability encuentra el artículo de una página de blog con menú y anuncios alrededor")
@@ -114,12 +123,12 @@ struct ReaderTests {
     func usesTheGivenLook() async throws {
         let webView = try await page(Self.article)
         #expect(try await toggle(webView, font: "MonoLisa") == "on")
-        let style = try await shadowText(webView, "root.querySelector('style').textContent") ?? ""
-        #expect(style.contains("#101010") && style.contains("#eeeeee") && style.contains("#3399ff"))
-        #expect(style.contains("\"MonoLisa\""))
+        let style = try await shadowText(webView, "[...root.adoptedStyleSheets[0].cssRules].map((rule) => rule.cssText).join()") ?? ""
+        #expect(style.contains("rgb(16, 16, 16)") && style.contains("rgb(238, 238, 238)") && style.contains("rgb(51, 153, 255)"))
+        #expect(style.contains("MonoLisa"))
         let fresh = try await page(Self.article)
         #expect(try await toggle(fresh) == "on")
-        let system = try await shadowText(fresh, "root.querySelector('style').textContent") ?? ""
+        let system = try await shadowText(fresh, "[...root.adoptedStyleSheets[0].cssRules].map((rule) => rule.cssText).join()") ?? ""
         #expect(system.contains("system-ui") && !system.contains("MonoLisa"))
     }
 
