@@ -9,6 +9,7 @@ extension BrowserController: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         if webView.url?.scheme != "about" { pane(for: webView)?.failedURL = nil }
+        pane(for: webView)?.hasEdits = false
         pane(for: webView)?.hasAsked = false
         pane(for: webView)?.isSilenced = false
         pane(for: webView)?.refusedSchemes = []

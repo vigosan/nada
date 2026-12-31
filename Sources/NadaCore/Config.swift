@@ -21,8 +21,10 @@ public struct Config: Sendable {
     public static let keys = [
         "theme", "background", "foreground", "font-family",
         "unfocused-split-opacity", "unfocused-split-fill", "split-divider-color", "split-preserve-zoom",
-        "window-save-state", "fullscreen", "maximize", "remote-control", "config-file", "keybind",
+        "window-save-state", "suspend-tabs-after", "fullscreen", "maximize", "remote-control", "config-file", "keybind",
     ]
+
+    private static let suspensionExample = "# suspend-tabs-after = 6"
 
     public static func template(_ language: Language) -> String {
         ([
@@ -37,6 +39,7 @@ public struct Config: Sendable {
             "# split-divider-color = #2b2d3b",
             "# split-preserve-zoom = navigation",
             "# window-save-state = default",
+            suspensionExample,
             "# fullscreen = false",
             "# maximize = false",
             "# remote-control = false",
@@ -48,7 +51,10 @@ public struct Config: Sendable {
     }
 
     public static func isTemplate(_ text: String) -> Bool {
-        Language.allCases.contains { template($0) == text }
+        Language.allCases.contains {
+            let current = template($0)
+            return text == current || text == current.replacingOccurrences(of: suspensionExample + "\n", with: "")
+        }
     }
 
     public let entries: [ConfigEntry]
@@ -116,6 +122,11 @@ public struct Config: Sendable {
         string("window-save-state") != "never"
     }
 
+    public var suspendsTabsAfter: TimeInterval? {
+        let value = string("suspend-tabs-after") ?? "6"
+        return value == "never" ? nil : Double(value).map { $0 * 3600 }
+    }
+
     public var startsFullscreen: Bool {
         string("fullscreen") == "true"
     }
@@ -151,6 +162,7 @@ public struct Config: Sendable {
         case "background", "foreground", "unfocused-split-fill", "split-divider-color": RGB(hex: entry.value) != nil
         case "split-preserve-zoom": ["navigation", "no-navigation"].contains(entry.value)
         case "window-save-state": ["default", "never", "always"].contains(entry.value)
+        case "suspend-tabs-after": entry.value == "never" || Double(entry.value).map { $0 > 0 && $0.isFinite } == true
         case "fullscreen", "maximize", "remote-control": ["true", "false"].contains(entry.value)
         default: true
         }

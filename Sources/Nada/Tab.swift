@@ -34,6 +34,8 @@ final class Pane: NSObject {
     var pending: SessionPage?
     var isPlaying = false
     var hasMedia = false
+    var hasEdits = false
+    var lastSeen = ProcessInfo.processInfo.systemUptime
     var isGuide = false
     var questions: [Question] = []
     var hasAsked = false

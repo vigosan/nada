@@ -164,4 +164,25 @@ struct ConfigTests {
         #expect(config.errors.count == 1)
         #expect(Config(text: "remote-control = true\nconfig-file = themes/x") { _ in "remote-control = false" }.allowsRemoteControl)
     }
+
+    @Test("las pestañas olvidadas se descargan a las seis horas, a las que se digan, o nunca")
+    func suspensionIsConfigurable() {
+        #expect(Config(text: "").suspendsTabsAfter == 21_600)
+        #expect(Config(text: "suspend-tabs-after = 0.5").suspendsTabsAfter == 1800)
+        #expect(Config(text: "suspend-tabs-after = never").suspendsTabsAfter == nil)
+        for wrong in ["0", "-1", "mucho", "inf", "nan"] {
+            let config = Config(text: "suspend-tabs-after = \(wrong)")
+            #expect(config.errors.count == 1)
+            #expect(config.suspendsTabsAfter == 21_600)
+        }
+    }
+
+    @Test("el fichero de ejemplo de una versión anterior, sin tocar, sigue contando como de ejemplo")
+    func previousTemplateIsStillATemplate() {
+        for language in Language.allCases {
+            let old = Config.template(language).replacingOccurrences(of: "# suspend-tabs-after = 6\n", with: "")
+            #expect(old != Config.template(language))
+            #expect(Config.isTemplate(old))
+        }
+    }
 }

@@ -395,6 +395,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
 
     private func checkMedia() {
         mediaTurn += 1
+        if mediaTurn % Self.turnsBetweenFullChecks == 0 { suspendIdlePanes(at: ProcessInfo.processInfo.systemUptime) }
         for pane in panesToCheck(turn: mediaTurn) {
             pane.webView.requestMediaPlaybackState { [weak self, weak pane] state in
                 pane?.hasMedia = state != .none
