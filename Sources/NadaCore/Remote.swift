@@ -46,6 +46,23 @@ public enum RemoteRequest: Codable, Equatable, Sendable {
     }
 }
 
+public enum RemoteAccess: String, Sendable {
+    case off = "false"
+    case read
+    case full = "true"
+
+    public static func needed(for request: RemoteRequest) -> RemoteAccess {
+        switch request {
+        case .tabs, .text, .markdown: .read
+        case .open, .eval, .screenshot: .full
+        }
+    }
+
+    public func allows(_ request: RemoteRequest) -> Bool {
+        self == .full || self == Self.needed(for: request)
+    }
+}
+
 public struct RemoteResponse: Codable, Equatable, Sendable {
     public var ok: Bool
     public var output: String

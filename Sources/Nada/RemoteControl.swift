@@ -99,18 +99,52 @@ enum RemoteClient {
             print(RemoteUsage().text(appLanguage))
             exit(0)
         }
+        if arguments == ["mcp"] { serveMCP() }
         guard let request = try? RemoteRequest(arguments: arguments, folder: FileManager.default.currentDirectoryPath) else {
             fail(RemoteUsage().text(appLanguage), code: 64)
         }
-        guard let descriptor = RemoteSocket.open(), RemoteSocket.with(RemoteSocket.path, { connect(descriptor, $0, $1) }) == 0 else {
-            fail(Strings.nadaDoesNotAnswer(config: ConfigFile.url.path)[appLanguage], code: 69)
+        switch ask(request) {
+        case .failure(let problem):
+            fail(problem.message, code: problem.code)
+        case .success(let response):
+            if !response.ok { fail(response.output, code: 1) }
+            if !response.output.isEmpty { print(response.output) }
+            exit(0)
+        }
+    }
+
+    private struct Unreachable: Error {
+        let message: String
+        let code: Int32
+    }
+
+    private static func ask(_ request: RemoteRequest) -> Result<RemoteResponse, Unreachable> {
+        guard let descriptor = RemoteSocket.open() else {
+            return .failure(Unreachable(message: Strings.nadaCutTheConnection[appLanguage], code: 70))
+        }
+        defer { close(descriptor) }
+        guard RemoteSocket.with(RemoteSocket.path, { connect(descriptor, $0, $1) }) == 0 else {
+            let message = Strings.nadaDoesNotAnswer(config: ConfigFile.url.path, access: .needed(for: request))[appLanguage]
+            return .failure(Unreachable(message: message, code: 69))
         }
         (try? request.line()).map { RemoteSocket.write($0, to: descriptor) }
         guard let response = try? RemoteResponse(line: RemoteSocket.readLine(descriptor)) else {
-            fail(Strings.nadaCutTheConnection[appLanguage], code: 70)
+            return .failure(Unreachable(message: Strings.nadaCutTheConnection[appLanguage], code: 70))
         }
-        if !response.ok { fail(response.output, code: 1) }
-        if !response.output.isEmpty { print(response.output) }
+        return .success(response)
+    }
+
+    private static func serveMCP() -> Never {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+        while let line = readLine() {
+            let answer = MCP.reply(to: Data(line.utf8), version: version) { request in
+                switch ask(request) {
+                case .failure(let problem): RemoteResponse(ok: false, output: problem.message)
+                case .success(let response): response
+                }
+            }
+            answer.map { FileHandle.standardOutput.write($0 + Data("\n".utf8)) }
+        }
         exit(0)
     }
 

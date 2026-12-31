@@ -135,8 +135,8 @@ public struct Config: Sendable {
         string("maximize") == "true"
     }
 
-    public var allowsRemoteControl: Bool {
-        string("remote-control") == "true"
+    public var remoteAccess: RemoteAccess {
+        string("remote-control").flatMap(RemoteAccess.init) ?? .off
     }
 
     public static func shared(_ text: String) -> String {
@@ -163,7 +163,8 @@ public struct Config: Sendable {
         case "split-preserve-zoom": ["navigation", "no-navigation"].contains(entry.value)
         case "window-save-state": ["default", "never", "always"].contains(entry.value)
         case "suspend-tabs-after": entry.value == "never" || Double(entry.value).map { $0 > 0 && $0.isFinite } == true
-        case "fullscreen", "maximize", "remote-control": ["true", "false"].contains(entry.value)
+        case "fullscreen", "maximize": ["true", "false"].contains(entry.value)
+        case "remote-control": RemoteAccess(rawValue: entry.value) != nil
         default: true
         }
     }

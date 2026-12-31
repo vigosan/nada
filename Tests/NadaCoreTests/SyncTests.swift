@@ -435,7 +435,7 @@ struct SyncTests {
         #expect(received.config?.value == "theme = B\n")
 
         let written = Config.receiving("theme = B\n", over: local)
-        #expect(Config(text: written).allowsRemoteControl)
+        #expect(Config(text: written).remoteAccess == .full)
         #expect(Config(text: written).string("theme") == "B")
         #expect(Config.shared(written) == "theme = B\n")
         #expect(Config.receiving("theme = B\n", over: "theme = A") == "theme = B\n")

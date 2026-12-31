@@ -8,6 +8,7 @@ extension Strings {
           nada text                          prints the text of the active page
           nada markdown [tab]                prints a tab, by its number, as Markdown
           nada screenshot [file.png]         saves a screenshot of the active page
+          nada mcp                           lets an agent list and read the tabs, over MCP
         """,
         es: """
         uso:
@@ -17,6 +18,7 @@ extension Strings {
           nada text                          saca el texto de la página activa
           nada markdown [pestaña]            saca una pestaña, por su número, como Markdown
           nada screenshot [fichero.png]      guarda una captura de la página activa
+          nada mcp                           deja que un agente liste y lea las pestañas, por MCP
         """
     )
     public static let nadaCutTheConnection = Text(
@@ -28,6 +30,10 @@ extension Strings {
         en: "there is no window that is not private",
         es: "no hay ninguna ventana que no sea privada"
     )
+    public static let onlyReads = Text(
+        en: "Nada only lets other programs read; this needs \"remote-control = true\"",
+        es: "Nada solo deja leer a otros programas; esto necesita «remote-control = true»"
+    )
     public static let noActivePage = Text(en: "there is no active page", es: "no hay página activa")
     public static let tabNotLoaded = Text(
         en: "that tab is unloaded; switch to it in Nada and try again",
@@ -38,10 +44,10 @@ extension Strings {
         es: "la captura no se pudo convertir a PNG"
     )
 
-    public static func nadaDoesNotAnswer(config: String) -> Text {
+    public static func nadaDoesNotAnswer(config: String, access: RemoteAccess) -> Text {
         Text(
-            en: "Nada is not answering. Open it with \"remote-control = true\" in \(config)",
-            es: "Nada no responde. Ábrelo con «remote-control = true» en \(config)"
+            en: "Nada is not answering. Open it with \"remote-control = \(access.rawValue)\" in \(config)",
+            es: "Nada no responde. Ábrelo con «remote-control = \(access.rawValue)» en \(config)"
         )
     }
 

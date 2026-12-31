@@ -87,16 +87,30 @@ struct RemoteTests {
 
     @Test("el control desde la terminal viene apagado: deja que cualquier programa tuyo lea las páginas donde tienes sesión")
     func isOffUnlessAsked() {
-        #expect(Config(text: "").allowsRemoteControl == false)
-        #expect(Config(text: "remote-control = true").allowsRemoteControl)
+        #expect(Config(text: "").remoteAccess == .off)
+        #expect(Config(text: "remote-control = false").remoteAccess == .off)
+        #expect(Config(text: "remote-control = read").remoteAccess == .read)
+        #expect(Config(text: "remote-control = true").remoteAccess == .full)
         #expect(Config(text: "remote-control = quizá").errors.count == 1)
+    }
+
+    @Test("con read se puede leer pero no abrir, ejecutar ni escribir ficheros: un agente engañado por una web no actúa en tu nombre")
+    func readingDoesNotAct() {
+        let reading: [RemoteRequest] = [.tabs(json: true), .text, .markdown(tab: 2)]
+        let acting: [RemoteRequest] = [.open("example.com"), .eval("1"), .screenshot("/tmp/a.png")]
+        for request in reading {
+            #expect(RemoteAccess.read.allows(request))
+            #expect(!RemoteAccess.off.allows(request))
+        }
+        for request in acting { #expect(!RemoteAccess.read.allows(request)) }
+        for request in reading + acting { #expect(RemoteAccess.full.allows(request)) }
     }
 
     @Test("la ayuda de la terminal lista las mismas órdenes en los dos idiomas")
     func usageListsEveryCommandInBothLanguages() {
         for language in Language.allCases {
             let text = RemoteUsage().text(language)
-            for command in ["nada open", "nada tabs", "nada eval", "nada text", "nada markdown", "nada screenshot"] {
+            for command in ["nada open", "nada tabs", "nada eval", "nada text", "nada markdown", "nada screenshot", "nada mcp"] {
                 #expect(text.contains(command))
             }
         }

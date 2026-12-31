@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private static let sessionFile = URL.applicationSupportDirectory.appending(path: "Nada/session.json")
     private var sessionSave: DispatchWorkItem?
     private var remote: RemoteServer?
+    private var remoteAccess = RemoteAccess.off
     private lazy var extensions = ExtensionsModule()
     private lazy var sync = SyncModule(
         library: library,
@@ -160,11 +161,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func listen(_ config: Config) {
-        guard config.allowsRemoteControl else {
+        remoteAccess = config.remoteAccess
+        guard remoteAccess != .off else {
             remote = nil
             return
         }
         remote = remote ?? RemoteServer { [weak self] request in
+            guard self?.remoteAccess.allows(request) == true else { return RemoteResponse(ok: false, output: Strings.onlyReads[appLanguage]) }
             let target = self?.browser.flatMap { $0.isPrivate ? nil : $0 } ?? self?.browsers.last { !$0.isPrivate }
             return await target?.answer(request) ?? RemoteResponse(ok: false, output: Strings.noWindowThatIsNotPrivate[appLanguage])
         }

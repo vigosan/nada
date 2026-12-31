@@ -159,10 +159,10 @@ struct ConfigTests {
     @Test("el control remoto solo se activa en el archivo principal: un tema que llega de otro Mac no puede abrirlo")
     func remoteControlIsIgnoredInIncludedFiles() {
         let config = Config(text: "config-file = themes/x") { _ in "remote-control = true\nbackground = #101010" }
-        #expect(!config.allowsRemoteControl)
+        #expect(config.remoteAccess == .off)
         #expect(config.background != nil)
         #expect(config.errors.count == 1)
-        #expect(Config(text: "remote-control = true\nconfig-file = themes/x") { _ in "remote-control = false" }.allowsRemoteControl)
+        #expect(Config(text: "remote-control = true\nconfig-file = themes/x") { _ in "remote-control = false" }.remoteAccess == .full)
     }
 
     @Test("las pestañas olvidadas se descargan a las seis horas, a las que se digan, o nunca")
