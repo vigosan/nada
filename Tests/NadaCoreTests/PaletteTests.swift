@@ -178,6 +178,15 @@ struct PaletteTests {
         #expect(items.map(\.action) == [.open(AddressResolver.url(for: "receta paella")!)])
     }
 
+    @Test("los errores de configuración se leen en la paleta y el intro abre el archivo para arreglarlos")
+    func configErrorsOpenTheFile() {
+        let errors = Config(text: "tema = oscuro\nfullscreen = si").errors
+        let items = Palette.configErrorItems(query: "", errors: errors, language: .es)
+        #expect(items.map(\.title) == ["línea 1: opción desconocida «tema»", "línea 2: «si» no vale para fullscreen"])
+        #expect(items.allSatisfy { $0.action == .editKeyBindings })
+        #expect(Palette.configErrorItems(query: "tema", errors: errors, language: .es).count == 1)
+    }
+
     @Test("un módulo añade sus órdenes a la paleta sin que la paleta lo conozca")
     func moduleCommandsAreListedAndSearchable() {
         let command = ModuleCommand(id: "adblock.toggle", title: "Desactivar bloqueo de anuncios")

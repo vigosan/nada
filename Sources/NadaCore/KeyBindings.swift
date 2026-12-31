@@ -130,7 +130,7 @@ public struct Command: Sendable {
 
 public struct KeyBindings: Sendable {
     public private(set) var bindings: [(combo: KeyCombo, action: PaletteAction)] = []
-    public private(set) var errors: [String] = []
+    public private(set) var errors: [ConfigError] = []
 
     public init(config: String) {
         self.init(entries: Config(text: config).entries)
@@ -138,7 +138,7 @@ public struct KeyBindings: Sendable {
 
     public init(entries: [ConfigEntry]) {
         for (combo, name) in Self.defaults {
-            bind(combo, to: name, line: 0)
+            bind(combo, to: name, entry: nil)
         }
         for entry in entries where entry.key == "keybind" {
             if entry.value == "clear" {
@@ -147,10 +147,10 @@ public struct KeyBindings: Sendable {
                 bind(
                     entry.value[..<separator].trimmingCharacters(in: .whitespaces),
                     to: entry.value[entry.value.index(after: separator)...].trimmingCharacters(in: .whitespaces),
-                    line: entry.line
+                    entry: entry
                 )
             } else {
-                errors.append("línea \(entry.line): atajo no válido «\(entry.value)»")
+                errors.append(ConfigError(file: entry.file, line: entry.line, problem: Strings.invalidShortcut(entry.value)))
             }
         }
     }
@@ -163,9 +163,9 @@ public struct KeyBindings: Sendable {
         bindings.last { $0.action == action }?.combo.label ?? ""
     }
 
-    private mutating func bind(_ comboText: String, to name: String, line: Int) {
+    private mutating func bind(_ comboText: String, to name: String, entry: ConfigEntry?) {
         guard let combo = KeyCombo(comboText) else {
-            errors.append("línea \(line): combinación no válida «\(comboText)»")
+            errors.append(ConfigError(file: entry?.file, line: entry?.line ?? 0, problem: Strings.invalidCombination(comboText)))
             return
         }
         if name == "unbind" {
@@ -173,7 +173,7 @@ public struct KeyBindings: Sendable {
             return
         }
         guard let action = Command.all.first(where: { $0.name == name })?.action else {
-            errors.append("línea \(line): orden desconocida «\(name)»")
+            errors.append(ConfigError(file: entry?.file, line: entry?.line ?? 0, problem: Strings.unknownCommand(name)))
             return
         }
         bindings.removeAll { $0.combo == combo }

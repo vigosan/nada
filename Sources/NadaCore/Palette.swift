@@ -226,6 +226,12 @@ public enum Palette {
         }
     }
 
+    public static func configErrorItems(query: String, errors: [ConfigError], language: Language) -> [PaletteItem] {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let items = errors.map { PaletteItem(title: $0.message(language), shortcut: "", action: .editKeyBindings) }
+        return text.isEmpty ? items : matching(items, text)
+    }
+
     public static func findItems(query: String, language: Language) -> [PaletteItem] {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return [] }

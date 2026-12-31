@@ -17,6 +17,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
     private let container = PanesView()
     private var responderObservation: NSKeyValueObservation?
     private let palette = PaletteView()
+    private let noticeView = NoticeView()
     private let progressBar = NSView()
     private lazy var progressWidth = progressBar.widthAnchor.constraint(equalToConstant: 0)
     private var centeredPalette: [NSLayoutConstraint] = []
@@ -43,6 +44,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         case renameBookmarkCategory(String)
         case downloads(Int?)
         case permissions
+        case configErrors([ConfigError])
         case find
     }
 
@@ -109,6 +111,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             case .find: return Palette.findItems(query: query, language: appLanguage)
             case .bookmarks(let category): return Palette.bookmarkItems(query: query, bookmarks: library.bookmarks, category: category, language: appLanguage)
             case .renameBookmarkCategory(let category): return Palette.bookmarkRenameItems(query: query, category: category, language: appLanguage)
+            case .configErrors(let errors): return Palette.configErrorItems(query: query, errors: errors, language: appLanguage)
             case .permissions: return Palette.permissionItems(query: query, permissions: library.permissions, language: appLanguage)
             case .downloads(let selected): return Palette.downloadItems(query: query, downloads: downloads, selected: selected, language: appLanguage)
             case .saveBookmark:
@@ -181,7 +184,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         }
         progressBar.wantsLayer = true
         progressBar.layer?.backgroundColor = Theme.accent.cgColor
-        for view in [strip, container, progressBar, palette] {
+        for view in [strip, container, progressBar, palette, noticeView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             root.addSubview(view)
         }
@@ -203,6 +206,9 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             progressBar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             progressBar.heightAnchor.constraint(equalToConstant: 2),
             progressWidth,
+            noticeView.centerXAnchor.constraint(equalTo: root.centerXAnchor),
+            noticeView.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -24),
+            noticeView.widthAnchor.constraint(lessThanOrEqualTo: root.widthAnchor, constant: -48),
         ])
         centeredPalette = [
             palette.centerXAnchor.constraint(equalTo: root.centerXAnchor),
@@ -236,6 +242,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         strip.restyle()
         container.restyle()
         palette.restyle()
+        noticeView.restyle()
         for pane in tabs.tabs.flatMap(\.panes.values) {
             pane.view.layer?.backgroundColor = Theme.window.cgColor
             pane.dim.layer?.backgroundColor = Theme.veil.cgColor
@@ -464,6 +471,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             guard let address = tabs.active?.focused?.address else { return }
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(address.absoluteString, forType: .string)
+            show(notice: Strings.addressCopied[appLanguage])
         case .split(let axis):
             split(axis)
         case .focusPane(let direction):
@@ -509,7 +517,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             tabs.active?.layout.equalize()
             showActiveTab()
         case .reopenTab:
-            guard let url = closedPages.popLast() else { return }
+            guard let url = closedPages.popLast() else { return show(notice: Strings.noClosedTabs[appLanguage]) }
             addTab(configuration: WKWebViewConfiguration()).webView.load(URLRequest(url: url))
         case .zoomIn:
             zoomPage { $0 * 1.1 }
@@ -613,11 +621,11 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             )
             tabs.active?.focused?.webView.evaluateJavaScript(script, in: nil, in: .defaultClient)
         case .fillVideo:
-            tabs.active?.focused?.webView.evaluateJavaScript(VideoFill.toggle)
+            tabs.active?.focused?.webView.evaluateJavaScript(VideoFill.toggle, completionHandler: videoAnswered)
         case .pictureInPicture:
-            tabs.active?.focused?.webView.evaluateJavaScript(PictureInPicture.toggle)
+            tabs.active?.focused?.webView.evaluateJavaScript(PictureInPicture.toggle, completionHandler: videoAnswered)
         case .playbackSpeed(let faster):
-            tabs.active?.focused?.webView.evaluateJavaScript(PlaybackSpeed.change(by: faster ? 0.25 : -0.25))
+            tabs.active?.focused?.webView.evaluateJavaScript(PlaybackSpeed.change(by: faster ? 0.25 : -0.25), completionHandler: videoAnswered)
         case .clearSiteData:
             ask(
                 Strings.clearSiteDataQuestion[appLanguage],
@@ -634,8 +642,31 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             lastFind = text
             let configuration = WKFindConfiguration()
             configuration.backwards = backwards
-            tabs.active?.focused?.webView.find(text, configuration: configuration) { _ in }
+            tabs.active?.focused?.webView.find(text, configuration: configuration) { [weak self] result in
+                if !result.matchFound { self?.show(notice: Strings.notFound(text)[appLanguage]) }
+            }
         }
+    }
+
+    var notice: String? {
+        noticeView.text
+    }
+
+    var paletteItems: [String] {
+        palette.isHidden ? [] : palette.items.map(\.title)
+    }
+
+    func show(notice: String, for seconds: TimeInterval = 2) {
+        noticeView.show(notice, for: seconds)
+    }
+
+    func configReloaded(_ errors: [ConfigError]) {
+        guard errors.isEmpty else { return openPalette(mode: .configErrors(errors)) }
+        show(notice: Strings.configReloaded[appLanguage])
+    }
+
+    private func videoAnswered(_ answer: Any?, _ error: Error?) {
+        if answer as? String == "none" { show(notice: Strings.noVideo[appLanguage]) }
     }
 
     func windowWillEnterFullScreen(_ notification: Notification) {
@@ -671,6 +702,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
                 ?? Strings.bookmarks[appLanguage]
         case .renameBookmarkCategory(let category):
             Strings.renamePlaceholder(Bookmarks.displayName(of: category, appLanguage))[appLanguage]
+        case .configErrors: Strings.configErrors[appLanguage]
         case .permissions:
             (library.permissions.all.isEmpty ? Strings.noSavedPermissions : Strings.sitePermissions)[appLanguage]
         case .downloads(let selected):

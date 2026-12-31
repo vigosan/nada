@@ -4,6 +4,17 @@ public struct ConfigEntry: Equatable, Sendable {
     public let key: String
     public let value: String
     public let line: Int
+    public let file: String?
+}
+
+public struct ConfigError: Equatable, Sendable {
+    let file: String?
+    let line: Int
+    let problem: Text
+
+    public func message(_ language: Language) -> String {
+        Strings.inFile(file, line: line, problem)[language]
+    }
 }
 
 public struct Config: Sendable {
@@ -41,11 +52,11 @@ public struct Config: Sendable {
     }
 
     public let entries: [ConfigEntry]
-    public let errors: [String]
+    public let errors: [ConfigError]
     public let keyBindings: KeyBindings
 
     public init(text: String, include: (String) -> String? = { _ in nil }) {
-        var problems: [String] = []
+        var problems: [ConfigError] = []
         var included: Set<String> = []
         let parsed = Self.parse(text, include: include, included: &included, problems: &problems)
         var valid: [ConfigEntry] = []
@@ -53,7 +64,7 @@ public struct Config: Sendable {
             if Self.accepts(entry) {
                 valid.append(entry)
             } else {
-                problems.append("línea \(entry.line): «\(entry.value)» no vale para \(entry.key)")
+                problems.append(ConfigError(file: entry.file, line: entry.line, problem: Strings.notValid(entry.value, for: entry.key)))
             }
         }
         entries = valid
@@ -63,6 +74,10 @@ public struct Config: Sendable {
 
     public func string(_ key: String) -> String? {
         entries.last { $0.key == key }?.value
+    }
+
+    public func problem(with key: String, _ problem: Text) -> ConfigError? {
+        entries.last { $0.key == key }.map { ConfigError(file: $0.file, line: $0.line, problem: problem) }
     }
 
     public var theme: ThemeChoice {
@@ -143,9 +158,10 @@ public struct Config: Sendable {
 
     private static func parse(
         _ text: String,
+        from name: String? = nil,
         include: (String) -> String?,
         included: inout Set<String>,
-        problems: inout [String]
+        problems: inout [ConfigError]
     ) -> [ConfigEntry] {
         var entries: [ConfigEntry] = []
         var files: [(path: String, line: Int)] = []
@@ -153,14 +169,14 @@ public struct Config: Sendable {
             let line = raw.trimmingCharacters(in: .whitespaces)
             if line.isEmpty || line.hasPrefix("#") { continue }
             guard let separator = line.firstIndex(of: "=") else {
-                problems.append("línea \(index + 1): falta «=»")
+                problems.append(ConfigError(file: name, line: index + 1, problem: Strings.missingEquals))
                 continue
             }
             let key = line[..<separator].trimmingCharacters(in: .whitespaces)
             var value = line[line.index(after: separator)...].trimmingCharacters(in: .whitespaces)
             if value.count >= 2, value.hasPrefix("\""), value.hasSuffix("\"") { value = String(value.dropFirst().dropLast()) }
             guard keys.contains(key) else {
-                problems.append("línea \(index + 1): opción desconocida «\(key)»")
+                problems.append(ConfigError(file: name, line: index + 1, problem: Strings.unknownOption(key)))
                 continue
             }
             if key == "config-file" {
@@ -168,7 +184,7 @@ public struct Config: Sendable {
             } else if value.isEmpty {
                 entries.removeAll { $0.key == key }
             } else {
-                entries.append(ConfigEntry(key: key, value: value, line: index + 1))
+                entries.append(ConfigEntry(key: key, value: value, line: index + 1, file: name))
             }
         }
         for file in files {
@@ -176,13 +192,13 @@ public struct Config: Sendable {
             let path = optional ? String(file.path.dropFirst()) : file.path
             guard included.insert(path).inserted else { continue }
             if let nested = include(path) {
-                let nestedEntries = parse(nested, include: include, included: &included, problems: &problems)
+                let nestedEntries = parse(nested, from: path, include: include, included: &included, problems: &problems)
                 entries += nestedEntries.filter { $0.key != "remote-control" }
                 if nestedEntries.contains(where: { $0.key == "remote-control" }) {
-                    problems.append("línea \(file.line): remote-control solo vale en el archivo principal, no en «\(path)»")
+                    problems.append(ConfigError(file: name, line: file.line, problem: Strings.onlyInMainFile(path)))
                 }
             } else if !optional {
-                problems.append("línea \(file.line): no se puede leer «\(path)»")
+                problems.append(ConfigError(file: name, line: file.line, problem: Strings.unreadableFile(path)))
             }
         }
         return entries

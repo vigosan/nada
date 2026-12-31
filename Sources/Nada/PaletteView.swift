@@ -9,7 +9,7 @@ final class PaletteView: NSVisualEffectView, NSTextFieldDelegate {
 
     private let field = NSTextField()
     private let rows = NSStackView()
-    private var items: [PaletteItem] = []
+    private(set) var items: [PaletteItem] = []
     private var selected = 0
     private var shown = 0..<0
 

@@ -122,7 +122,7 @@ struct KeyBindingsTests {
         """
         let bindings = KeyBindings(config: config)
         #expect(bindings.action(for: KeyCombo("ctrl+h")!) == .focusPane(.left))
-        #expect(bindings.errors == ["línea 4: orden desconocida «volar»", "línea 5: combinación no válida «hyper+x»"])
+        #expect(bindings.errors.map { $0.message(.es) } == ["línea 4: orden desconocida «volar»", "línea 5: combinación no válida «hyper+x»"])
     }
 
     @Test("ninguna orden se queda sin nombre en un idioma: aparecería como una fila vacía en la paleta")

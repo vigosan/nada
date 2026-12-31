@@ -62,6 +62,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if config.startsMaximized { browser.window.zoom(nil) }
         if config.startsFullscreen { browser.window.toggleFullScreen(nil) }
         NSApp.activate()
+        let errors = config.errors + Theme.problems
+        if !errors.isEmpty {
+            let shortcut = config.keyBindings.label(for: .reloadConfig)
+            browser.show(notice: Strings.configHasErrors(errors.count, shortcut: shortcut)[appLanguage], for: 6)
+        }
         sync.sync(retrying: true)
     }
 
@@ -102,7 +107,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             session: session,
             showsGuide: showsGuide
         )
-        browser.onReloadConfig = { [weak self] in self?.reloadConfig() }
+        browser.onReloadConfig = { [weak self, unowned browser] in
+            guard let self else { return }
+            browser.configReloaded(reloadConfig())
+        }
         browser.onChangeSetting = { [weak self] in self?.sync.syncSoon() }
         browser.onNewWindow = { [weak self] isPrivate in
             guard let self else { return }
@@ -135,17 +143,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let file = path.hasPrefix("/") ? URL(fileURLWithPath: path) : folder.appending(path: path)
             return try? String(contentsOf: file, encoding: .utf8)
         }
-        config.errors.forEach { NSLog("%@ %@", ConfigFile.url.path, $0) }
+        config.errors.forEach { NSLog("%@ %@", ConfigFile.url.path, $0.message(appLanguage)) }
         return config
     }
 
-    private func reloadConfig() {
+    @discardableResult
+    private func reloadConfig() -> [ConfigError] {
         let config = loadConfig()
         menuActions = []
         NSApp.mainMenu = mainMenu(config.keyBindings)
         browsers.forEach { $0.apply(config) }
         listen(config)
         sync.syncSoon()
+        return config.errors + Theme.problems
     }
 
     private func listen(_ config: Config) {

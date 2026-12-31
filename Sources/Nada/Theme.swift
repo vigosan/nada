@@ -15,12 +15,14 @@ enum Theme {
     static var veil = NSColor.black
     static var divider = NSColor.black
     static var fontFamily: String?
+    static var problems: [ConfigError] = []
 
     static func mono(_ size: CGFloat) -> NSFont {
         fontFamily.flatMap { NSFont(name: $0, size: size) } ?? .monospacedSystemFont(ofSize: size, weight: .regular)
     }
 
     static func load(_ config: Config) {
+        problems = []
         let dark = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         let wanted = config.theme.name(dark: dark)
         let folders = [
@@ -38,7 +40,7 @@ enum Theme {
             colors = loaded
             name = wanted
         } else {
-            NSLog("Tema «%@» no encontrado o no válido; se usa el tema propio de Nada", wanted)
+            problems += [config.problem(with: "theme", Strings.themeNotFound(wanted))].compactMap { $0 }
             colors = ThemeColors.builtIn[dark ? "nada" : "nada-light"].flatMap(ThemeColors.init(ghostty:)) ?? .fallback
             name = dark ? "nada" : "nada-light"
         }
@@ -48,6 +50,9 @@ enum Theme {
     private static func finish(_ config: Config) {
         colors = colors.overriding(background: config.background, foreground: config.foreground)
         fontFamily = config.fontFamily
+        if let family = fontFamily, NSFont(name: family, size: 12) == nil {
+            problems += [config.problem(with: "font-family", Strings.fontNotFound(family))].compactMap { $0 }
+        }
         veil = color(config.unfocusedSplitFill ?? colors.background).withAlphaComponent(1 - config.unfocusedSplitOpacity)
         divider = config.splitDividerColor.map(color) ?? raised
     }

@@ -85,7 +85,7 @@ struct ConfigTests {
         #expect(config.string("theme") == "Nord")
         #expect(config.startsFullscreen)
         #expect(config.errors.isEmpty)
-        #expect(Config(text: "config-file = ausente", include: { files[$0] }).errors == ["línea 1: no se puede leer «ausente»"])
+        #expect(Config(text: "config-file = ausente", include: { files[$0] }).errors.map { $0.message(.es) } == ["línea 1: no se puede leer «ausente»"])
     }
 
     @Test("un archivo que se incluye a sí mismo no cuelga el arranque")
@@ -105,12 +105,29 @@ struct ConfigTests {
         keybind = ctrl+j=volar
         """)
         #expect(config.string("theme") == "Nord")
-        #expect(config.errors == [
+        #expect(config.errors.map { $0.message(.es) } == [
             "línea 1: opción desconocida «tema»",
             "línea 3: falta «=»",
             "línea 2: «mucho» no vale para unfocused-split-opacity",
             "línea 5: orden desconocida «volar»",
         ])
+    }
+
+    @Test("un error en un archivo incluido dice en cuál está, y se explica en el idioma de la persona")
+    func mistakesNameTheirFile() {
+        let config = Config(text: "\nconfig-file = trabajo\nkeybind = cmd+j=volar") { _ in "\n\nmaximize = quizá\nkeybind = nada" }
+        #expect(config.errors.map { $0.message(.en) } == [
+            "trabajo, line 3: \"quizá\" is not valid for maximize",
+            "line 3: unknown command \"volar\"",
+            "trabajo, line 4: invalid shortcut \"nada\"",
+        ])
+    }
+
+    @Test("quien usa la configuración puede añadir sus propios errores con la línea de la opción")
+    func laterProblemsKeepTheirLine() {
+        let config = Config(text: "# tema\ntheme = noexiste")
+        #expect(config.problem(with: "theme", Strings.themeNotFound("noexiste"))?.message(.es) == "línea 2: no se encuentra el tema «noexiste»")
+        #expect(Config(text: "").problem(with: "theme", Strings.themeNotFound("nada")) == nil)
     }
 
     @Test("recargar la configuración tiene orden y atajo, como en Ghostty")
