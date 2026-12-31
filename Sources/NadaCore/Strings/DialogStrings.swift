@@ -81,6 +81,17 @@ extension Strings {
         Text(en: "There is no app for \(scheme): links", es: "No hay ninguna app para los enlaces \(scheme):")
     }
 
+    public static let unsavedChanges = Text(en: "Leave without saving?", es: "¿Salir sin guardar?")
+    public static let leave = Text(en: "Leave", es: "Salir")
+    public static let stay = Text(en: "Stay", es: "Quedarse")
+
+    public static func unsavedChangesDetail(_ site: String) -> Text {
+        Text(
+            en: "\(site) says there are changes that haven't been saved.",
+            es: "\(site) avisa de que hay cambios sin guardar."
+        )
+    }
+
     public static func forbiddenPort(_ port: Int) -> Text {
         Text(
             en: "Port \(port) is reserved for other services, so web pages can't use it.",

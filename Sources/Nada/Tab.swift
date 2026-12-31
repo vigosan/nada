@@ -35,6 +35,7 @@ final class Pane: NSObject {
     var isPlaying = false
     var hasMedia = false
     var hasEdits = false
+    var isClosing = false
     var lastSeen = ProcessInfo.processInfo.systemUptime
     var isGuide = false
     var questions: [Question] = []

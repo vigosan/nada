@@ -49,7 +49,7 @@ extension BrowserController: WKNavigationDelegate {
         }
         if let url = navigationAction.request.url, ForbiddenPort.stops(url), navigationAction.targetFrame?.isMainFrame != false {
             decisionHandler(.cancel, preferences)
-            return showFailure(of: url, reason: Strings.forbiddenPort(url.port ?? 0)[appLanguage], in: webView)
+            return explainFailure(of: url, reason: Strings.forbiddenPort(url.port ?? 0)[appLanguage], in: webView)
         }
         let newTab = navigationAction.navigationType == .linkActivated && LinkClick.opensNewTab(
             command: navigationAction.modifierFlags.contains(.command),
@@ -247,7 +247,12 @@ extension BrowserController: WKNavigationDelegate {
         let interrupted = error.domain == "WebKitErrorDomain" && error.code == 102
         guard error.code != NSURLErrorCancelled, !interrupted,
               let url = error.userInfo[NSURLErrorFailingURLErrorKey] as? URL ?? webView.url else { return }
-        showFailure(of: url, reason: error.localizedDescription, in: webView)
+        explainFailure(of: url, reason: error.localizedDescription, in: webView)
+    }
+
+    private func explainFailure(of url: URL, reason: String, in webView: WKWebView) {
+        guard pane(for: webView)?.hasEdits == true else { return showFailure(of: url, reason: reason, in: webView) }
+        show(notice: "\(Strings.cannotOpen(url.host() ?? url.absoluteString)[appLanguage]). \(reason)", for: 5)
     }
 
     private func showFailure(of url: URL, reason: String, in webView: WKWebView) {

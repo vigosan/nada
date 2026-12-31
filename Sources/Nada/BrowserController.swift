@@ -426,7 +426,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             addTab(configuration: WKWebViewConfiguration())
             openPalette()
         case .closeTab:
-            close()
+            closeUnlessUnsaved()
         case .reload:
             guard let pane = tabs.active?.focused else { return }
             if let failed = pane.failedURL {
@@ -758,7 +758,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         openPalette()
     }
 
-    private func close() {
+    func close() {
         guard let tab = tabs.active else { return }
         let closing = tab.layout.focused
         tab.focused.flatMap { $0.isGuide ? nil : $0.address }.map { closedPages.append($0) }
