@@ -24,6 +24,7 @@ final class Pane: NSObject {
         configuration.preferences.setValue(true, forKey: "developerExtrasEnabled")
         configuration.preferences.isElementFullscreenEnabled = true
         configuration.preferences.setValue(true, forKey: "allowsPictureInPictureMediaPlayback")
+        if !extensionPage { configuration.preferences.javaScriptCanOpenWindowsAutomatically = false }
         if !extensionPage { configuration.applicationNameForUserAgent = "Version/26.0 Safari/605.1.15" }
         webView = WKWebView(frame: view.bounds, configuration: configuration)
         super.init()
