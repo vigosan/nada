@@ -1,7 +1,31 @@
 import AppKit
+import NadaCore
+
+private final class DividerView: NSView {
+    var divider: PaneDivider?
+    var onDrag: (PaneDivider, NSEvent) -> Void = { _, _ in }
+
+    override func resetCursorRects() {
+        addCursorRect(bounds, cursor: divider?.axis == .vertical ? .resizeUpDown : .resizeLeftRight)
+    }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+        true
+    }
+
+    override func mouseDown(with event: NSEvent) {}
+
+    override func mouseDragged(with event: NSEvent) {
+        divider.map { onDrag($0, event) }
+    }
+}
 
 final class PanesView: NSView {
+    private static let grabWidth: CGFloat = 5
+
+    var onMoveDivider: (PaneDivider, CGPoint) -> Void = { _, _ in }
     private var panes: [(view: NSView, frame: CGRect)] = []
+    private var dividerViews: [DividerView] = []
 
     override var isFlipped: Bool {
         true
@@ -21,15 +45,28 @@ final class PanesView: NSView {
         layer?.backgroundColor = Theme.divider.cgColor
     }
 
-    func show(_ panes: [(view: NSView, frame: CGRect)]) {
-        for view in subviews where !panes.contains(where: { $0.view === view }) {
+    func show(_ panes: [(view: NSView, frame: CGRect)], dividers: [PaneDivider]) {
+        for view in subviews where !(view is DividerView) && !panes.contains(where: { $0.view === view }) {
             view.removeFromSuperview()
         }
         for pane in panes where pane.view.superview !== self {
-            addSubview(pane.view)
+            addSubview(pane.view, positioned: .below, relativeTo: dividerViews.first)
         }
+        while dividerViews.count > dividers.count { dividerViews.removeLast().removeFromSuperview() }
+        while dividerViews.count < dividers.count {
+            let view = DividerView()
+            view.onDrag = { [weak self] in self?.drag($0, $1) }
+            dividerViews.append(view)
+            addSubview(view)
+        }
+        for (view, divider) in zip(dividerViews, dividers) { view.divider = divider }
         self.panes = panes
         needsLayout = true
+    }
+
+    private func drag(_ divider: PaneDivider, _ event: NSEvent) {
+        let point = convert(event.locationInWindow, from: nil)
+        onMoveDivider(divider, CGPoint(x: point.x / bounds.width, y: point.y / bounds.height))
     }
 
     override func layout() {
@@ -43,6 +80,15 @@ final class PanesView: NSView {
                 width: (pane.frame.width * bounds.width).rounded() - dividerRight,
                 height: (pane.frame.height * bounds.height).rounded() - dividerBottom
             )
+        }
+        for view in dividerViews {
+            guard let divider = view.divider else { continue }
+            let margin = (Self.grabWidth - 1) / 2
+            let line = divider.line
+            view.frame = divider.axis == .horizontal
+                ? CGRect(x: (line.minX * bounds.width).rounded() - 1 - margin, y: line.minY * bounds.height, width: Self.grabWidth, height: line.height * bounds.height)
+                : CGRect(x: line.minX * bounds.width, y: (line.minY * bounds.height).rounded() - 1 - margin, width: line.width * bounds.width, height: Self.grabWidth)
+            window?.invalidateCursorRects(for: view)
         }
     }
 }

@@ -148,6 +148,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             palette.isHidden = true
             updateGuide()
         }
+        container.onMoveDivider = { [weak self] in self?.moveDivider($0, to: $1) }
         strip.onSelect = { [unowned self] index in run(.selectTab(index)) }
         palette.onRun = { [unowned self] action in
             if case .changeSetting(let id) = action {
@@ -744,16 +745,31 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
 
     func openInPane(_ url: URL, from webView: WKWebView) {
         guard let tab = tabs.active, tab.focused?.webView === webView else { return }
+        guard let axis = [SplitAxis.horizontal, .vertical].first(where: { hasRoom(for: $0, in: tab) }) else {
+            load(url, in: addTab(configuration: WKWebViewConfiguration()))
+            return show(notice: Strings.noRoomForPane[appLanguage])
+        }
         let pane = makePane(configuration: WKWebViewConfiguration())
-        tab.panes[tab.layout.split(.horizontal)] = pane
+        tab.panes[tab.layout.split(axis)] = pane
         extensions?.didOpenTab(pane)
         showActiveTab()
         load(url, in: pane)
         focusPage()
     }
 
+    private func hasRoom(for axis: SplitAxis, in tab: Tab) -> Bool {
+        window.contentView?.layoutSubtreeIfNeeded()
+        return tab.layout.canSplit(axis, in: container.bounds.size)
+    }
+
+    private func moveDivider(_ divider: PaneDivider, to point: CGPoint) {
+        tabs.active?.layout.move(divider, to: point)
+        showActiveTab()
+    }
+
     private func split(_ axis: SplitAxis) {
         guard let tab = tabs.active else { return }
+        guard hasRoom(for: axis, in: tab) else { return show(notice: Strings.noRoomForPane[appLanguage]) }
         let pane = makePane(configuration: WKWebViewConfiguration())
         tab.panes[tab.layout.split(axis)] = pane
         extensions?.didOpenTab(pane)
@@ -882,7 +898,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         }
         container.show(tab?.layout.frames.compactMap { id, frame in
             tab?.panes[id].map { (view: $0.view, frame: frame) }
-        } ?? [])
+        } ?? [], dividers: tab?.layout.dividers ?? [])
         questionsChanged()
         onSessionChange()
         if palette.isHidden { focusPage() }

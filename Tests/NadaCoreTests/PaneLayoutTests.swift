@@ -240,4 +240,43 @@ struct PaneLayoutTests {
         let restored = try JSONDecoder().decode(PaneLayout.self, from: JSONEncoder().encode(layout))
         #expect(restored.frames.count == 2)
     }
+
+    @Test("no se divide por debajo de lo que se puede leer: antes salían paneles de unos pocos puntos")
+    func splittingStopsAtAReadableSize() {
+        var layout = PaneLayout()
+        let size = CGSize(width: 700, height: 500)
+        #expect(layout.canSplit(.horizontal, in: size))
+        _ = layout.split(.horizontal)
+        #expect(layout.canSplit(.horizontal, in: size))
+        _ = layout.split(.horizontal)
+        #expect(!layout.canSplit(.horizontal, in: size))
+        #expect(layout.canSplit(.vertical, in: size))
+        _ = layout.split(.vertical)
+        #expect(!layout.canSplit(.vertical, in: size))
+    }
+
+    @Test("cada división tiene un divisor donde se juntan sus paneles")
+    func dividersSitBetweenPanes() {
+        var layout = PaneLayout()
+        #expect(layout.dividers.isEmpty)
+        _ = layout.split(.horizontal)
+        _ = layout.split(.vertical)
+        #expect(layout.dividers.map(\.axis) == [.horizontal, .vertical])
+        #expect(layout.dividers.map(\.line) == [CGRect(x: 0.5, y: 0, width: 0, height: 1), CGRect(x: 0.5, y: 0.5, width: 0.5, height: 0)])
+        layout.toggleZoom()
+        #expect(layout.dividers.isEmpty)
+    }
+
+    @Test("arrastrar un divisor mueve solo esa división, siguiendo al ratón y sin hacer desaparecer un panel")
+    func draggingMovesOneDivider() {
+        var layout = PaneLayout()
+        let right = layout.split(.horizontal)
+        let bottom = layout.split(.vertical)
+        layout.move(layout.dividers[1], to: CGPoint(x: 0.9, y: 0.7))
+        #expect(layout.frames[0]?.width == 0.5)
+        #expect(abs((layout.frames[right]?.height ?? 0) - 0.7) < 0.0001)
+        layout.move(layout.dividers[0], to: CGPoint(x: -3, y: 0.5))
+        #expect(layout.frames[0]?.width == 0.1)
+        #expect(layout.frames[bottom]?.minX == 0.1)
+    }
 }

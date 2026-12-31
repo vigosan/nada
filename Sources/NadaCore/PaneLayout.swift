@@ -16,7 +16,16 @@ public enum Direction: Equatable, Sendable {
     }
 }
 
+public struct PaneDivider: Equatable, Sendable {
+    public let axis: SplitAxis
+    public let line: CGRect
+    let area: CGRect
+    let path: [Bool]
+}
+
 public struct PaneLayout: Codable {
+    private static let readableSize = 200.0
+
     private enum CodingKeys: CodingKey {
         case focused
         case root
@@ -44,6 +53,26 @@ public struct PaneLayout: Codable {
         var frames: [Int: CGRect] = [:]
         Self.collect(root, in: CGRect(x: 0, y: 0, width: 1, height: 1), into: &frames)
         return frames
+    }
+
+    public func canSplit(_ axis: SplitAxis, in size: CGSize) -> Bool {
+        let length: (CGRect) -> Double = { axis == .horizontal ? $0.width * size.width : $0.height * size.height }
+        let before = allFrames
+        var after = self
+        _ = after.split(axis)
+        return after.allFrames.allSatisfy { id, frame in
+            length(frame) >= Self.readableSize || before[id].map { length(frame) >= length($0) } ?? false
+        }
+    }
+
+    public var dividers: [PaneDivider] {
+        zoomed ? [] : Self.dividers(of: root, in: CGRect(x: 0, y: 0, width: 1, height: 1), path: [])
+    }
+
+    public mutating func move(_ divider: PaneDivider, to point: CGPoint) {
+        let area = divider.area
+        let ratio = divider.axis == .horizontal ? (point.x - area.minX) / area.width : (point.y - area.minY) / area.height
+        root = Self.setting(ratio: min(0.9, max(0.1, ratio)), at: divider.path[...], in: root)
     }
 
     public mutating func split(_ axis: SplitAxis) -> Int {
@@ -143,6 +172,38 @@ public struct PaneLayout: Codable {
             collect(first, in: CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: height), into: &frames)
             collect(second, in: CGRect(x: frame.minX, y: frame.minY + height, width: frame.width, height: frame.height - height), into: &frames)
         }
+    }
+
+    private static func parts(of area: CGRect, axis: SplitAxis, ratio: Double) -> (CGRect, CGRect) {
+        axis == .horizontal
+            ? (
+                CGRect(x: area.minX, y: area.minY, width: area.width * ratio, height: area.height),
+                CGRect(x: area.minX + area.width * ratio, y: area.minY, width: area.width * (1 - ratio), height: area.height)
+            )
+            : (
+                CGRect(x: area.minX, y: area.minY, width: area.width, height: area.height * ratio),
+                CGRect(x: area.minX, y: area.minY + area.height * ratio, width: area.width, height: area.height * (1 - ratio))
+            )
+    }
+
+    private static func dividers(of node: Node, in area: CGRect, path: [Bool]) -> [PaneDivider] {
+        guard case .split(let axis, let ratio, let first, let second) = node else { return [] }
+        let (firstArea, secondArea) = parts(of: area, axis: axis, ratio: ratio)
+        let line = axis == .horizontal
+            ? CGRect(x: secondArea.minX, y: area.minY, width: 0, height: area.height)
+            : CGRect(x: area.minX, y: secondArea.minY, width: area.width, height: 0)
+        return [PaneDivider(axis: axis, line: line, area: area, path: path)]
+            + dividers(of: first, in: firstArea, path: path + [false])
+            + dividers(of: second, in: secondArea, path: path + [true])
+    }
+
+    private static func setting(ratio: Double, at path: ArraySlice<Bool>, in node: Node) -> Node {
+        guard case .split(let axis, let old, let first, let second) = node else { return node }
+        guard let goesSecond = path.first else { return .split(axis, ratio, first, second) }
+        let rest = path.dropFirst()
+        return goesSecond
+            ? .split(axis, old, first, setting(ratio: ratio, at: rest, in: second))
+            : .split(axis, old, setting(ratio: ratio, at: rest, in: first), second)
     }
 
     private static func splitting(_ node: Node, leaf: Int, axis: SplitAxis, new: Int) -> Node {

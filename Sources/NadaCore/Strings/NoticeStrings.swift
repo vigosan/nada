@@ -2,6 +2,7 @@ extension Strings {
     public static let noVideo = Text(en: "No video found on this page", es: "No se encuentra ningún vídeo en esta página")
     public static let addressCopied = Text(en: "Address copied", es: "Dirección copiada")
     public static let noClosedTabs = Text(en: "No closed tabs to reopen", es: "No hay pestañas cerradas que reabrir")
+    public static let noRoomForPane = Text(en: "No room for another pane here", es: "Aquí no cabe otro panel")
     public static let configReloaded = Text(en: "Configuration reloaded", es: "Configuración recargada")
     public static let configErrors = Text(en: "Errors in the configuration", es: "Errores en la configuración")
 
