@@ -14,7 +14,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         library: library,
         extensions: extensions,
         reloadConfig: { [weak self] in self?.reloadConfig() },
-        preferencesChanged: { [weak self] in self?.modules.forEach { $0.preferencesChanged() } }
+        preferencesChanged: { [weak self] in self?.modules.forEach { $0.preferencesChanged() } },
+        statusChanged: { [weak self] in self?.browsers.forEach { $0.settingsChanged() } }
     )
     private lazy var modules: [BrowserModule] = [
         AdBlockModule(),

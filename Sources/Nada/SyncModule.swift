@@ -11,7 +11,10 @@ final class SyncModule: BrowserModule {
     private let extensions: ExtensionsModule
     private let reloadConfig: () -> Void
     private let preferencesChanged: () -> Void
-    private var status: SyncStatus
+    private let statusChanged: () -> Void
+    private var status: SyncStatus {
+        didSet { if status != oldValue { statusChanged() } }
+    }
     private var running = false
     private var again = false
     private var retry = false
@@ -23,11 +26,12 @@ final class SyncModule: BrowserModule {
     private var watcher: DispatchSourceFileSystemObject?
     private var activation: NSObjectProtocol?
 
-    init(library: Library, extensions: ExtensionsModule, reloadConfig: @escaping () -> Void, preferencesChanged: @escaping () -> Void) {
+    init(library: Library, extensions: ExtensionsModule, reloadConfig: @escaping () -> Void, preferencesChanged: @escaping () -> Void, statusChanged: @escaping () -> Void) {
         self.library = library
         self.extensions = extensions
         self.reloadConfig = reloadConfig
         self.preferencesChanged = preferencesChanged
+        self.statusChanged = statusChanged
         status = Self.enabled ? .waiting : .off
         library.onChange = { [weak self] in self?.syncSoon() }
         extensions.onChange = { [weak self] in self?.syncSoon() }

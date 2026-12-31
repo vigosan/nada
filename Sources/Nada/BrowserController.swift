@@ -656,6 +656,10 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         palette.isHidden ? [] : palette.items.map(\.title)
     }
 
+    var paletteValues: [String] {
+        palette.isHidden ? [] : palette.items.map(\.shortcut)
+    }
+
     func show(notice: String, for seconds: TimeInterval = 2) {
         noticeView.show(notice, for: seconds)
     }
@@ -678,6 +682,10 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
 
     func windowWillExitFullScreen(_ notification: Notification) {
         strip.isHidden = false
+    }
+
+    func settingsChanged() {
+        if case .settings = mode, !palette.isHidden { palette.reload() }
     }
 
     private func changeSetting(_ id: String) {
