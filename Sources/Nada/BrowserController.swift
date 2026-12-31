@@ -61,7 +61,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
     var downloads = DownloadList()
     var downloadFiles: [Int: URL] = [:]
     var activeDownloads: [ObjectIdentifier: (id: Int, download: WKDownload, observation: NSKeyValueObservation)] = [:]
-    var trustedHosts: Set<String> = []
+    var trustedCertificates = TrustedCertificates()
     private let sessionFile = URL.applicationSupportDirectory.appending(path: "Nada/session.json")
     private let library: Library
     private var searchEngine: SearchEngine {

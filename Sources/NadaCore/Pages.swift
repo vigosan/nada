@@ -44,6 +44,26 @@ public enum ExtensionPage {
     }
 }
 
+public struct TrustedCertificates {
+    private struct Entry: Hashable {
+        let certificate: Data
+        let host: String
+        let port: Int
+    }
+
+    private var entries: Set<Entry> = []
+
+    public init() {}
+
+    public func trusts(_ certificate: Data, host: String, port: Int) -> Bool {
+        entries.contains(Entry(certificate: certificate, host: host, port: port))
+    }
+
+    public mutating func trust(_ certificate: Data, host: String, port: Int) {
+        entries.insert(Entry(certificate: certificate, host: host, port: port))
+    }
+}
+
 public enum Challenge: Equatable {
     case credentials
     case trust

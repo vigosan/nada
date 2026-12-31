@@ -160,11 +160,13 @@ extension BrowserController: WKNavigationDelegate {
         in webView: WKWebView,
         _ completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
     ) {
-        guard let trust = space.serverTrust, space.host == webView.url?.host() else {
+        guard let trust = space.serverTrust, space.host == webView.url?.host(),
+              let leaf = (SecTrustCopyCertificateChain(trust) as? [SecCertificate])?.first else {
             completionHandler(.performDefaultHandling, nil)
             return
         }
-        if trustedHosts.contains(space.host) {
+        let certificate = SecCertificateCopyData(leaf) as Data
+        if trustedCertificates.trusts(certificate, host: space.host, port: space.port) {
             completionHandler(.useCredential, URLCredential(trust: trust))
             return
         }
@@ -186,7 +188,7 @@ extension BrowserController: WKNavigationDelegate {
                         completionHandler(.performDefaultHandling, nil)
                         return
                     }
-                    self.trustedHosts.insert(space.host)
+                    self.trustedCertificates.trust(certificate, host: space.host, port: space.port)
                     completionHandler(.useCredential, URLCredential(trust: trust))
                 }
             }

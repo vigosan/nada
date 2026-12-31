@@ -125,4 +125,14 @@ struct PagesTests {
         #expect(restored.tabs.first?.split?.others == [0: other])
         #expect(restored.tabs.first?.split?.layout.focused == second)
     }
+
+    @Test("continuar pese a un certificado inválido vale para ese certificado en ese puerto: si cambia, puede ser otro haciéndose pasar por el sitio")
+    func trustIsTiedToTheCertificate() {
+        var trusted = TrustedCertificates()
+        trusted.trust(Data([1]), host: "nas.local", port: 443)
+        #expect(trusted.trusts(Data([1]), host: "nas.local", port: 443))
+        #expect(!trusted.trusts(Data([2]), host: "nas.local", port: 443))
+        #expect(!trusted.trusts(Data([1]), host: "nas.local", port: 8443))
+        #expect(!trusted.trusts(Data([1]), host: "otro.local", port: 443))
+    }
 }
