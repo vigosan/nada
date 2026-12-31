@@ -260,8 +260,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             return openInPane(url, from: pane.webView)
         }
         let blank = tabs.active?.focused.flatMap { $0.isBlank ? $0 : nil }
-        let webView = (blank ?? addTab(configuration: WKWebViewConfiguration())).webView
-        whenModulesReady { webView.load(URLRequest(url: url)) }
+        load(url, in: blank ?? addTab(configuration: WKWebViewConfiguration()))
         palette.isHidden = true
         focusPage()
     }
@@ -423,7 +422,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             onNewWindow(isPrivate)
         case .open(let url):
             if let pane = tabs.active?.focused, pane.isGuide { return openInPane(url, from: pane.webView) }
-            tabs.active?.focused?.webView.load(URLRequest(url: url))
+            tabs.active?.focused.map { load(url, in: $0) }
             focusPage()
         case .newTab:
             addTab(configuration: WKWebViewConfiguration())
@@ -700,7 +699,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         tab.panes[tab.layout.split(.horizontal)] = pane
         extensions?.didOpenTab(pane)
         showActiveTab()
-        whenModulesReady { pane.webView.load(URLRequest(url: url)) }
+        load(url, in: pane)
         focusPage()
     }
 
@@ -808,19 +807,29 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         pane.recordedURL = url
     }
 
+    private func load(_ url: URL, in pane: Pane) {
+        pane.pending = SessionPage(url: url, title: url.host() ?? url.absoluteString)
+        loadPending(pane)
+        refresh()
+    }
+
+    private func loadPending(_ pane: Pane) {
+        guard pane.pending != nil else { return }
+        whenModulesReady { [weak pane] in
+            guard let pane, let page = pane.pending else { return }
+            pane.pending = nil
+            if let state = page.state {
+                pane.webView.interactionState = state
+            } else {
+                pane.webView.load(URLRequest(url: page.url))
+            }
+        }
+    }
+
     private func showActiveTab() {
         let tab = tabs.active
         for pane in tab?.panes.values ?? [:].values {
-            guard pane.pending != nil else { continue }
-            whenModulesReady { [weak pane] in
-                guard let pane, let page = pane.pending else { return }
-                pane.pending = nil
-                if let state = page.state {
-                    pane.webView.interactionState = state
-                } else {
-                    pane.webView.load(URLRequest(url: page.url))
-                }
-            }
+            loadPending(pane)
         }
         container.show(tab?.layout.frames.compactMap { id, frame in
             tab?.panes[id].map { (view: $0.view, frame: frame) }

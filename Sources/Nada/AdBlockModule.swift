@@ -37,7 +37,7 @@ final class AdBlockModule: BrowserModule {
     func run(_ commandID: String) {}
 
     func whenReady(_ action: @escaping () -> Void) {
-        if loading == 0 {
+        if loading == 0 || !lists.isEmpty {
             action()
         } else {
             waiting.append(action)
@@ -88,17 +88,46 @@ final class AdBlockModule: BrowserModule {
         let identifiers = files.map(identifier)
         var compiled: [WKContentRuleList] = []
         var pending = files.count
-        loading += 1
         generation += 1
         let current = generation
+        let blocks = lists.isEmpty
+        if blocks {
+            loading += 1
+            usePrevious(than: identifiers, in: store)
+        }
         for (file, identifier) in zip(files, identifiers) {
             compile(file, identifier, in: store) { [weak self] list in
                 list.map { compiled.append($0) }
                 pending -= 1
                 guard pending == 0 else { return }
                 self?.replace(with: compiled, keeping: identifiers, in: store, current: current)
+                if blocks { self?.finishLoading() }
             }
         }
+    }
+
+    private func usePrevious(than identifiers: [String], in store: WKContentRuleListStore) {
+        store.getAvailableContentRuleListIdentifiers { [weak self] available in
+            let available = Set(available ?? [])
+            guard !available.isSuperset(of: identifiers) else { return }
+            var previous: [WKContentRuleList] = []
+            var pending = available.count
+            for identifier in available {
+                store.lookUpContentRuleList(forIdentifier: identifier) { list, _ in
+                    list.map { previous.append($0) }
+                    pending -= 1
+                    guard pending == 0, let self, self.lists.isEmpty, !previous.isEmpty else { return }
+                    self.use(previous)
+                    self.releaseWaiting()
+                }
+            }
+        }
+    }
+
+    private func use(_ lists: [WKContentRuleList]) {
+        self.lists = lists
+        content.removeAllContentRuleLists()
+        if enabled { lists.forEach(content.add) }
     }
 
     private func compile(_ file: URL, _ identifier: String, in store: WKContentRuleListStore, then done: @escaping (WKContentRuleList?) -> Void) {
@@ -119,17 +148,21 @@ final class AdBlockModule: BrowserModule {
 
     private func replace(with compiled: [WKContentRuleList], keeping identifiers: [String], in store: WKContentRuleListStore, current: Int) {
         if current == generation {
-            lists = compiled
-            content.removeAllContentRuleLists()
-            if enabled { lists.forEach(content.add) }
+            use(compiled)
             store.getAvailableContentRuleListIdentifiers { available in
                 for stale in available ?? [] where !identifiers.contains(stale) {
                     store.removeContentRuleList(forIdentifier: stale) { _ in }
                 }
             }
         }
+    }
+
+    private func finishLoading() {
         loading -= 1
-        guard loading == 0 else { return }
+        if loading == 0 { releaseWaiting() }
+    }
+
+    private func releaseWaiting() {
         waiting.forEach { $0() }
         waiting = []
     }
