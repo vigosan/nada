@@ -4,10 +4,16 @@ import Testing
 import WebKit
 @testable import Nada
 
+@MainActor
+private final class Edits {
+    weak var lab: Lab?
+}
+
 @Suite("Cerrar no se lleva por delante algo a medio escribir", .serialized)
 @MainActor
 struct ClosingTests {
     private let guarded = "<input id=a><script>onbeforeunload = (event) => { event.preventDefault(); return 'x' }</script>"
+    private let willing = "<input id=a><script>onbeforeunload = () => {}</script>"
     private let write = "a.focus(); document.execCommand('insertText', false, 'hola'); 0"
 
     private func texts(_ view: NSView?) -> [String] {
@@ -32,6 +38,22 @@ struct ClosingTests {
         return (lab, lab.page)
     }
 
+    private func labWithSomethingWritten(_ html: String) async throws -> (Lab, WKWebView) {
+        let edits = Edits()
+        let lab = Lab(modules: [PageEditsModule { edits.lab?.browser.edited($0) }])
+        edits.lab = lab
+        lab.browser.run(.newTab)
+        try await lab.show(html)
+        _ = try await lab.page.evaluateJavaScript(write)
+        try await lab.until("Nada se entera de lo escrito") { lab.browser.focusedPane?.hasEdits == true }
+        return (lab, lab.page)
+    }
+
+    private func hang(_ page: WKWebView, for milliseconds: Int) async throws {
+        page.evaluateJavaScript("const end = Date.now() + \(milliseconds); while (Date.now() < end); 0") { _, _ in }
+        try await Task.sleep(for: .milliseconds(200))
+    }
+
     @Test("una página normal se cierra al instante, sin preguntar")
     func ordinaryPagesCloseAtOnce() async throws {
         let (lab, page) = try await labWithTwoTabs("hola")
@@ -41,8 +63,7 @@ struct ClosingTests {
 
     @Test("con algo sin guardar pregunta: quedarse lo conserva, salir cierra")
     func unsavedWorkIsAskedAbout() async throws {
-        let (lab, page) = try await labWithTwoTabs(guarded)
-        _ = try await page.evaluateJavaScript(write)
+        let (lab, page) = try await labWithSomethingWritten(guarded)
         lab.browser.run(.closeTab)
         try await lab.until("pregunta") { asks(lab) }
         try press(lab, 1)
@@ -58,8 +79,7 @@ struct ClosingTests {
 
     @Test("tardar en contestar no cierra la pestaña")
     func waitingForAnAnswerKeepsTheTab() async throws {
-        let (lab, page) = try await labWithTwoTabs(guarded)
-        _ = try await page.evaluateJavaScript(write)
+        let (lab, page) = try await labWithSomethingWritten(guarded)
         lab.browser.run(.closeTab)
         try await lab.until("pregunta") { asks(lab) }
         try await Task.sleep(for: .milliseconds(1300))
@@ -91,6 +111,57 @@ struct ClosingTests {
         lab.browser.run(.closeTab)
         try await lab.until("se cierra") { lab.browser.pane(for: page) == nil }
         #expect(ContinuousClock.now - start < .seconds(2))
+    }
+
+    @Test("una página ocupada un momento contesta ella: si no pone pegas se cierra sin preguntar", arguments: [true, false])
+    func brieflyBusyPagesAnswerThemselves(objects: Bool) async throws {
+        let (lab, page) = try await labWithSomethingWritten(objects ? guarded : willing)
+        try await hang(page, for: 700)
+        lab.browser.run(.closeTab)
+        try await lab.until("contesta") { asks(lab) || lab.browser.pane(for: page) == nil }
+        #expect(asks(lab) == objects)
+        #expect((lab.browser.pane(for: page) != nil) == objects)
+    }
+
+    @Test("si la página no contesta pero hay algo escrito, pregunta Nada: salir cierra sin esperarla")
+    func hungPagesWithEditsAsk() async throws {
+        let (lab, page) = try await labWithSomethingWritten(guarded)
+        try await hang(page, for: 4000)
+        lab.browser.run(.closeTab)
+        try await lab.until("pregunta") { asks(lab) }
+        #expect(lab.browser.pane(for: page) != nil)
+        try press(lab, 0)
+        try await lab.until("se cierra") { lab.browser.pane(for: page) == nil }
+    }
+
+    @Test("quedarse vale aunque la página conteste tarde, y no se pregunta dos veces", arguments: [true, false])
+    func stayingOutlivesALateAnswer(objects: Bool) async throws {
+        let (lab, page) = try await labWithSomethingWritten(objects ? guarded : willing)
+        try await hang(page, for: 2500)
+        lab.browser.run(.closeTab)
+        try await lab.until("pregunta") { asks(lab) }
+        try press(lab, 1)
+        try await lab.until("se quita la pregunta") { lab.browser.window.attachedSheet == nil }
+        #expect(try await page.evaluateJavaScript("a.value") as? String == "hola")
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(lab.browser.pane(for: page) != nil)
+        #expect(!asks(lab))
+    }
+
+    @Test("si la página contesta con la pregunta abierta, una sola respuesta sirve para las dos")
+    func oneAnswerIsEnough() async throws {
+        let (lab, page) = try await labWithSomethingWritten(guarded)
+        try await hang(page, for: 2000)
+        lab.browser.run(.closeTab)
+        try await lab.until("pregunta") { asks(lab) }
+        try await Task.sleep(for: .milliseconds(1800))
+        try press(lab, 1)
+        try await lab.until("se quita la pregunta") { lab.browser.window.attachedSheet == nil }
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(!asks(lab))
+        #expect(try await page.evaluateJavaScript("a.value") as? String == "hola")
+        lab.browser.run(.closeTab)
+        try await lab.until("al cerrar otra vez vuelve a preguntar") { asks(lab) }
     }
 
     @Test("seguir un enlace con algo sin guardar también pregunta, y quedarse deja la pestaña como estaba")

@@ -85,6 +85,13 @@ extension Strings {
     public static let leave = Text(en: "Leave", es: "Salir")
     public static let stay = Text(en: "Stay", es: "Quedarse")
 
+    public static func silentPageDetail(_ site: String) -> Text {
+        Text(
+            en: "\(site) isn't responding, and what you typed there could be lost.",
+            es: "\(site) no responde y lo que has escrito ahí se puede perder."
+        )
+    }
+
     public static func unsavedChangesDetail(_ site: String) -> Text {
         Text(
             en: "\(site) says there are changes that haven't been saved.",

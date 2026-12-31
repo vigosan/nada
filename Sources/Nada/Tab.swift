@@ -36,6 +36,9 @@ final class Pane: NSObject {
     var hasMedia = false
     var hasEdits = false
     var isClosing = false
+    var isAskedToLeave = false
+    var isSilent = false
+    var replyToPage: (@MainActor @Sendable (Bool) -> Void)?
     var lastSeen = ProcessInfo.processInfo.systemUptime
     var isGuide = false
     var questions: [Question] = []

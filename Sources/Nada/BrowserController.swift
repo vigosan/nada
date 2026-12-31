@@ -801,7 +801,8 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
     }
 
     func webViewDidClose(_ webView: WKWebView) {
-        pane(for: webView).map(close)
+        guard let pane = pane(for: webView) else { return }
+        pane.isClosing && pane.hasEdits ? closeOnceItAnswers(pane) : close(pane)
     }
 
     @discardableResult
