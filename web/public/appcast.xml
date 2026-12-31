@@ -4,6 +4,8 @@
         <title>Nada</title>
         <item>
             <title>0.2.0</title>
+            <description xml:lang="en"><![CDATA[<p>This version fixes several security problems, so update as soon as you can. A website can no longer open tabs without a click, press the Vim shortcuts for you or reuse on another port a certificate you accepted. iCloud sync now starts turned off: if you were using it, turn it back on in the settings of each Mac. History is shared only if you ask for it separately.</p><p>An unexpected quit no longer loses your tabs. Nada asks before closing a tab with unsaved changes and before clearing the history. Tabs you have not used for six hours stop taking up memory and come back when you pick them; change that with <code>suspend-tabs-after</code> in the config. A page's dialogs stay in its own tab.</p><p>⌘K searches better, answers at once even with a full history, and works with the mouse. It can also turn off the Vim shortcuts or the ad blocking on a single site. Email links open your mail app. Dividers can be dragged. Titles stay readable with many tabs open. Extensions update themselves.</p><p>From the terminal, <code>nada markdown</code> prints a tab as Markdown, and <code>nada mcp</code> lets an agent list and read your tabs. With <code>remote-control = read</code> other programs can read, but not open or run anything; it stays off until you turn it on.</p>]]></description>
+            <description xml:lang="es"><![CDATA[<p>Esta versión corrige varios fallos de seguridad: actualiza cuanto antes. Una web ya no puede abrir pestañas sin que hagas clic, pulsar los atajos Vim por ti ni reutilizar un certificado que aceptaste para otro puerto. La sincronización con iCloud viene apagada: si la usabas, vuelve a activarla en los ajustes de cada Mac. El historial se comparte solo si lo pides aparte.</p><p>Un cierre inesperado ya no pierde las pestañas. Nada pregunta antes de cerrar una pestaña con cambios sin guardar y antes de borrar el historial. Las pestañas que llevan seis horas sin usarse dejan de ocupar memoria y vuelven al elegirlas; se cambia con <code>suspend-tabs-after</code> en la configuración. Los avisos de una página se quedan en su pestaña.</p><p>⌘K busca mejor, responde al instante con el historial lleno y admite el ratón. Desde ahí también se apagan los atajos Vim o el bloqueo de anuncios en un solo sitio. Los enlaces de correo abren tu app de correo. Los divisores se arrastran. Con muchas pestañas se siguen leyendo los títulos. Las extensiones se actualizan solas.</p><p>Desde la terminal, <code>nada markdown</code> saca una pestaña como Markdown, y <code>nada mcp</code> deja que un agente liste y lea tus pestañas. Con <code>remote-control = read</code> otros programas pueden leer, pero no abrir ni ejecutar nada; sigue apagado hasta que lo enciendas.</p>]]></description>
             <pubDate>Thu, 31 Dec 2026 15:53:43 +0100</pubDate>
             <link>https://nada.vicent.io</link>
             <sparkle:version>270</sparkle:version>
@@ -13,6 +15,8 @@
         </item>
         <item>
             <title>0.1.8</title>
+            <description xml:lang="en"><![CDATA[<p>The ad blocking lists renew themselves every day. YouTube no longer shows ads in the sidebar, on the home page or in searches. Turning off ad blocking also turns off the fixes for YouTube and for cookie notices.</p>]]></description>
+            <description xml:lang="es"><![CDATA[<p>Las listas de bloqueo de anuncios se renuevan solas cada día. YouTube ya no muestra anuncios en la barra lateral, en la portada ni en las búsquedas. Al apagar el bloqueo de anuncios también se apagan los arreglos para YouTube y los avisos de cookies.</p>]]></description>
             <pubDate>Sun, 06 Dec 2026 22:29:05 +0100</pubDate>
             <link>https://nada.vicent.io</link>
             <sparkle:version>220</sparkle:version>
@@ -22,6 +26,8 @@
         </item>
         <item>
             <title>0.1.7</title>
+            <description xml:lang="en"><![CDATA[<p>Nada speaks English and Spanish and follows the system's language. The first time you open it, a guide teaches you the shortcuts by pressing the real keys. Reader mode with ⌥⌘R, from ⌘K or from the View menu. Camera and microphone are asked for once per site, can be allowed just this once, and ⌘K shows and forgets what you have allowed. Import bookmarks and history from Chrome, Brave, Arc, Edge and Safari from ⌘K. YouTube videos no longer come with ads.</p>]]></description>
+            <description xml:lang="es"><![CDATA[<p>Nada habla español e inglés y sigue el idioma del sistema. La primera vez que lo abres, una guía te enseña los atajos pulsando las teclas de verdad. Modo lectura con ⌥⌘R, desde ⌘K o desde el menú Ver. La cámara y el micrófono se piden una vez por web, se pueden permitir solo esta vez, y desde ⌘K ves y olvidas lo que has permitido. Importa marcadores e historial de Chrome, Brave, Arc, Edge y Safari desde ⌘K. Los vídeos de YouTube ya no traen anuncios.</p>]]></description>
             <pubDate>Sun, 06 Dec 2026 21:59:11 +0100</pubDate>
             <link>https://nada.vicent.io</link>
             <sparkle:version>8</sparkle:version>
@@ -31,6 +37,8 @@
         </item>
         <item>
             <title>0.1.1</title>
+            <description xml:lang="en"><![CDATA[<p>The first version notarized by Apple. It opens normally and updates itself.</p>]]></description>
+            <description xml:lang="es"><![CDATA[<p>Primera versión notarizada por Apple. Se abre con normalidad y se actualiza sola.</p>]]></description>
             <pubDate>Wed, 18 Nov 2026 08:29:57 +0100</pubDate>
             <link>https://nada.vicent.io</link>
             <sparkle:version>2</sparkle:version>
@@ -40,6 +48,8 @@
         </item>
         <item>
             <title>0.1.0</title>
+            <description xml:lang="en"><![CDATA[<p>The first test version. Signed with Developer ID but not yet notarized by Apple: the first time you open it, allow it in System Settings › Privacy &amp; Security › Open Anyway.</p>]]></description>
+            <description xml:lang="es"><![CDATA[<p>Primera versión de prueba. Firmada con Developer ID pero todavía sin notarizar por Apple: al abrirla por primera vez hay que permitirla en Ajustes del Sistema › Privacidad y seguridad › Abrir igualmente.</p>]]></description>
             <pubDate>Wed, 18 Nov 2026 08:17:21 +0100</pubDate>
             <link>https://nada.vicent.io</link>
             <sparkle:version>1</sparkle:version>

@@ -19,7 +19,7 @@ const en = {
   other: "es" as Lang,
   switchLabel: "Español",
   theme: { system: "Theme: system", light: "Theme: light", dark: "Theme: dark" },
-  routes: { home: "/", privacy: "/privacy", support: "/support", stats: "/stats" },
+  routes: { home: "/", privacy: "/privacy", support: "/support", stats: "/stats", changelog: "/changelog" },
   meta: {
     title: "Nada: a browser with nothing on it",
     description:
@@ -231,7 +231,8 @@ const en = {
     ],
     error: "The figures could not be loaded. Try reloading the page.",
   },
-  footer: { privacy: "Privacy", support: "Support", stats: "Stats", github: "GitHub", by: "Made by" },
+  changelog: { title: "What's new" },
+  footer: { changelog: "What's new", privacy: "Privacy", support: "Support", stats: "Stats", github: "GitHub", by: "Made by" },
 };
 
 export type Content = typeof en;
@@ -241,7 +242,7 @@ const es: Content = {
   other: "en",
   switchLabel: "English",
   theme: { system: "Tema: sistema", light: "Tema: claro", dark: "Tema: oscuro" },
-  routes: { home: "/es", privacy: "/es/privacidad", support: "/es/soporte", stats: "/es/estadisticas" },
+  routes: { home: "/es", privacy: "/es/privacidad", support: "/es/soporte", stats: "/es/estadisticas", changelog: "/es/novedades" },
   meta: {
     title: "Nada: un navegador sin nada",
     description:
@@ -453,7 +454,8 @@ const es: Content = {
     ],
     error: "No se han podido cargar las cifras. Prueba a recargar la página.",
   },
-  footer: { privacy: "Privacidad", support: "Soporte", stats: "Estadísticas", github: "GitHub", by: "Hecho por" },
+  changelog: { title: "Novedades" },
+  footer: { changelog: "Novedades", privacy: "Privacidad", support: "Soporte", stats: "Estadísticas", github: "GitHub", by: "Hecho por" },
 };
 
 export const content: Record<Lang, Content> = { en, es };

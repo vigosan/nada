@@ -31,6 +31,9 @@ export function Page({ c, current, children }: { c: Content; current: Route; chi
       </header>
       <main className="flex flex-1 flex-col gap-20 lg:gap-28">{children}</main>
       <footer className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+        <Link data-testid="footer-changelog" href={c.routes.changelog} className={quiet}>
+          {c.footer.changelog}
+        </Link>
         <Link href={c.routes.privacy} className={quiet}>
           {c.footer.privacy}
         </Link>

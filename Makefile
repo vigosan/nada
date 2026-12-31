@@ -10,7 +10,7 @@ SIGN := --force --timestamp --options runtime --sign "$(SIGN_ID)"
 RELEASES := https://github.com/vigosan/nada/releases/download
 LISTS := .build/lists/easylist.txt .build/lists/easyprivacy.txt .build/lists/annoyances.txt .build/lists/spanish.txt
 
-.PHONY: build test run filters app archive notarize appcast web web-dev
+.PHONY: build test run filters app notes archive notarize appcast web web-dev
 
 build:
 	swift build -c release
@@ -52,7 +52,11 @@ app:
 	codesign $(SIGN) $(SPARKLE)
 	codesign $(SIGN) --entitlements App/Nada.entitlements $(APP)
 
-archive: app
+notes:
+	mkdir -p dist
+	node web/notes.ts $(VERSION) > dist/notes.md
+
+archive: notes app
 	rm -rf dist/release
 	mkdir -p dist/release
 	ditto -c -k --keepParent $(APP) dist/release/Nada.zip
@@ -63,8 +67,9 @@ notarize: archive
 	rm dist/release/Nada.zip
 	ditto -c -k --keepParent $(APP) dist/release/Nada.zip
 
-appcast:
+appcast: notes
 	.build/artifacts/sparkle/Sparkle/bin/generate_appcast --download-url-prefix "$(RELEASES)/v$(VERSION)/" --link https://nada.vicent.io -o web/public/appcast.xml dist/release
+	node web/notes.ts web/public/appcast.xml
 
 web:
 	cd web && npm ci && npm test && npm run build
