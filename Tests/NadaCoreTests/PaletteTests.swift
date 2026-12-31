@@ -12,6 +12,16 @@ struct PaletteTests {
         #expect(items.map(\.action).contains(.toggleDevTools))
     }
 
+    @Test("buscar «historia» no deja el borrado del historial bajo el intro: lo que destruye solo va primero si se escribe su nombre")
+    func destructiveCommandsNeverBeatASearch() {
+        let search = PaletteAction.open(AddressResolver.url(for: "historia")!)
+        let items = Palette.items(query: "historia", tabTitles: [], language: .es).map(\.action)
+        #expect(items.first != .clearHistory)
+        #expect(items.firstIndex(of: search)! < items.firstIndex(of: .clearHistory)!)
+        #expect(Palette.items(query: "cookies", tabTitles: [], language: .en).last?.action == .clearSiteData)
+        #expect(Palette.items(query: "Borrar hist", tabTitles: [], language: .es).first?.action == .clearHistory)
+    }
+
     @Test("el archivo de configuración se abre desde la paleta, sin tener que recordar en qué carpeta vive")
     func configFileOpensFromThePalette() {
         let items = Palette.items(query: "archivo de configuración", tabTitles: [], language: .es)

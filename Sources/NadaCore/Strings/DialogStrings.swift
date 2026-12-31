@@ -45,6 +45,11 @@ extension Strings {
         en: "You will be signed out everywhere and what sites have saved on this Mac will be deleted.",
         es: "Se cerrarán todas tus sesiones y se borrará lo que los sitios han guardado en este Mac."
     )
+    public static let clearHistoryQuestion = Text(en: "Clear the history?", es: "¿Borrar el historial?")
+    public static let clearHistoryDetail = Text(
+        en: "The pages you have visited and the closed tabs that can be reopened will be forgotten. This can't be undone.",
+        es: "Se olvidarán las páginas que has visitado y las pestañas cerradas que se pueden reabrir. No se puede deshacer."
+    )
     public static let clear = Text(en: "Clear", es: "Borrar")
     public static let theFile = Text(en: "the file", es: "el archivo")
     public static let downloadsWillBeCancelled = Text(en: "If you quit now they will be cancelled.", es: "Si sales ahora se cancelarán.")

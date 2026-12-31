@@ -64,6 +64,10 @@ public enum PaletteAction: Equatable, Sendable {
     case openGuide
     case openPermissions
     case forgetPermission(String, CaptureDevice)
+
+    var destroysData: Bool {
+        self == .clearHistory || self == .clearSiteData
+    }
 }
 
 public enum SettingsSection: Equatable, Sendable {
@@ -127,7 +131,9 @@ public enum Palette {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let commands = commands(tabTitles: tabTitles, activeTab: activeTab, moduleCommands: moduleCommands, bindings: bindings, language: language)
         guard !text.isEmpty, let url = AddressResolver.url(for: text, searchEngine: searchEngine) else { return commands }
-        let matches = matching(commands, text)
+        let found = matching(commands, text)
+        let risky = found.filter { $0.action.destroysData && !starts($0.title, with: text) }
+        let matches = found.filter { !risky.contains($0) }
         let marked = Array(bookmarks.matches(for: text).prefix(5))
         let visited = history.matches(for: text)
         let unmarked: (HistoryEntry) -> Bool = { entry in !marked.contains { $0.url == entry.url } }
@@ -135,9 +141,9 @@ public enum Palette {
         let weak = visited.weak.filter(unmarked).map(item)
         let starred = marked.map { starredItem(for: $0, language) }
         if AddressResolver.isAddress(text) {
-            return strong + [PaletteItem(title: Strings.open(text)[language], shortcut: "↵", action: .open(url))] + starred + matches + weak
+            return strong + [PaletteItem(title: Strings.open(text)[language], shortcut: "↵", action: .open(url))] + starred + matches + weak + risky
         }
-        return strong + starred + matches + weak + [PaletteItem(title: Strings.search(text)[language], shortcut: "↵", action: .open(url))]
+        return strong + starred + matches + weak + [PaletteItem(title: Strings.search(text)[language], shortcut: "↵", action: .open(url))] + risky
     }
 
     public static func window(selected: Int, count: Int, size: Int) -> Range<Int> {
@@ -284,6 +290,10 @@ public enum Palette {
 
     private static func matching(_ items: [PaletteItem], _ text: String) -> [PaletteItem] {
         items.filter { $0.title.range(of: text, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+    }
+
+    private static func starts(_ title: String, with text: String) -> Bool {
+        title.range(of: text, options: [.caseInsensitive, .diacriticInsensitive, .anchored]) != nil
     }
 
     private static func commands(

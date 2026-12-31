@@ -28,6 +28,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
     var onChangeSetting: () -> Void = {}
     var onNewWindow: (Bool) -> Void = { _ in }
     var onClose: () -> Void = {}
+    var onClearHistory: () -> Void = {}
     let isPrivate: Bool
     private let restores: Bool
     private lazy var privateStore = WKWebsiteDataStore.nonPersistent()
@@ -367,6 +368,10 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         onClose()
     }
 
+    func forgetClosedPages() {
+        closedPages = []
+    }
+
     func saveState() {
         library.saveHistory()
         guard config.restoresWindows, !isPrivate else { return }
@@ -573,7 +578,14 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         case .reloadConfig:
             onReloadConfig()
         case .clearHistory:
-            library.clearHistory(at: Date())
+            ask(
+                Strings.clearHistoryQuestion[appLanguage],
+                detail: Strings.clearHistoryDetail[appLanguage],
+                buttons: [Strings.clear[appLanguage], Strings.cancel[appLanguage]]
+            ) { [weak self] response in
+                guard response == .alertFirstButtonReturn else { return }
+                self?.onClearHistory()
+            }
         case .makeDefaultBrowser:
             NSWorkspace.shared.setDefaultApplication(at: Bundle.main.bundleURL, toOpenURLsWithScheme: "http") { [weak self] error in
                 guard let error else { return }

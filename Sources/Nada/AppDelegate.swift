@@ -78,6 +78,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self else { return }
             openWindow(loadConfig(), isPrivate: isPrivate, restores: false)
         }
+        browser.onClearHistory = { [weak self] in
+            guard let self else { return }
+            library.clearHistory(at: Date())
+            browsers.forEach { $0.forgetClosedPages() }
+        }
         browser.onClose = { [weak self, unowned browser] in
             guard let self, browsers.count > 1 else { return }
             browser.saveState()
