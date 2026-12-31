@@ -81,6 +81,13 @@ extension Strings {
         Text(en: "There is no app for \(scheme): links", es: "No hay ninguna app para los enlaces \(scheme):")
     }
 
+    public static func forbiddenPort(_ port: Int) -> Text {
+        Text(
+            en: "Port \(port) is reserved for other services, so web pages can't use it.",
+            es: "El puerto \(port) está reservado para otros servicios y las webs no pueden usarlo."
+        )
+    }
+
     public static func cannotOpen(_ site: String) -> Text {
         Text(en: "Can't open \(site)", es: "No se puede abrir \(site)")
     }

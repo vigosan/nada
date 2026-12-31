@@ -24,9 +24,8 @@ extension BrowserController: WKNavigationDelegate {
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        guard let pane = pane(for: webView), let url = pane.address else { return }
-        pane.failedURL = url
-        webView.loadHTMLString(ErrorPage.html(url: url, reason: Strings.pageClosedUnexpectedly[appLanguage], language: appLanguage), baseURL: nil)
+        guard let url = pane(for: webView)?.address else { return }
+        showFailure(of: url, reason: Strings.pageClosedUnexpectedly[appLanguage], in: webView)
     }
 
     func webView(
@@ -47,6 +46,10 @@ extension BrowserController: WKNavigationDelegate {
             openOutside(url, asked: navigationAction, in: webView)
             return
         }
+        if let url = navigationAction.request.url, ForbiddenPort.stops(url), navigationAction.targetFrame?.isMainFrame != false {
+            decisionHandler(.cancel, preferences)
+            return showFailure(of: url, reason: Strings.forbiddenPort(url.port ?? 0)[appLanguage], in: webView)
+        }
         let newTab = navigationAction.navigationType == .linkActivated && LinkClick.opensNewTab(
             command: navigationAction.modifierFlags.contains(.command),
             button: navigationAction.buttonNumber
@@ -56,7 +59,9 @@ extension BrowserController: WKNavigationDelegate {
             decisionHandler(.cancel, preferences)
             return
         }
-        if navigationAction.targetFrame?.isMainFrame != false { prepare(preferences, for: navigationAction.request.url) }
+        if navigationAction.targetFrame?.isMainFrame != false {
+            prepare(preferences, for: navigationAction.request.url)
+        }
         decisionHandler(navigationAction.shouldPerformDownload ? .download : .allow, preferences)
     }
 
@@ -241,7 +246,11 @@ extension BrowserController: WKNavigationDelegate {
         let interrupted = error.domain == "WebKitErrorDomain" && error.code == 102
         guard error.code != NSURLErrorCancelled, !interrupted,
               let url = error.userInfo[NSURLErrorFailingURLErrorKey] as? URL ?? webView.url else { return }
+        showFailure(of: url, reason: error.localizedDescription, in: webView)
+    }
+
+    private func showFailure(of url: URL, reason: String, in webView: WKWebView) {
         pane(for: webView)?.failedURL = url
-        webView.loadHTMLString(ErrorPage.html(url: url, reason: error.localizedDescription, language: appLanguage), baseURL: nil)
+        webView.loadHTMLString(ErrorPage.html(url: url, reason: reason, language: appLanguage, colors: Theme.colors), baseURL: nil)
     }
 }

@@ -1,20 +1,20 @@
 import Foundation
 
 public enum ErrorPage {
-    public static func html(url: URL, reason: String, language: Language) -> String {
+    public static func html(url: URL, reason: String, language: Language, colors: ThemeColors) -> String {
         let heading = escape(Strings.cannotOpen(url.host() ?? url.absoluteString)[language])
         return """
         <!doctype html>
         <html lang="\(language.rawValue)">
         <meta charset="utf-8">
-        <meta name="color-scheme" content="dark">
+        <meta name="color-scheme" content="\(colors.isDark ? "dark" : "light")">
         <title>\(heading)</title>
         <style>
-          body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #1b1c27; color: #a3a7c2; font: 15px/1.6 -apple-system, sans-serif; }
+          body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: \(colors.background.hex); color: \(colors.dim.hex); font: 15px/1.6 -apple-system, sans-serif; }
           main { max-width: 32rem; padding: 2rem; }
-          h1 { margin: 0 0 .5rem; color: #cdd0e6; font-size: 1.4rem; }
+          h1 { margin: 0 0 .5rem; color: \(colors.foreground.hex); font-size: 1.4rem; }
           p { margin: 0 0 1.25rem; }
-          a { color: #6cc4f2; }
+          a { color: \(colors.accent.hex); }
         </style>
         <main>
           <h1>\(heading)</h1>
@@ -29,6 +29,19 @@ public enum ErrorPage {
             .replacingOccurrences(of: "<", with: "&lt;")
             .replacingOccurrences(of: ">", with: "&gt;")
             .replacingOccurrences(of: "\"", with: "&quot;")
+    }
+}
+
+public enum ForbiddenPort {
+    private static let ports: Set<Int> = [
+        0, 1, 7, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 25, 37, 42, 43, 53, 69, 77, 79, 87, 95, 101, 102, 103, 104, 109, 110, 111,
+        113, 115, 117, 119, 123, 135, 137, 139, 143, 161, 179, 389, 427, 465, 512, 513, 514, 515, 526, 530, 531, 532, 540, 548,
+        554, 556, 563, 587, 601, 636, 989, 990, 993, 995, 1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566,
+        6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080,
+    ]
+
+    public static func stops(_ url: URL) -> Bool {
+        ["http", "https"].contains(url.scheme?.lowercased()) && url.port.map(ports.contains) ?? false
     }
 }
 

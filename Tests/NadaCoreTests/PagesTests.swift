@@ -6,7 +6,7 @@ import Testing
 struct PagesTests {
     @Test("un fallo de carga dice qué sitio falló y por qué, y ofrece reintentar")
     func errorPageExplainsTheFailure() {
-        let html = ErrorPage.html(url: URL(string: "https://example.invalid/pagina")!, reason: "No se encuentra el servidor.", language: .es)
+        let html = ErrorPage.html(url: URL(string: "https://example.invalid/pagina")!, reason: "No se encuentra el servidor.", language: .es, colors: .fallback)
         #expect(html.contains("example.invalid"))
         #expect(html.contains("No se encuentra el servidor."))
         #expect(html.contains("href=\"https://example.invalid/pagina\""))
@@ -14,14 +14,29 @@ struct PagesTests {
 
     @Test("el texto del error no puede colar HTML en la página de aviso")
     func errorPageEscapesItsText() {
-        let html = ErrorPage.html(url: URL(string: "https://example.com/?a=%22%3E%3Cb%3E")!, reason: "<script>alert(1)</script>", language: .es)
+        let html = ErrorPage.html(url: URL(string: "https://example.com/?a=%22%3E%3Cb%3E")!, reason: "<script>alert(1)</script>", language: .es, colors: .fallback)
         #expect(!html.contains("<script>alert(1)</script>"))
         #expect(html.contains("&lt;script&gt;"))
     }
 
+    @Test("la página de error viste el tema elegido: con uno claro no deslumbra al revés")
+    func errorPageFollowsTheTheme() throws {
+        let light = try #require(ThemeColors(ghostty: "background = #ffffff\nforeground = #1f2328\npalette = 4=#0969da"))
+        let html = ErrorPage.html(url: URL(string: "https://example.invalid/")!, reason: "x", language: .es, colors: light)
+        #expect(html.contains("content=\"light\""))
+        for color in ["#ffffff", "#1f2328", "#0969da"] { #expect(html.contains(color)) }
+        #expect(!html.contains("#1b1c27"))
+    }
+
+    @Test("los puertos que WebKit no abre se reconocen antes de cargar, porque no avisa cuando se niega")
+    func forbiddenPortsAreKnown() {
+        for address in ["http://127.0.0.1:1/", "https://nas:22/", "http://nas:6000/"] { #expect(ForbiddenPort.stops(URL(string: address)!)) }
+        for address in ["http://nas:8080/", "https://nada.vicent.io/", "http://localhost:3000/"] { #expect(!ForbiddenPort.stops(URL(string: address)!)) }
+    }
+
     @Test("la página de error habla inglés a quien usa Nada en inglés, y sigue sin dejar pasar HTML de la dirección")
     func errorPageIsWrittenInEnglish() {
-        let html = ErrorPage.html(url: URL(string: "https://example.invalid/?a=%3Cb%3E")!, reason: "<script>", language: .en)
+        let html = ErrorPage.html(url: URL(string: "https://example.invalid/?a=%3Cb%3E")!, reason: "<script>", language: .en, colors: .fallback)
         #expect(html.contains("<h1>Can't open example.invalid</h1>"))
         #expect(html.contains(">Retry</a>"))
         #expect(html.contains("lang=\"en\""))
