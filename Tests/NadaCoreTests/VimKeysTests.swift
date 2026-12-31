@@ -19,17 +19,17 @@ struct VimKeysTests {
     private let messages = Messages()
     private let hintMessages = Messages()
 
-    private func page(_ body: String, except sites: [String] = []) async throws -> WKWebView {
+    private func page(_ body: String, except sites: [String] = [], head: String = "", world: WKContentWorld = .page) async throws -> WKWebView {
         let configuration = WKWebViewConfiguration()
-        configuration.userContentController.add(messages, name: VimKeys.openInPaneMessage)
-        configuration.userContentController.add(hintMessages, name: VimKeys.hintsMessage)
+        configuration.userContentController.add(messages, contentWorld: world, name: VimKeys.openInPaneMessage)
+        configuration.userContentController.add(hintMessages, contentWorld: world, name: VimKeys.hintsMessage)
         configuration.userContentController.addUserScript(
-            WKUserScript(source: VimKeys.script(except: sites), injectionTime: .atDocumentEnd, forMainFrameOnly: true)
+            WKUserScript(source: VimKeys.script(except: sites), injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: world)
         )
         let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 800, height: 600), configuration: configuration)
         let window = NSWindow(contentRect: webView.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = webView
-        webView.loadHTMLString("<body style='margin:0'>\(body)</body>", baseURL: URL(string: "https://example.com/"))
+        webView.loadHTMLString("<head>\(head)</head><body style='margin:0'>\(body)</body>", baseURL: URL(string: "https://example.com/"))
         while webView.isLoading { try await Task.sleep(for: .milliseconds(20)) }
         return webView
     }
@@ -64,6 +64,15 @@ struct VimKeysTests {
         _ = try await webView.evaluateJavaScript(VimKeys.setEnabled(true))
         try await press("f", in: webView)
         #expect(try await evaluate("document.querySelector('#nada-hints') !== null", in: webView) == true)
+    }
+
+    @Test("las etiquetas se ven igual en una web que prohíbe los estilos ajenos", arguments: [false, true])
+    func hintsSurviveAStrictPolicy(isolated: Bool) async throws {
+        let policy = "<meta http-equiv='Content-Security-Policy' content=\"default-src 'none'\">"
+        let webView = try await page(links, head: policy, world: isolated ? .defaultClient : .page)
+        try await press("f", in: webView)
+        let position: String? = try await evaluate("getComputedStyle(document.querySelector('#nada-hints').shadowRoot.querySelector('span')).position", in: webView)
+        #expect(position == "fixed")
     }
 
     @Test("una página no puede pulsar las teclas por su cuenta: así abría paneles y pestañas sin que nadie tocara el teclado")

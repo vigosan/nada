@@ -83,12 +83,13 @@ public enum VimKeys {
         host.id = "nada-hints";
         host.style.cssText = "position:fixed;inset:0;z-index:2147483647;pointer-events:none";
         const root = host.attachShadow({ mode: "open" });
-        const style = document.createElement("style");
-        style.textContent =
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(
           "span{position:fixed;font:700 10px/1.3 ui-monospace,Menlo,monospace;text-transform:uppercase;" +
           "color:#13141c;background:#6cc4f2;border-radius:2px;padding:0 3px;box-shadow:0 0 0 1px rgba(19,20,28,.4)}" +
-          "span[hidden]{display:none}";
-        root.append(style);
+          "span[hidden]{display:none}"
+        );
+        root.adoptedStyleSheets = [sheet];
         const names = labels(targets.length);
         document.documentElement.append(host);
         const placed = [];
