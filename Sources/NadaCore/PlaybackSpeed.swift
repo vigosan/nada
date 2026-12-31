@@ -6,6 +6,7 @@ public enum PlaybackSpeed {
           const video = [...document.querySelectorAll("video")].filter(v => area(v) > 0).sort((a, b) => area(b) - area(a))[0];
           if (!video) return "none";
           video.playbackRate = Math.min(4, Math.max(0.25, Math.round((video.playbackRate + \#(step)) * 4) / 4));
+          video.defaultPlaybackRate = video.playbackRate;
           const label = video.playbackRate + "×";
           let badge = document.getElementById("nada-playback-speed");
           if (!badge) {

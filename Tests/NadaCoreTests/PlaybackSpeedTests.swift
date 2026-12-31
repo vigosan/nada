@@ -56,6 +56,17 @@ struct PlaybackSpeedTests {
         #expect(try await webView.evaluateJavaScript("document.body.innerText.includes('1.5×')") as? Bool == true)
     }
 
+    @Test("la velocidad se mantiene al pasar al siguiente vídeo en el mismo reproductor, como en una lista de reproducción")
+    func speedSurvivesTheNextVideo() async throws {
+        let webView = try await page(videos)
+        _ = try await change(webView, by: 0.25, times: 4)
+        _ = try await webView.evaluateJavaScript("big.load(); 0")
+        #expect(try await rate(webView, "big") == 2)
+        _ = try await change(webView, by: -0.25, times: 4)
+        _ = try await webView.evaluateJavaScript("big.load(); 0")
+        #expect(try await rate(webView, "big") == 1)
+    }
+
     @Test("sin vídeo en la página no hace nada")
     func withoutVideoNothingHappens() async throws {
         let webView = try await page("<p>texto</p>")
