@@ -132,6 +132,34 @@ struct PaletteTests {
         #expect(items.map(\.action) == [.open(URL(string: "https://example.com")!)])
     }
 
+    @Test("con muchas pestañas parecidas la búsqueda sigue a la vista, y las demás pestañas quedan debajo")
+    func searchStaysVisible() {
+        let search = PaletteAction.open(AddressResolver.url(for: "informe")!)
+        let items = Palette.items(query: "informe", tabTitles: Array(repeating: "Informe", count: 50), language: .es).map(\.action)
+        #expect(items.firstIndex(of: search) == Palette.visibleRows - 1)
+        #expect(items.count == 51)
+    }
+
+    @Test("una orden se encuentra también por su nombre en inglés o el del archivo de configuración", arguments: [
+        ("new tab", Language.es, PaletteAction.newTab), ("new_tab", .es, .newTab), ("recargar", .en, .reload), ("dev_too", .es, .toggleDevTools),
+    ])
+    func commandsAreFoundByTheirOtherNames(query: String, language: Language, action: PaletteAction) {
+        #expect(Palette.items(query: query, tabTitles: [], language: language).first?.action == action)
+    }
+
+    @Test("las palabras valen en cualquier orden, pero sin quitarle el intro a la búsqueda")
+    func looseWordsComeAfterTheSearch() {
+        let items = Palette.items(query: "izquierda pestaña", tabTitles: [], language: .es).map(\.action)
+        #expect(items == [.open(AddressResolver.url(for: "izquierda pestaña")!), .moveTab(forward: false)])
+        let shortcuts = Palette.settingsItems(query: "izquierda pestaña", settings: [], language: .es)
+        #expect(shortcuts.map(\.title) == ["Mover pestaña a la izquierda"])
+    }
+
+    @Test("una letra o dos no sacan órdenes por su nombre en otro idioma: serían resultados sin explicación")
+    func shortTextsDoNotMatchOtherNames() {
+        #expect(!Palette.items(query: "ne", tabTitles: [], language: .es).map(\.action).contains(.newTab))
+    }
+
     @Test("un texto que coincide con una orden la ejecuta antes que buscarlo en la web")
     func commandBeatsSearch() {
         let items = Palette.items(query: "recar", tabTitles: [], language: .es)

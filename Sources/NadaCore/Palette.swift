@@ -114,9 +114,43 @@ public struct PaletteItem: Equatable {
     public let title: String
     public let shortcut: String
     public let action: PaletteAction
+    private let otherNames: [String]
+
+    public init(title: String, shortcut: String, action: PaletteAction, otherNames: [String] = []) {
+        self.title = title
+        self.shortcut = shortcut
+        self.action = action
+        self.otherNames = otherNames
+    }
+
+    init(_ command: Command, shortcut: String, action: PaletteAction, _ language: Language) {
+        self.init(
+            title: command.title[language],
+            shortcut: shortcut,
+            action: action,
+            otherNames: [command.name, command.name.replacingOccurrences(of: "_", with: " ")] + Language.allCases.map { command.title[$0] }
+        )
+    }
+
+    func matches(_ text: String) -> Bool {
+        title.contains(folded: text) || text.count > 2 && otherNames.contains { $0.contains(folded: text, anchored: true) }
+    }
+
+    func matchesWords(of text: String) -> Bool {
+        let words = text.split(whereSeparator: \.isWhitespace)
+        return words.count > 1 && words.allSatisfy { title.contains(folded: $0) }
+    }
+}
+
+private extension String {
+    func contains(folded text: some StringProtocol, anchored: Bool = false) -> Bool {
+        range(of: text, options: anchored ? [.caseInsensitive, .diacriticInsensitive, .anchored] : [.caseInsensitive, .diacriticInsensitive]) != nil
+    }
 }
 
 public enum Palette {
+    public static let visibleRows = 9
+
     public static func items(
         query: String,
         tabTitles: [String],
@@ -131,8 +165,9 @@ public enum Palette {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let commands = commands(tabTitles: tabTitles, activeTab: activeTab, moduleCommands: moduleCommands, bindings: bindings, language: language)
         guard !text.isEmpty, let url = AddressResolver.url(for: text, searchEngine: searchEngine) else { return commands }
-        let found = matching(commands, text)
-        let risky = found.filter { $0.action.destroysData && !starts($0.title, with: text) }
+        let found = commands.filter { $0.matches(text) }
+        let loose = commands.filter { !$0.matches(text) && $0.matchesWords(of: text) }
+        let risky = found.filter { $0.action.destroysData && !$0.title.contains(folded: text, anchored: true) }
         let matches = found.filter { !risky.contains($0) }
         let marked = Array(bookmarks.matches(for: text).prefix(5))
         let visited = history.matches(for: text)
@@ -150,9 +185,11 @@ public enum Palette {
             let completions = visited.strong.filter { unmarked($0) && $0.completes(url) }.map(item)
             let inside = strong.filter { !completions.contains($0) }
             let searching = AddressResolver.hasScheme(text) ? [] : [search]
-            return completions + [opening] + searching + inside + starred + matches + weak + risky
+            return completions + [opening] + searching + inside + starred + matches + weak + loose + risky
         }
-        return strong + starred + matches + weak + [search] + risky
+        let results = strong + starred + matches + weak
+        let shown = min(results.count, visibleRows - 1)
+        return results.prefix(shown) + [search] + results.dropFirst(shown) + loose + risky
     }
 
     public static func window(selected: Int, count: Int, size: Int) -> Range<Int> {
@@ -169,7 +206,7 @@ public enum Palette {
     ) -> [PaletteItem] {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let shortcut: (Command) -> PaletteItem = {
-            PaletteItem(title: $0.title[language], shortcut: bindings.label(for: $0.action), action: .editKeyBindings)
+            PaletteItem($0, shortcut: bindings.label(for: $0.action), action: .editKeyBindings, language)
         }
         let shortcuts = Command.all.map(shortcut)
         switch section {
@@ -298,11 +335,7 @@ public enum Palette {
     }
 
     private static func matching(_ items: [PaletteItem], _ text: String) -> [PaletteItem] {
-        items.filter { $0.title.range(of: text, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
-    }
-
-    private static func starts(_ title: String, with text: String) -> Bool {
-        title.range(of: text, options: [.caseInsensitive, .diacriticInsensitive, .anchored]) != nil
+        items.filter { $0.matches(text) } + items.filter { !$0.matches(text) && $0.matchesWords(of: text) }
     }
 
     private static func commands(
@@ -320,7 +353,7 @@ public enum Palette {
             default: true
             }
         }.map {
-            PaletteItem(title: $0.title[language], shortcut: bindings.label(for: $0.action), action: $0.action)
+            PaletteItem($0, shortcut: bindings.label(for: $0.action), action: $0.action, language)
         } + moduleCommands.map {
             PaletteItem(title: $0.title, shortcut: $0.shortcut, action: .module($0.id))
         }

@@ -11,6 +11,7 @@ final class PaletteView: NSVisualEffectView, NSTextFieldDelegate {
     private let rows = NSStackView()
     private var items: [PaletteItem] = []
     private var selected = 0
+    private var shown = 0..<0
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -97,6 +98,17 @@ final class PaletteView: NSVisualEffectView, NSTextFieldDelegate {
         return true
     }
 
+    @objc private func clicked(_ recognizer: NSClickGestureRecognizer) {
+        recognizer.view.flatMap(rows.arrangedSubviews.firstIndex).map(click)
+    }
+
+    func click(row: Int) {
+        let index = shown.lowerBound + row
+        guard shown.contains(index) else { return }
+        selected = index
+        onRun(items[index].action)
+    }
+
     private func move(by step: Int) {
         guard !items.isEmpty else { return }
         selected = (selected + step + items.count) % items.count
@@ -110,7 +122,8 @@ final class PaletteView: NSVisualEffectView, NSTextFieldDelegate {
 
     private func render() {
         rows.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        for index in Palette.window(selected: selected, count: items.count, size: 9) {
+        shown = Palette.window(selected: selected, count: items.count, size: Palette.visibleRows)
+        for index in shown {
             let item = items[index]
             let row = Theme.row(
                 title: item.title,
@@ -120,6 +133,7 @@ final class PaletteView: NSVisualEffectView, NSTextFieldDelegate {
                 inset: 10
             )
             row.translatesAutoresizingMaskIntoConstraints = false
+            row.addGestureRecognizer(NSClickGestureRecognizer(target: self, action: #selector(clicked(_:))))
             rows.addArrangedSubview(row)
             NSLayoutConstraint.activate([
                 row.heightAnchor.constraint(equalToConstant: 30),
