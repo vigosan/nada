@@ -38,6 +38,20 @@ public enum LinkClick {
     }
 }
 
+public enum OutsideLink {
+    private static let ownSchemes: Set<String> = [
+        "http", "https", "about", "data", "blob", "file", "javascript", "webkit-extension", "applewebdata",
+    ]
+
+    public static func leavesBrowser(_ url: URL?) -> Bool {
+        url?.scheme.map { !ownSchemes.contains($0.lowercased()) } ?? false
+    }
+
+    public static func asks(_ url: URL, byPerson: Bool) -> Bool {
+        !byPerson || url.scheme?.lowercased() != "mailto"
+    }
+}
+
 public enum ExtensionPage {
     public static func needsNormalPane(from page: URL?, to target: URL?) -> Bool {
         page?.scheme == "webkit-extension" && ["http", "https"].contains(target?.scheme)

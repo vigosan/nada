@@ -32,6 +32,7 @@ final class Pane: NSObject {
     var questions: [Question] = []
     var hasAsked = false
     var isSilenced = false
+    var refusedSchemes: Set<String> = []
 
     init(configuration: WKWebViewConfiguration, extensionPage: Bool = false) {
         configuration.preferences.enablePrivate("developerExtrasEnabled")

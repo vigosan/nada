@@ -69,6 +69,18 @@ extension Strings {
     )
     public static let couldNotInstallExtension = Text(en: "Couldn't install the extension", es: "No se pudo instalar la extensión")
 
+    public static func openInApp(_ app: String) -> Text {
+        Text(en: "Open \(app)?", es: "¿Abrir \(app)?")
+    }
+
+    public static func wantsToOpenApp(_ site: String) -> Text {
+        Text(en: "\(site) wants to open a link in this app.", es: "\(site) quiere abrir un enlace en esta app.")
+    }
+
+    public static func noAppForLink(_ scheme: String) -> Text {
+        Text(en: "There is no app for \(scheme): links", es: "No hay ninguna app para los enlaces \(scheme):")
+    }
+
     public static func cannotOpen(_ site: String) -> Text {
         Text(en: "Can't open \(site)", es: "No se puede abrir \(site)")
     }

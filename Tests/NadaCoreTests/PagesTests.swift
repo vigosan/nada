@@ -166,3 +166,26 @@ struct PagesTests {
         #expect(!trusted.trusts(Data([1]), host: "otro.local", port: 443))
     }
 }
+
+@Suite("Lo que WebKit no sabe abrir es de otra app")
+struct OutsideLinkTests {
+    @Test("el correo, el teléfono y las reuniones salen del navegador", arguments: ["mailto:a@b.es", "tel:123", "zoommtg://zoom.us", "MAILTO:a@b.es"])
+    func otherSchemesLeave(address: String) {
+        #expect(OutsideLink.leavesBrowser(URL(string: address)))
+    }
+
+    @Test("las páginas y lo que las webs usan por dentro se quedan", arguments: [
+        "https://a.es", "http://a.es", "about:blank", "data:text/html,a", "blob:https://a.es/1", "file:///a.html",
+        "javascript:void(0)", "webkit-extension://a/b.html",
+    ])
+    func pagesStay(address: String) {
+        #expect(!OutsideLink.leavesBrowser(URL(string: address)))
+    }
+
+    @Test("pulsar una dirección de correo abre el correo sin preguntar, pero una página no puede hacerlo sola")
+    func mailOpensWithAGesture() {
+        #expect(!OutsideLink.asks(URL(string: "mailto:a@b.es")!, byPerson: true))
+        #expect(OutsideLink.asks(URL(string: "mailto:a@b.es")!, byPerson: false))
+        #expect(OutsideLink.asks(URL(string: "zoommtg://zoom.us")!, byPerson: true))
+    }
+}

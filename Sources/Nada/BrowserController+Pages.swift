@@ -11,6 +11,7 @@ extension BrowserController: WKNavigationDelegate {
         if webView.url?.scheme != "about" { pane(for: webView)?.failedURL = nil }
         pane(for: webView)?.hasAsked = false
         pane(for: webView)?.isSilenced = false
+        pane(for: webView)?.refusedSchemes = []
         restoreZoom(of: webView)
     }
 
@@ -38,6 +39,11 @@ extension BrowserController: WKNavigationDelegate {
            let pane = pane(for: webView) {
             decisionHandler(.cancel)
             leaveExtensionPage(pane, for: navigationAction.request)
+            return
+        }
+        if let url = navigationAction.request.url, OutsideLink.leavesBrowser(url) {
+            decisionHandler(.cancel)
+            openOutside(url, asked: navigationAction, in: webView)
             return
         }
         let newTab = navigationAction.navigationType == .linkActivated && LinkClick.opensNewTab(

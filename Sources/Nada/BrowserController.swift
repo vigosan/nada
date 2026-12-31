@@ -64,6 +64,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
     var activeDownloads: [ObjectIdentifier: (id: Int, download: WKDownload, observation: NSKeyValueObservation)] = [:]
     var trustedCertificates = TrustedCertificates()
     var shownQuestion: Question?
+    var otherApps = OtherApps.installed
     private let library: Library
     private var searchEngine: SearchEngine {
         get { UserDefaults.standard.string(forKey: "search.engine").flatMap(SearchEngine.init) ?? .duckDuckGo }
