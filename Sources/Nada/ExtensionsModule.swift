@@ -173,12 +173,27 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
     }
 
     @MainActor
-    func sync(installed: Set<String>) async {
+    func sync(installed: Set<String>) async -> Set<String> {
         await startup?.value
-        guard let present = try? installedStoreExtensions else { return }
+        guard let present = try? installedStoreExtensions else { return [] }
+        var declined: Set<String> = []
         for identifier in installed.subtracting(present).sorted() {
             do {
-                try await replace(identifier, with: download(identifier))
+                let unpacked = try await download(identifier)
+                guard let browser else { continue }
+                let webExtension = try await WKWebExtension(resourceBaseURL: unpacked)
+                let answer = await withCheckedContinuation { continuation in
+                    browser.ask(
+                        Strings.installFromAnotherMacQuestion(webExtension.displayName ?? identifier)[appLanguage],
+                        detail: detail(of: webExtension),
+                        buttons: [Strings.dontInstall[appLanguage], Strings.install[appLanguage]]
+                    ) { continuation.resume(returning: $0) }
+                }
+                guard answer == .alertSecondButtonReturn else {
+                    declined.insert(identifier)
+                    continue
+                }
+                try await replace(identifier, with: unpacked)
             } catch {
                 NSLog("La extensión %@ no se pudo instalar: %@", identifier, "\(error)")
             }
@@ -190,6 +205,12 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
                 try? FileManager.default.removeItem(at: Self.folder.appending(path: identifier))
             }
         }
+        return declined
+    }
+
+    private func detail(of webExtension: WKWebExtension) -> String {
+        let wanted = webExtension.requestedPermissions.map(\.rawValue).sorted().joined(separator: ", ")
+        return Strings.extensionCanReadPages(permissions: wanted)[appLanguage]
     }
 
     func webExtensionController(
@@ -373,11 +394,10 @@ final class ExtensionsModule: NSObject, BrowserModule, WKWebExtensionControllerD
             let unpacked = try await download(identifier)
             let webExtension = try await WKWebExtension(resourceBaseURL: unpacked)
             let name = webExtension.displayName ?? identifier
-            let wanted = webExtension.requestedPermissions.map(\.rawValue).sorted().joined(separator: ", ")
             let response = await withCheckedContinuation { continuation in
                 browser.ask(
                     Strings.installQuestion(name)[appLanguage],
-                    detail: Strings.extensionCanReadPages(permissions: wanted)[appLanguage],
+                    detail: detail(of: webExtension),
                     buttons: [Strings.install[appLanguage], Strings.cancel[appLanguage]]
                 ) { continuation.resume(returning: $0) }
             }

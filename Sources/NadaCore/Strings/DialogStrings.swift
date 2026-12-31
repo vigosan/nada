@@ -60,6 +60,7 @@ extension Strings {
     public static let extensionWillBeDeleted = Text(en: "The extension will be deleted from Nada.", es: "Se borrará la extensión de Nada.")
     public static let remove = Text(en: "Remove", es: "Quitar")
     public static let install = Text(en: "Install", es: "Instalar")
+    public static let dontInstall = Text(en: "Don't Install", es: "No instalar")
     public static let notAnExtensionPage = Text(en: "This page is not an extension's", es: "Esta página no es de una extensión")
     public static let openTheStorePage = Text(
         en: "Open the extension's page on chromewebstore.google.com and run the command again.",
@@ -121,6 +122,13 @@ extension Strings {
 
     public static func installQuestion(_ name: String) -> Text {
         Text(en: "Install \"\(name)\"?", es: "¿Instalar «\(name)»?")
+    }
+
+    public static func installFromAnotherMacQuestion(_ name: String) -> Text {
+        Text(
+            en: "Another of your Macs has \"\(name)\". Install it on this one too?",
+            es: "Otro de tus Macs tiene «\(name)». ¿Instalarla también en este?"
+        )
     }
 
     public static func extensionCanReadPages(permissions: String) -> Text {

@@ -40,6 +40,11 @@ final class SyncModule: BrowserModule {
         UserDefaults.standard.bool(forKey: "sync.disabled")
     }
 
+    private static var declined: Set<String> {
+        get { Set(UserDefaults.standard.stringArray(forKey: "sync.extensions.declined") ?? []) }
+        set { UserDefaults.standard.set(newValue.sorted(), forKey: "sync.extensions.declined") }
+    }
+
     private var gap: ExtensionGap {
         get {
             ExtensionGap(
@@ -195,12 +200,13 @@ final class SyncModule: BrowserModule {
     }
 
     private func install(_ wanted: Set<String>, installed: Set<String>) {
-        let attempt = gap.attempt(wanted: wanted, installed: installed, retrying: retry)
+        Self.declined.formIntersection(wanted.subtracting(installed))
+        let attempt = gap.attempt(wanted: wanted, installed: installed, retrying: retry, declined: Self.declined)
         retry = false
         gap = ExtensionGap(wanted: wanted, installed: installed)
         guard attempt != installed else { return report() }
         Task { @MainActor in
-            await extensions.sync(installed: attempt)
+            Self.declined.formUnion(await extensions.sync(installed: attempt))
             if let after = try? extensions.installedStoreExtensions {
                 gap = gap.remaining(installed: after)
             }
@@ -209,8 +215,9 @@ final class SyncModule: BrowserModule {
     }
 
     private func report() {
-        if !gap.missing.isEmpty {
-            fail(Strings.couldNotInstall(gap.missing.sorted().joined(separator: ", "))[appLanguage])
+        let failed = gap.missing.subtracting(Self.declined)
+        if !failed.isEmpty {
+            fail(Strings.couldNotInstall(failed.sorted().joined(separator: ", "))[appLanguage])
         }
         finish()
     }
@@ -405,7 +412,7 @@ final class SyncModule: BrowserModule {
         }
         let stored = UserDefaults.standard
         return SyncSnapshot(
-            config: try Self.readable(ConfigFile.url, LocalFile.text) ?? Config.template(appLanguage),
+            config: Config.shared(try Self.readable(ConfigFile.url, LocalFile.text) ?? Config.template(appLanguage)),
             themes: texts,
             bookmarks: Dictionary(library.bookmarks.items.map { ($0.url.absoluteString, $0) }, uniquingKeysWith: { $1 }),
             preferences: [
@@ -431,7 +438,8 @@ final class SyncModule: BrowserModule {
         }
         if received.config != current.config {
             try FileManager.default.createDirectory(at: ConfigFile.url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try received.config.write(to: ConfigFile.url, atomically: true, encoding: .utf8)
+            let local = try LocalFile.text(at: ConfigFile.url) ?? ""
+            try Config.receiving(received.config, over: local).write(to: ConfigFile.url, atomically: true, encoding: .utf8)
         }
         return !themes.isEmpty || received.config != current.config
     }

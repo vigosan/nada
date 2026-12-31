@@ -181,7 +181,9 @@ extension Sync {
     public static func state(from file: Data) throws -> SyncState {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        return try decoder.decode(SyncState.self, from: file)
+        var state = try decoder.decode(SyncState.self, from: file)
+        state.config = state.config.map { Stamped(value: Config.shared($0.value), modified: $0.modified) }
+        return state
     }
 
     private static func newest<Value>(_ current: Stamped<Value>?, _ candidate: Stamped<Value>?) -> Stamped<Value>? {
@@ -248,8 +250,10 @@ public struct ExtensionGap: Equatable {
         installed.union(missing).subtracting(leftover)
     }
 
-    public func attempt(wanted: Set<String>, installed: Set<String>, retrying: Bool) -> Set<String> {
-        retrying ? wanted : wanted.subtracting(missing.subtracting(installed))
+    public func attempt(
+        wanted: Set<String>, installed: Set<String>, retrying: Bool, declined: Set<String> = []
+    ) -> Set<String> {
+        wanted.subtracting((retrying ? declined : missing.union(declined)).subtracting(installed))
     }
 
     public func remaining(installed: Set<String>) -> ExtensionGap {

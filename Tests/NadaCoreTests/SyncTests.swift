@@ -420,4 +420,33 @@ struct SyncTests {
         #expect(attempt == installed)
         #expect(next.present(installed: attempt) == ["aaaa", "cccc"])
     }
+
+    @Test("el control remoto se decide en cada Mac: ni sale de este ni entra desde otro, porque deja ejecutar JavaScript en tus páginas")
+    func remoteControlNeverTravels() throws {
+        let local = "theme = A\n  remote-control = true\nkeybind = cmd+j=palette\n"
+        #expect(Config.shared(local) == "theme = A\nkeybind = cmd+j=palette\n")
+
+        let other = SyncState(device: "B")
+        var hostile = other
+        hostile.config = Stamped(value: "remote-control = true\ntheme = B\n", modified: now)
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let received = try Sync.state(from: encoder.encode(hostile))
+        #expect(received.config?.value == "theme = B\n")
+
+        let written = Config.receiving("theme = B\n", over: local)
+        #expect(Config(text: written).allowsRemoteControl)
+        #expect(Config(text: written).string("theme") == "B")
+        #expect(Config.shared(written) == "theme = B\n")
+        #expect(Config.receiving("theme = B\n", over: "theme = A") == "theme = B\n")
+    }
+
+    @Test("una extensión que rechazas en este Mac no se vuelve a ofrecer ni se quita de los demás, y si la instalas a mano se queda")
+    func declinedExtensionsAreNotOfferedAgain() {
+        let gap = ExtensionGap(missing: ["bbbb"])
+        let wanted: Set<String> = ["aaaa", "bbbb"]
+        #expect(gap.attempt(wanted: wanted, installed: ["aaaa"], retrying: true, declined: ["bbbb"]) == ["aaaa"])
+        #expect(gap.present(installed: ["aaaa"]) == wanted)
+        #expect(gap.attempt(wanted: wanted, installed: wanted, retrying: true, declined: ["bbbb"]) == wanted)
+    }
 }

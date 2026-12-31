@@ -113,6 +113,23 @@ public struct Config: Sendable {
         string("remote-control") == "true"
     }
 
+    public static func shared(_ text: String) -> String {
+        lines(text).filter { !setsRemoteControl($0) }.joined(separator: "\n")
+    }
+
+    public static func receiving(_ text: String, over local: String) -> String {
+        (lines(local).filter(setsRemoteControl).map(String.init) + [text]).joined(separator: "\n")
+    }
+
+    private static func lines(_ text: String) -> [Substring] {
+        text.split(separator: "\n", omittingEmptySubsequences: false)
+    }
+
+    private static func setsRemoteControl(_ line: Substring) -> Bool {
+        guard let separator = line.firstIndex(of: "=") else { return false }
+        return line[..<separator].trimmingCharacters(in: .whitespaces) == "remote-control"
+    }
+
     private static func accepts(_ entry: ConfigEntry) -> Bool {
         switch entry.key {
         case "unfocused-split-opacity": Double(entry.value) != nil
@@ -159,7 +176,11 @@ public struct Config: Sendable {
             let path = optional ? String(file.path.dropFirst()) : file.path
             guard included.insert(path).inserted else { continue }
             if let nested = include(path) {
-                entries += parse(nested, include: include, included: &included, problems: &problems)
+                let nestedEntries = parse(nested, include: include, included: &included, problems: &problems)
+                entries += nestedEntries.filter { $0.key != "remote-control" }
+                if nestedEntries.contains(where: { $0.key == "remote-control" }) {
+                    problems.append("línea \(file.line): remote-control solo vale en el archivo principal, no en «\(path)»")
+                }
             } else if !optional {
                 problems.append("línea \(file.line): no se puede leer «\(path)»")
             }
