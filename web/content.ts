@@ -5,7 +5,7 @@ export const SITE_URL = "https://nada.vicent.io";
 export const DOWNLOAD: string | null = "https://github.com/vigosan/nada/releases/latest/download/Nada.zip";
 export const CONTACT = "hello@vicent.io";
 export const REPO = "https://github.com/vigosan/nada";
-export const UPDATED = "2026-11-18";
+export const UPDATED = "2026-12-31";
 export const CONFIG_SAMPLE = `# ~/.config/nada/config
 theme = light:TokyoNight Day,dark:TokyoNight
 font-family = MonoLisa
@@ -183,8 +183,9 @@ const en = {
         body: [
           "Nada does not collect, store or share any personal data. It has no accounts, analytics or telemetry.",
           "Like any browser, Nada connects to the sites you open and to the search engine you choose in the settings. Those sites receive what any browser sends them, such as your IP address.",
-          "Your history, bookmarks, cookies and site data stay on your Mac, in the app's own storage. Nada never sends them anywhere.",
-          "The ad and tracker filters are lists stored on your Mac. Nada does not report what it blocks or which pages you visit.",
+          "Your history, bookmarks, cookies and site data stay on your Mac, in the app's own storage, unless you turn on sync.",
+          "Sync is off until you turn it on in the settings of each Mac. It then keeps a file per Mac in the Nada folder of your own iCloud Drive, readable by anyone who can open that folder, with your bookmarks, settings, themes, page zoom and the list of your extensions. Your history is only added if you also turn on Sync history. Cookies, passwords and site data are never synced. Turning sync off stops it but leaves those files, which you can delete from iCloud Drive.",
+          "The ad and tracker filters are lists stored on your Mac. Once a day Nada downloads newer ones from GitHub, a request that carries your IP address and nothing about what you browse. Nada does not report what it blocks or which pages you visit.",
           "To keep itself up to date, Nada checks nada.vicent.io/appcast.xml for a new version from time to time and, when there is one, downloads it from GitHub. Those requests carry the version of Nada you have and, like any request, your IP address, and nothing about what you browse. You can also check by hand from the Nada menu.",
         ],
       },
@@ -395,8 +396,9 @@ const es: Content = {
         body: [
           "Nada no recoge, guarda ni comparte ningún dato personal. No tiene cuentas, analítica ni telemetría.",
           "Como cualquier navegador, Nada se conecta a las webs que abres y al buscador que eliges en los ajustes. Esas webs reciben lo que les envía cualquier navegador, como tu dirección IP.",
-          "Tu historial, tus marcadores, tus cookies y los datos de las webs se quedan en tu Mac, en el almacenamiento propio de la app. Nada nunca los envía a ningún sitio.",
-          "Los filtros de anuncios y rastreadores son listas guardadas en tu Mac. Nada no informa de lo que bloquea ni de las páginas que visitas.",
+          "Tu historial, tus marcadores, tus cookies y los datos de las webs se quedan en tu Mac, en el almacenamiento propio de la app, salvo que actives la sincronización.",
+          "La sincronización está apagada hasta que la activas en los ajustes de cada Mac. Entonces guarda un archivo por Mac en la carpeta Nada de tu propio iCloud Drive, legible por quien pueda abrir esa carpeta, con tus marcadores, ajustes, temas, el zoom de las páginas y la lista de tus extensiones. El historial solo se añade si activas también Sincronizar historial. Las cookies, las contraseñas y los datos de las webs nunca se sincronizan. Al apagarla se detiene, pero esos archivos se quedan y puedes borrarlos desde iCloud Drive.",
+          "Los filtros de anuncios y rastreadores son listas guardadas en tu Mac. Una vez al día Nada descarga de GitHub otras más nuevas, con una petición que lleva tu dirección IP y nada sobre lo que navegas. Nada no informa de lo que bloquea ni de las páginas que visitas.",
           "Para mantenerse al día, Nada consulta de vez en cuando nada.vicent.io/appcast.xml por si hay una versión nueva y, cuando la hay, la descarga de GitHub. Esas peticiones llevan la versión de Nada que tienes y, como cualquier petición, tu dirección IP, y nada sobre lo que navegas. También puedes buscar actualizaciones a mano desde el menú Nada.",
         ],
       },

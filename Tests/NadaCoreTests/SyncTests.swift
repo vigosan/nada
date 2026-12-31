@@ -441,6 +441,21 @@ struct SyncTests {
         #expect(Config.receiving("theme = B\n", over: "theme = A") == "theme = B\n")
     }
 
+    @Test("el historial solo sale de este Mac si se pide: sin eso la copia va vacía, y lo que se borra aquí no se borra en los demás")
+    func historyIsSharedOnlyWhenAsked() {
+        let entry = HistoryEntry(url: github, title: "GitHub", visits: 1, lastVisit: now)
+        var state = SyncState(device: "A")
+        state.history = [entry]
+        state.record([entry], cleared: now, shared: false)
+        #expect(state.history.isEmpty)
+        #expect(state.historyCleared == nil)
+        state.record([entry], cleared: now, shared: true)
+        #expect(state.history == [entry])
+        #expect(state.historyCleared == now)
+        state.record([entry], cleared: t0, shared: true)
+        #expect(state.historyCleared == now)
+    }
+
     @Test("una extensión que rechazas en este Mac no se vuelve a ofrecer ni se quita de los demás, y si la instalas a mano se queda")
     func declinedExtensionsAreNotOfferedAgain() {
         let gap = ExtensionGap(missing: ["bbbb"])

@@ -4,11 +4,16 @@ extension Strings {
     public static let vimKeys = Text(en: "Vim keys", es: "Teclas vim")
     public static let adBlocking = Text(en: "Ad blocking", es: "Bloqueo de anuncios")
     public static let sync = Text(en: "Sync", es: "Sincronización")
+    public static let syncHistory = Text(en: "Sync history", es: "Sincronizar historial")
     public static let syncOff = Text(en: "Off", es: "Desactivada")
     public static let syncWaiting = Text(en: "iCloud · waiting", es: "iCloud · esperando")
     public static let syncNow = Text(en: "now", es: "ahora")
     public static let cannotIdentifyThisMac = Text(en: "Can't identify this Mac", es: "No se puede identificar este Mac")
     public static let iCloudDriveIsOff = Text(en: "iCloud Drive is not turned on", es: "iCloud Drive no está activado")
+
+    public static func syncHistoryValue(_ enabled: Bool) -> Text {
+        enabled ? Text(en: "On", es: "Activado") : Text(en: "Off", es: "Desactivado")
+    }
 
     public static func vimKeysValue(_ enabled: Bool) -> Text {
         enabled ? Text(en: "On", es: "Activadas") : Text(en: "Off", es: "Desactivadas")

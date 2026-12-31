@@ -28,7 +28,7 @@ final class SyncModule: BrowserModule {
         self.extensions = extensions
         self.reloadConfig = reloadConfig
         self.preferencesChanged = preferencesChanged
-        status = Self.disabled ? .off : .waiting
+        status = Self.enabled ? .waiting : .off
         library.onChange = { [weak self] in self?.syncSoon() }
         extensions.onChange = { [weak self] in self?.syncSoon() }
         activation = NotificationCenter.default.addObserver(
@@ -36,8 +36,12 @@ final class SyncModule: BrowserModule {
         ) { [weak self] _ in self?.sync(retrying: true) }
     }
 
-    private static var disabled: Bool {
-        UserDefaults.standard.bool(forKey: "sync.disabled")
+    private static var enabled: Bool {
+        UserDefaults.standard.bool(forKey: "sync.enabled")
+    }
+
+    private static var sharesHistory: Bool {
+        UserDefaults.standard.bool(forKey: "sync.history")
     }
 
     private static var declined: Set<String> {
@@ -63,7 +67,9 @@ final class SyncModule: BrowserModule {
     }
 
     var settings: [Setting] {
-        [Setting(id: "sync", title: Strings.sync[appLanguage], value: status.label(now: Date(), appLanguage))]
+        [Setting(id: "sync", title: Strings.sync[appLanguage], value: status.label(now: Date(), appLanguage))] + (Self.enabled ? [
+            Setting(id: "sync.history", title: Strings.syncHistory[appLanguage], value: Strings.syncHistoryValue(Self.sharesHistory)[appLanguage]),
+        ] : [])
     }
 
     func configure(_ configuration: WKWebViewConfiguration) {}
@@ -71,12 +77,16 @@ final class SyncModule: BrowserModule {
     func run(_ commandID: String) {}
 
     func changeSetting(_ settingID: String) {
-        UserDefaults.standard.set(!Self.disabled, forKey: "sync.disabled")
-        if Self.disabled {
-            status = .off
-        } else {
+        if settingID == "sync.history" {
+            UserDefaults.standard.set(!Self.sharesHistory, forKey: "sync.history")
+            return sync()
+        }
+        UserDefaults.standard.set(!Self.enabled, forKey: "sync.enabled")
+        if Self.enabled {
             status = .waiting
             sync()
+        } else {
+            status = .off
         }
     }
 
@@ -107,7 +117,7 @@ final class SyncModule: BrowserModule {
     private func run(blocking: Bool) {
         pending?.cancel()
         pending = nil
-        guard !Self.disabled else {
+        guard Self.enabled else {
             status = .off
             return
         }
@@ -132,6 +142,7 @@ final class SyncModule: BrowserModule {
             visits: library.visits.entries,
             history: library.history.entries,
             cleared: library.historyCleared,
+            sharesHistory: Self.sharesHistory,
             seen: changed ? nil : seen
         )
         changed = false
@@ -275,6 +286,7 @@ final class SyncModule: BrowserModule {
         let visits: [HistoryEntry]
         let history: [HistoryEntry]
         let cleared: Date?
+        let sharesHistory: Bool
         let seen: [String: Date]?
     }
 
@@ -334,8 +346,7 @@ final class SyncModule: BrowserModule {
                 dates[name] = modified(themesFolder.appending(path: name))
             }
         )
-        stamped.history = request.visits
-        stamped.historyCleared = [previous.historyCleared, request.cleared].compactMap { $0 }.max()
+        stamped.record(request.visits, cleared: request.cleared, shared: request.sharesHistory)
         let merged = Sync.merge(stamped, with: others)
 
         let encoder = JSONEncoder()
@@ -345,8 +356,8 @@ final class SyncModule: BrowserModule {
 
         let history = Sync.history(of: [merged] + others, cleared: merged.historyCleared)
         let visits = Sync.history(of: [merged], cleared: merged.historyCleared)
-        let historyChanged = history.entries != History(entries: request.history).entries
-            || visits.entries != History(entries: request.visits).entries
+        let historyChanged = request.sharesHistory && (history.entries != History(entries: request.history).entries
+            || visits.entries != History(entries: request.visits).entries)
 
         return .merged(Exchange(
             merged: merged,

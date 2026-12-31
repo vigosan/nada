@@ -66,6 +66,13 @@ extension SyncState {
     }
 }
 
+extension SyncState {
+    public mutating func record(_ visits: [HistoryEntry], cleared: Date?, shared: Bool) {
+        history = shared ? visits : []
+        if shared { historyCleared = [historyCleared, cleared].compactMap { $0 }.max() }
+    }
+}
+
 public enum Sync {
     public static let epoch = Date(timeIntervalSince1970: 0)
 
