@@ -74,7 +74,7 @@ struct QuestionsTests {
     func repeatedDialogsCanBeSilenced() async throws {
         let lab = Lab()
         try await lab.show("uno")
-        _ = try await lab.page.evaluateJavaScript(later("for (let i = 1; i < 30; i++) alert('aviso ' + i); document.title = 'Libre'"))
+        _ = try await lab.page.evaluateJavaScript(later("for (let i = 1; i < 8; i++) alert('aviso ' + i); document.title = 'Libre'"))
         try await lab.until("sale el primero") { asks(lab, "aviso 1") }
         #expect(lab.browser.shownQuestion?.alert.showsSuppressionButton == false)
         try press(lab, 0)

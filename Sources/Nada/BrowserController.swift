@@ -39,6 +39,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
     private var mediaTurn = 0
     var hasClosed = false
     var isLeaving = false
+    var patience = 1.0
     enum Mode: Equatable {
         case commands
         case settings(SettingsSection?)

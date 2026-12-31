@@ -116,6 +116,7 @@ struct ClosingTests {
     @Test("una página ocupada un momento contesta ella: si no pone pegas se cierra sin preguntar", arguments: [true, false])
     func brieflyBusyPagesAnswerThemselves(objects: Bool) async throws {
         let (lab, page) = try await labWithSomethingWritten(objects ? guarded : willing)
+        lab.browser.patience = 60
         try await hang(page, for: 700)
         lab.browser.run(.closeTab)
         try await lab.until("contesta") { asks(lab) || lab.browser.pane(for: page) == nil }
@@ -137,6 +138,7 @@ struct ClosingTests {
     @Test("quedarse vale aunque la página conteste tarde, y no se pregunta dos veces", arguments: [true, false])
     func stayingOutlivesALateAnswer(objects: Bool) async throws {
         let (lab, page) = try await labWithSomethingWritten(objects ? guarded : willing)
+        lab.browser.patience = 0.2
         try await hang(page, for: 2500)
         lab.browser.run(.closeTab)
         try await lab.until("pregunta") { asks(lab) }
@@ -231,6 +233,7 @@ struct ClosingTests {
     @Test("si las páginas no ponen pegas, la ventana se cierra sin preguntar")
     func willingPagesLetTheWindowClose() async throws {
         let (lab, _) = try await labWithSomethingWritten(willing)
+        lab.browser.patience = 60
         let closed = closing(lab)
         pressCloseButton(lab)
         try await lab.until("se cierra") { closed() || asks(lab) }

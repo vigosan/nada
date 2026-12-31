@@ -3,12 +3,10 @@ import NadaCore
 import WebKit
 
 extension BrowserController {
-    private static let patience = 1.0
-
     func closeUnlessUnsaved() {
         guard let pane = focusedPane, !pane.isClosing, !canCloseNow(pane.webView) else { return close() }
         pane.isClosing = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.patience) { [weak self, weak pane] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + patience) { [weak self, weak pane] in
             guard let self, let pane, pane.isClosing, pane.questions.isEmpty else { return }
             pane.hasEdits ? askForSilentPage(pane) : close(pane)
         }
@@ -104,7 +102,7 @@ extension BrowserController {
             pane?.isSilent = false
             pane?.answerAboutLeaving?(false)
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.patience) { [weak pane] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + patience) { [weak pane] in
             guard let pane else { return }
             pane.answerAboutLeaving?(pane.hasEdits || !pane.questions.isEmpty)
         }
