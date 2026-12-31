@@ -8,6 +8,16 @@ final class DimView: NSView {
     }
 }
 
+extension WKPreferences {
+    func enablePrivate(_ key: String) {
+        let setter = key.prefix(1).uppercased() + key.dropFirst() + ":"
+        guard ["set", "_set"].contains(where: { responds(to: Selector($0 + setter)) }) else {
+            return NSLog("WebKit ya no tiene la preferencia %@", key)
+        }
+        setValue(true, forKey: key)
+    }
+}
+
 final class Pane: NSObject {
     weak var browser: BrowserController?
     let view = NSView()
@@ -21,9 +31,9 @@ final class Pane: NSObject {
     var isGuide = false
 
     init(configuration: WKWebViewConfiguration, extensionPage: Bool = false) {
-        configuration.preferences.setValue(true, forKey: "developerExtrasEnabled")
+        configuration.preferences.enablePrivate("developerExtrasEnabled")
         configuration.preferences.isElementFullscreenEnabled = true
-        configuration.preferences.setValue(true, forKey: "allowsPictureInPictureMediaPlayback")
+        configuration.preferences.enablePrivate("allowsPictureInPictureMediaPlayback")
         if !extensionPage { configuration.preferences.javaScriptCanOpenWindowsAutomatically = false }
         if !extensionPage { configuration.applicationNameForUserAgent = "Version/26.0 Safari/605.1.15" }
         webView = WKWebView(frame: view.bounds, configuration: configuration)

@@ -731,9 +731,11 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
     private func toggleDevTools() {
         let accessor = Selector(("_inspector"))
         guard let webView = tabs.active?.focused?.webView, webView.responds(to: accessor),
-              let inspector = webView.perform(accessor)?.takeUnretainedValue() as? NSObject else { return }
+              let inspector = webView.perform(accessor)?.takeUnretainedValue() as? NSObject,
+              inspector.responds(to: Selector(("isVisible"))) else { return }
         let visible = inspector.value(forKey: "isVisible") as? Bool ?? false
-        inspector.perform(Selector((visible ? "close" : "show")))
+        let change = Selector((visible ? "close" : "show"))
+        if inspector.responds(to: change) { inspector.perform(change) }
     }
 
     private func followClickedPane() {
