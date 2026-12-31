@@ -9,6 +9,8 @@ extension BrowserController: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         if webView.url?.scheme != "about" { pane(for: webView)?.failedURL = nil }
+        pane(for: webView)?.hasAsked = false
+        pane(for: webView)?.isSilenced = false
         restoreZoom(of: webView)
     }
 
@@ -74,7 +76,7 @@ extension BrowserController: WKNavigationDelegate {
         initiatedByFrame frame: WKFrameInfo,
         completionHandler: @escaping () -> Void
     ) {
-        ask(message, detail: frame.securityOrigin.host, buttons: [Strings.ok[appLanguage]]) { _ in completionHandler() }
+        askFromScript(webView, message, frame: frame, buttons: [Strings.ok[appLanguage]]) { _ in completionHandler() }
     }
 
     func webView(
@@ -83,7 +85,7 @@ extension BrowserController: WKNavigationDelegate {
         initiatedByFrame frame: WKFrameInfo,
         completionHandler: @escaping (Bool) -> Void
     ) {
-        ask(message, detail: frame.securityOrigin.host, buttons: [Strings.ok[appLanguage], Strings.cancel[appLanguage]]) { completionHandler($0 == .alertFirstButtonReturn) }
+        askFromScript(webView, message, frame: frame, buttons: [Strings.ok[appLanguage], Strings.cancel[appLanguage]]) { completionHandler($0 == .alertFirstButtonReturn) }
     }
 
     func webView(
@@ -95,7 +97,7 @@ extension BrowserController: WKNavigationDelegate {
     ) {
         let field = NSTextField(string: defaultText ?? "")
         field.frame = NSRect(x: 0, y: 0, width: 260, height: 24)
-        ask(prompt, detail: frame.securityOrigin.host, buttons: [Strings.ok[appLanguage], Strings.cancel[appLanguage]], accessory: field) {
+        askFromScript(webView, prompt, frame: frame, buttons: [Strings.ok[appLanguage], Strings.cancel[appLanguage]], accessory: field) {
             completionHandler($0 == .alertFirstButtonReturn ? field.stringValue : nil)
         }
     }
@@ -131,6 +133,7 @@ extension BrowserController: WKNavigationDelegate {
             return decisionHandler(decision == .allow ? .grant : .deny)
         }
         ask(
+            from: webView,
             Strings.allowCapture(host: asking.host, device)[appLanguage],
             detail: "",
             buttons: CapturePrompt.buttons(embedded: embedded).map { $0[appLanguage] }
@@ -149,7 +152,7 @@ extension BrowserController: WKNavigationDelegate {
     ) {
         let space = challenge.protectionSpace
         switch Challenge(method: space.authenticationMethod) {
-        case .credentials: askCredentials(for: space, completionHandler)
+        case .credentials: askCredentials(for: space, in: webView, completionHandler)
         case .trust: checkTrust(of: space, in: webView, completionHandler)
         case .system: completionHandler(.performDefaultHandling, nil)
         }
@@ -180,6 +183,7 @@ extension BrowserController: WKNavigationDelegate {
                     return
                 }
                 self.ask(
+                    from: webView,
                     Strings.invalidCertificate(space.host)[appLanguage],
                     detail: "\(reason)\n\n\(Strings.someoneCouldBeImpersonating[appLanguage])",
                     buttons: [Strings.cancel[appLanguage], Strings.continueAnyway[appLanguage]]
@@ -197,6 +201,7 @@ extension BrowserController: WKNavigationDelegate {
 
     private func askCredentials(
         for space: URLProtectionSpace,
+        in webView: WKWebView,
         _ completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
     ) {
         let user = NSTextField(frame: NSRect(x: 0, y: 30, width: 260, height: 24))
@@ -208,6 +213,7 @@ extension BrowserController: WKNavigationDelegate {
         fields.addSubview(user)
         fields.addSubview(password)
         ask(
+            from: webView,
             Strings.asksForCredentials(space.host)[appLanguage],
             detail: space.realm ?? "",
             buttons: [Strings.signIn[appLanguage], Strings.cancel[appLanguage]],
@@ -229,20 +235,5 @@ extension BrowserController: WKNavigationDelegate {
               let url = error.userInfo[NSURLErrorFailingURLErrorKey] as? URL ?? webView.url else { return }
         pane(for: webView)?.failedURL = url
         webView.loadHTMLString(ErrorPage.html(url: url, reason: error.localizedDescription, language: appLanguage), baseURL: nil)
-    }
-
-    func ask(
-        _ message: String,
-        detail: String,
-        buttons: [String],
-        accessory: NSView? = nil,
-        completion: @escaping (NSApplication.ModalResponse) -> Void
-    ) {
-        let alert = NSAlert()
-        alert.messageText = message
-        alert.informativeText = detail
-        alert.accessoryView = accessory
-        buttons.forEach { alert.addButton(withTitle: $0) }
-        alert.beginSheetModal(for: window, completionHandler: completion)
     }
 }

@@ -53,4 +53,11 @@ struct TabLabelTests {
         #expect(label("1Password", "webkit-extension://abc/app.html") == "1Password")
         #expect(label("Notas", "file:///Users/x/notas.html") == "Notas")
     }
+
+    @Test("una pestaña que espera una respuesta se nota desde las demás, porque su página está parada")
+    func waitingTabIsMarked() {
+        #expect(TabLabel.text(title: "Banco", address: nil, active: false, waiting: true) == "● Banco")
+        #expect(TabLabel.text(title: "Banco", address: nil, active: false, playing: true, waiting: true) == "● ♪ Banco")
+        #expect(TabLabel.text(title: "Banco", address: nil, active: true, waiting: true) == "Banco")
+    }
 }

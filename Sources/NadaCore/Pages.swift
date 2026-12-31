@@ -162,8 +162,8 @@ public struct Session: Codable {
 }
 
 public enum TabLabel {
-    public static func text(title: String, address: URL?, active: Bool, playing: Bool = false) -> String {
-        (playing ? "♪ " : "") + text(title: title, address: address, active: active)
+    public static func text(title: String, address: URL?, active: Bool, playing: Bool = false, waiting: Bool = false) -> String {
+        (waiting && !active ? "● " : "") + (playing ? "♪ " : "") + text(title: title, address: address, active: active)
     }
 
     private static func text(title: String, address: URL?, active: Bool) -> String {

@@ -29,6 +29,9 @@ final class Pane: NSObject {
     var pending: SessionPage?
     var isPlaying = false
     var isGuide = false
+    var questions: [Question] = []
+    var hasAsked = false
+    var isSilenced = false
 
     init(configuration: WKWebViewConfiguration, extensionPage: Bool = false) {
         configuration.preferences.enablePrivate("developerExtrasEnabled")
@@ -97,6 +100,10 @@ final class Tab {
 
     var title: String {
         focused?.title ?? ""
+    }
+
+    var isWaiting: Bool {
+        panes.values.contains { !$0.questions.isEmpty }
     }
 
     var isPlaying: Bool {

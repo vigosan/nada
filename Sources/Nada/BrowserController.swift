@@ -63,6 +63,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
     var downloadFiles: [Int: URL] = [:]
     var activeDownloads: [ObjectIdentifier: (id: Int, download: WKDownload, observation: NSKeyValueObservation)] = [:]
     var trustedCertificates = TrustedCertificates()
+    var shownQuestion: Question?
     private let library: Library
     private var searchEngine: SearchEngine {
         get { UserDefaults.standard.string(forKey: "search.engine").flatMap(SearchEngine.init) ?? .duckDuckGo }
@@ -281,6 +282,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
               let id = tab.panes.first(where: { $0.value === pane })?.key else { return }
         let replacement = makePane(configuration: WKWebViewConfiguration())
         extensions?.didCloseTab(pane, windowIsClosing: false)
+        abandonQuestions(of: pane)
         tab.panes[id] = replacement
         extensions?.didOpenTab(replacement)
         showActiveTab()
@@ -301,6 +303,10 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
 
     var panesInOrder: [Pane] {
         tabs.tabs.flatMap { tab in tab.panes.sorted { $0.key < $1.key }.map(\.value) }
+    }
+
+    var visiblePanes: [Pane] {
+        tabs.active.map { Array($0.panes.values) } ?? []
     }
 
     var focusedPane: Pane? {
@@ -363,6 +369,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         mediaTimer?.invalidate()
+        panesInOrder.forEach(abandonQuestions)
         modules.compactMap { $0 as? ExtensionsModule }.forEach { $0.closed(self) }
         extensions?.didCloseWindow(self)
         onClose()
@@ -710,6 +717,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         let closing = tab.layout.focused
         tab.focused.flatMap { $0.isGuide ? nil : $0.address }.map { closedPages.append($0) }
         tab.focused.map { extensions?.didCloseTab($0, windowIsClosing: false) }
+        tab.focused.map(abandonQuestions)
         if tab.layout.closeFocused() {
             tab.panes.removeValue(forKey: closing)
         } else {
@@ -816,14 +824,19 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         container.show(tab?.layout.frames.compactMap { id, frame in
             tab?.panes[id].map { (view: $0.view, frame: frame) }
         } ?? [])
-        refresh()
+        questionsChanged()
         onSessionChange()
         if palette.isHidden { focusPage() }
     }
 
+    func questionsChanged() {
+        showQuestion()
+        refresh()
+    }
+
     private func refresh() {
         let labels = tabs.tabs.enumerated().map { index, tab in
-            TabLabel.text(title: tab.title, address: tab.focused?.address, active: index == tabs.activeIndex, playing: tab.isPlaying)
+            TabLabel.text(title: tab.title, address: tab.focused?.address, active: index == tabs.activeIndex, playing: tab.isPlaying, waiting: tab.isWaiting)
         }
         strip.update(titles: labels, active: tabs.activeIndex)
         if let tab = tabs.active {

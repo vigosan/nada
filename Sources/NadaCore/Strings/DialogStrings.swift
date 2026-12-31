@@ -11,6 +11,7 @@ extension Strings {
     public static let dontAllow = Text(en: "Don't Allow", es: "No permitir")
     public static let retry = Text(en: "Retry", es: "Reintentar")
     public static let allowThisTime = Text(en: "Allow This Time", es: "Permitir esta vez")
+    public static let silenceDialogs = Text(en: "Don't show more dialogs from this page", es: "No mostrar más diálogos de esta página")
     public static let sitePermissions = Text(en: "Site permissions", es: "Permisos de sitios")
     public static let noSavedPermissions = Text(en: "No saved permissions", es: "No hay permisos guardados")
 
