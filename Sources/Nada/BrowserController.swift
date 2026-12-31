@@ -96,6 +96,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         window.appearance = NSAppearance(named: Theme.colors.isDark ? .darkAqua : .aqua)
         window.center()
         window.isReleasedWhenClosed = false
+        window.contentMinSize = NSSize(width: 400, height: 300)
         window.setFrameAutosaveName("Nada")
         strip.caption = isPrivate ? Strings.privateWindow[appLanguage] : ""
         window.delegate = self
@@ -214,12 +215,14 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         centeredPalette = [
             palette.centerXAnchor.constraint(equalTo: root.centerXAnchor),
             palette.topAnchor.constraint(equalTo: root.topAnchor, constant: 120),
-            palette.widthAnchor.constraint(equalToConstant: 560),
+            Self.wideAsPossible(palette, 560),
+            palette.leadingAnchor.constraint(greaterThanOrEqualTo: root.leadingAnchor, constant: 16),
         ]
         cornerPalette = [
             palette.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -16),
             palette.topAnchor.constraint(equalTo: content.topAnchor, constant: 12),
-            palette.widthAnchor.constraint(equalToConstant: 340),
+            Self.wideAsPossible(palette, 340),
+            palette.leadingAnchor.constraint(greaterThanOrEqualTo: root.leadingAnchor, constant: 16),
         ]
         restore(session)
         extensions?.didOpenWindow(self)
@@ -227,6 +230,12 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         responderObservation = window.observe(\.firstResponder) { [weak self] _, _ in self?.followClickedPane() }
         appearanceObservation = NSApp.observe(\.effectiveAppearance) { [weak self] _, _ in self?.applyTheme() }
         mediaTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.checkMedia() }
+    }
+
+    private static func wideAsPossible(_ view: NSView, _ width: CGFloat) -> NSLayoutConstraint {
+        let constraint = view.widthAnchor.constraint(equalToConstant: width)
+        constraint.priority = .windowSizeStayPut - 10
+        return constraint
     }
 
     func apply(_ config: Config) {
@@ -512,7 +521,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             window.toggleFullScreen(nil)
         case .cycleWindowSize:
             guard !window.styleMask.contains(.fullScreen), let screen = window.screen else { return }
-            window.setFrame(WindowSize.next(after: window.frame, in: screen.visibleFrame), display: true, animate: true)
+            window.setFrame(WindowSize.next(after: window.frame, in: screen.visibleFrame), display: true, animate: !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
         case .nextTab:
             tabs.selectNext()
             showActiveTab()

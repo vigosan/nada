@@ -170,7 +170,7 @@ public enum VimKeys {
           return;
         }
         if (typing()) return;
-        const smooth = !event.repeat;
+        const smooth = !event.repeat && !matchMedia("(prefers-reduced-motion: reduce)").matches;
         const actions = {
           j: () => scroll(0, 80, smooth),
           k: () => scroll(0, -80, smooth),
