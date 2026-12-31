@@ -88,11 +88,7 @@ final class Tab {
     }
 
     var sessionPage: SessionPage? {
-        if focused?.isGuide == true { return panes.values.lazy.compactMap(\.sessionPage).first }
-        guard let focused, let page = focused.sessionPage else { return nil }
-        let others = panes.filter { $0.key != layout.focused }.compactMapValues(\.sessionPage)
-        guard others.count == panes.count - 1, !others.isEmpty else { return page }
-        return SessionPage(url: page.url, title: page.title, state: page.state, split: SessionSplit(layout: layout, others: others))
+        SessionPage(layout: layout, pages: panes.compactMapValues(\.sessionPage))
     }
 
     var focused: Pane? {

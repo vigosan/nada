@@ -29,8 +29,9 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
     var onNewWindow: (Bool) -> Void = { _ in }
     var onClose: () -> Void = {}
     var onClearHistory: () -> Void = {}
+    var onSessionChange: () -> Void = {}
     let isPrivate: Bool
-    private let restores: Bool
+    private let showsGuide: Bool
     private lazy var privateStore = WKWebsiteDataStore.nonPersistent()
     private var appearanceObservation: NSKeyValueObservation?
     private var mediaTimer: Timer?
@@ -62,7 +63,6 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
     var downloadFiles: [Int: URL] = [:]
     var activeDownloads: [ObjectIdentifier: (id: Int, download: WKDownload, observation: NSKeyValueObservation)] = [:]
     var trustedCertificates = TrustedCertificates()
-    private let sessionFile = URL.applicationSupportDirectory.appending(path: "Nada/session.json")
     private let library: Library
     private var searchEngine: SearchEngine {
         get { UserDefaults.standard.string(forKey: "search.engine").flatMap(SearchEngine.init) ?? .duckDuckGo }
@@ -75,12 +75,12 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         ] + modules.flatMap(\.settings)
     }
 
-    init(modules: [BrowserModule], config: Config, library: Library = Library(), isPrivate: Bool = false, restores: Bool = true) {
+    init(modules: [BrowserModule], config: Config, library: Library = Library(), isPrivate: Bool = false, session: Session? = nil, showsGuide: Bool = false) {
         self.modules = modules
         self.config = config
         self.library = library
         self.isPrivate = isPrivate
-        self.restores = restores
+        self.showsGuide = showsGuide
         super.init()
         modules.compactMap { $0 as? ExtensionsModule }.forEach { $0.browser = self }
         window.titlebarAppearsTransparent = true
@@ -212,7 +212,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             palette.topAnchor.constraint(equalTo: content.topAnchor, constant: 12),
             palette.widthAnchor.constraint(equalToConstant: 340),
         ]
-        restoreSession()
+        restore(session)
         extensions?.didOpenWindow(self)
         extensions?.didFocusWindow(self)
         responderObservation = window.observe(\.firstResponder) { [weak self] _, _ in self?.followClickedPane() }
@@ -372,15 +372,12 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         closedPages = []
     }
 
-    func saveState() {
-        library.saveHistory()
-        guard config.restoresWindows, !isPrivate else { return }
-        Library.save(Session(pages: tabs.tabs.map(\.sessionPage), active: tabs.activeIndex ?? 0, closed: closedPages), to: sessionFile)
+    var session: Session? {
+        guard config.restoresWindows, !isPrivate else { return nil }
+        return Session(pages: tabs.tabs.map(\.sessionPage), active: tabs.activeIndex ?? 0, closed: closedPages)
     }
 
-    private func restoreSession() {
-        let saved = try? JSONDecoder().decode(Session.self, from: Data(contentsOf: sessionFile))
-        let session = config.restoresWindows && restores ? saved : nil
+    private func restore(_ session: Session?) {
         closedPages = session?.closed ?? []
         for page in session?.tabs ?? [] {
             let pane = pendingPane(page)
@@ -393,13 +390,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             tabs.append(tab)
         }
         guard let session, !session.tabs.isEmpty else {
-            let launch = Guide.showsOnLaunch(
-                shown: UserDefaults.standard.bool(forKey: "guide.shown"),
-                hasSession: saved?.tabs.isEmpty == false,
-                hasHistory: !library.history.entries.isEmpty,
-                isPrivate: isPrivate
-            )
-            if restores, launch {
+            if showsGuide {
                 UserDefaults.standard.set(true, forKey: "guide.shown")
                 return openGuide()
             }
@@ -789,6 +780,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             },
             pane.webView.observe(\.url) { [weak self, weak pane] _, _ in
                 pane.map { self?.extensions?.didChangeTabProperties(.URL, for: $0) }
+                self?.onSessionChange()
                 self?.refresh()
             },
             pane.webView.observe(\.estimatedProgress) { [weak self] _, _ in self?.refresh() },
@@ -825,6 +817,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
             tab?.panes[id].map { (view: $0.view, frame: frame) }
         } ?? [])
         refresh()
+        onSessionChange()
         if palette.isHidden { focusPage() }
     }
 

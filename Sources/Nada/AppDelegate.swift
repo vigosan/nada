@@ -5,6 +5,8 @@ import Sparkle
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var browsers: [BrowserController] = []
     private let library = Library()
+    private static let sessionFile = URL.applicationSupportDirectory.appending(path: "Nada/session.json")
+    private var sessionSave: DispatchWorkItem?
     private var remote: RemoteServer?
     private lazy var extensions = ExtensionsModule()
     private lazy var sync = SyncModule(
@@ -54,7 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let config = loadConfig()
         Theme.load(config)
-        let browser = openWindow(config, isPrivate: false, restores: true)
+        let browser = restoreWindows(config)
         listen(config)
         NSApp.mainMenu = mainMenu(config.keyBindings)
         if config.startsMaximized { browser.window.zoom(nil) }
@@ -63,30 +65,61 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sync.sync(retrying: true)
     }
 
+    private func restoreWindows(_ config: Config) -> BrowserController {
+        let saved = try? JSONDecoder().decode(Session.self, from: Data(contentsOf: Self.sessionFile))
+        let windows = config.restoresWindows ? saved?.windows ?? [] : []
+        let first = openWindow(config, isPrivate: false, session: windows.first, showsGuide: Guide.showsOnLaunch(
+            shown: UserDefaults.standard.bool(forKey: "guide.shown"),
+            hasSession: saved?.tabs.isEmpty == false,
+            hasHistory: !library.history.entries.isEmpty,
+            isPrivate: false
+        ))
+        windows.dropFirst().forEach { openWindow(config, isPrivate: false, session: $0) }
+        first.window.makeKeyAndOrderFront(nil)
+        return first
+    }
+
+    private func saveSessionSoon() {
+        guard sessionSave == nil else { return }
+        let work = DispatchWorkItem { [weak self] in self?.saveSession() }
+        sessionSave = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
+    }
+
+    private func saveSession() {
+        sessionSave?.cancel()
+        sessionSave = nil
+        Session(windows: browsers.compactMap(\.session)).map { Library.save($0, to: Self.sessionFile) }
+    }
+
     @discardableResult
-    private func openWindow(_ config: Config, isPrivate: Bool, restores: Bool) -> BrowserController {
+    private func openWindow(_ config: Config, isPrivate: Bool, session: Session? = nil, showsGuide: Bool = false) -> BrowserController {
         let browser = BrowserController(
             modules: isPrivate ? modules.filter { !($0 is ExtensionsModule) } : modules,
             config: config,
             library: library,
             isPrivate: isPrivate,
-            restores: restores
+            session: session,
+            showsGuide: showsGuide
         )
         browser.onReloadConfig = { [weak self] in self?.reloadConfig() }
         browser.onChangeSetting = { [weak self] in self?.sync.syncSoon() }
         browser.onNewWindow = { [weak self] isPrivate in
             guard let self else { return }
-            openWindow(loadConfig(), isPrivate: isPrivate, restores: false)
+            openWindow(loadConfig(), isPrivate: isPrivate)
         }
         browser.onClearHistory = { [weak self] in
             guard let self else { return }
             library.clearHistory(at: Date())
             browsers.forEach { $0.forgetClosedPages() }
+            saveSession()
         }
+        browser.onSessionChange = { [weak self] in self?.saveSessionSoon() }
         browser.onClose = { [weak self, unowned browser] in
             guard let self, browsers.count > 1 else { return }
-            browser.saveState()
+            saveSession()
             browsers.removeAll { $0 === browser }
+            saveSession()
         }
         if let front = self.browser {
             browser.window.setFrameTopLeftPoint(front.window.cascadeTopLeft(from: NSPoint(x: front.window.frame.minX, y: front.window.frame.maxY)))
@@ -142,7 +175,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        (browsers.last { !$0.isPrivate } ?? browser)?.saveState()
+        library.saveHistory()
+        saveSession()
         sync.syncBeforeQuitting()
     }
 

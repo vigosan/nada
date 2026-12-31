@@ -126,6 +126,36 @@ struct PagesTests {
         #expect(restored.tabs.first?.split?.layout.focused == second)
     }
 
+    @Test("un panel vacío no arrastra al resto: la pestaña vuelve con las páginas que sí tenía, aunque el foco estuviera en el vacío")
+    func blankPanesDoNotLoseTheTab() throws {
+        let pages = [0, 1].map { SessionPage(url: URL(string: "https://\($0).example/")!, title: "\($0)") }
+        var layout = PaneLayout()
+        let second = layout.split(.horizontal)
+        let blank = layout.split(.vertical)
+        #expect(layout.focused == blank)
+
+        let kept = try #require(SessionPage(layout: layout, pages: [0: pages[0], second: pages[1]]))
+
+        let split = try #require(kept.split)
+        #expect(Set([kept.url] + split.others.values.map(\.url)) == Set(pages.map(\.url)))
+        #expect(Set(split.layout.frames.keys) == [0, second])
+        #expect(split.others[split.layout.focused] == nil)
+        #expect(SessionPage(layout: layout, pages: [0: pages[0]]) == pages[0])
+        #expect(SessionPage(layout: layout, pages: [:]) == nil)
+    }
+
+    @Test("la sesión guarda todas las ventanas y no solo una, y una sin pestañas no ocupa el sitio de la primera")
+    func sessionKeepsEveryWindow() throws {
+        let windows = ["a", "b"].map { Session(pages: [SessionPage(url: URL(string: "https://\($0).example/")!, title: $0)], active: 0) }
+        let empty = Session(pages: [], active: 0)
+        let session = try #require(Session(windows: [empty] + windows))
+        let restored = try JSONDecoder().decode(Session.self, from: JSONEncoder().encode(session))
+        #expect(restored.windows.map { $0.tabs.map(\.title) } == [["a"], ["b"]])
+        #expect(restored.tabs.map(\.title) == ["a"])
+        #expect(Session(windows: []) == nil)
+        #expect(Session(windows: [Session(pages: [], active: 0, closed: windows.map { $0.tabs[0].url })])?.closed.count == 2)
+    }
+
     @Test("continuar pese a un certificado inválido vale para ese certificado en ese puerto: si cambia, puede ser otro haciéndose pasar por el sitio")
     func trustIsTiedToTheCertificate() {
         var trusted = TrustedCertificates()

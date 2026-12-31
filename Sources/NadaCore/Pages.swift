@@ -117,6 +117,13 @@ public struct SessionPage: Codable, Equatable {
         self.split = split
     }
 
+    public init?(layout: PaneLayout, pages: [Int: SessionPage]) {
+        guard let kept = layout.keeping(Set(pages.keys)), let page = pages[kept.focused] else { return nil }
+        let others = pages.filter { $0.key != kept.focused }
+        let split = others.isEmpty ? nil : SessionSplit(layout: kept, others: others)
+        self.init(url: page.url, title: page.title, state: page.state, split: split)
+    }
+
     public static func == (left: SessionPage, right: SessionPage) -> Bool {
         left.url == right.url && left.title == right.title && left.state == right.state
             && left.split?.others == right.split?.others && left.split?.layout.frames == right.split?.layout.frames
@@ -127,6 +134,11 @@ public struct Session: Codable {
     public let tabs: [SessionPage]
     public let active: Int
     public let closed: [URL]
+    private var others: [Session] = []
+
+    public var windows: [Session] {
+        [self] + others
+    }
 
     public init(pages: [SessionPage?], active: Int, closed: [URL] = []) {
         tabs = pages.compactMap { $0 }
@@ -139,6 +151,13 @@ public struct Session: Codable {
         tabs = try container.decode([SessionPage].self, forKey: .tabs)
         active = try container.decode(Int.self, forKey: .active)
         closed = try container.decodeIfPresent([URL].self, forKey: .closed) ?? []
+        others = try container.decodeIfPresent([Session].self, forKey: .others) ?? []
+    }
+
+    public init?(windows: [Session]) {
+        guard var first = windows.first(where: { !$0.tabs.isEmpty }) ?? windows.first else { return nil }
+        first.others = Array(windows.filter { !$0.tabs.isEmpty }.dropFirst())
+        self = first
     }
 }
 

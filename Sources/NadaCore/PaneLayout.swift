@@ -63,6 +63,16 @@ public struct PaneLayout: Codable {
         return true
     }
 
+    public func keeping(_ ids: Set<Int>) -> PaneLayout? {
+        var kept = self
+        for id in Self.leaves(of: root) where !ids.contains(id) {
+            guard let rest = Self.removing(id, from: kept.root) else { return nil }
+            kept.root = rest.node
+        }
+        if !ids.contains(focused) { kept.focused = Self.firstLeaf(of: kept.root) }
+        return kept
+    }
+
     public mutating func focus(_ id: Int) {
         guard allFrames[id] != nil, id != focused else { return }
         focused = id
