@@ -15,8 +15,25 @@ extension BrowserController {
             return await evaluate(script)
         case .text:
             return await evaluate("document.body.innerText")
+        case .markdown(let tab):
+            return await markdown(tab: tab)
         case .screenshot(let path):
             return await screenshot(to: path)
+        }
+    }
+
+    private func markdown(tab number: Int?) async -> RemoteResponse {
+        if let number, number < 1 || number > tabs.tabs.count {
+            return RemoteResponse(ok: false, output: Strings.noTab(number)[appLanguage])
+        }
+        guard let pane = number.map({ tabs.tabs[$0 - 1].focused }) ?? focusedPane, !pane.isBlank else {
+            return RemoteResponse(ok: false, output: Strings.noActivePage[appLanguage])
+        }
+        guard pane.pending == nil else { return RemoteResponse(ok: false, output: Strings.tabNotLoaded[appLanguage]) }
+        do {
+            return RemoteResponse(ok: true, output: try await run("return " + Markdown.script, in: pane.webView, world: .defaultClient))
+        } catch {
+            return RemoteResponse(ok: false, output: message(of: error))
         }
     }
 
@@ -35,9 +52,9 @@ extension BrowserController {
         }
     }
 
-    private func run(_ body: String, in webView: WKWebView) async throws -> String {
+    private func run(_ body: String, in webView: WKWebView, world: WKContentWorld = .page) async throws -> String {
         try await withCheckedThrowingContinuation { continuation in
-            webView.callAsyncJavaScript(body, arguments: [:], in: nil, in: .page) { result in
+            webView.callAsyncJavaScript(body, arguments: [:], in: nil, in: world) { result in
                 continuation.resume(with: result.map { RemoteResult.render($0) })
             }
         }

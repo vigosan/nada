@@ -13,6 +13,7 @@ public enum RemoteRequest: Codable, Equatable, Sendable {
     case tabs(json: Bool)
     case eval(String)
     case text
+    case markdown(tab: Int?)
     case screenshot(String)
 
     public static func isCommand(_ word: String) -> Bool {
@@ -26,6 +27,10 @@ public enum RemoteRequest: Codable, Equatable, Sendable {
         case ("tabs", _): self = .tabs(json: rest.contains("--json"))
         case ("eval", false): self = .eval(rest.joined(separator: " "))
         case ("text", _): self = .text
+        case ("markdown", true): self = .markdown(tab: nil)
+        case ("markdown", false):
+            guard let tab = Int(rest[0]) else { throw RemoteUsage() }
+            self = .markdown(tab: tab)
         case ("screenshot", _):
             self = .screenshot(URL(fileURLWithPath: rest.first ?? "nada.png", relativeTo: URL(fileURLWithPath: folder, isDirectory: true)).standardizedFileURL.path)
         default: throw RemoteUsage()

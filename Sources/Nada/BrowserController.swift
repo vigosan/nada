@@ -330,7 +330,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
 
     var remoteTabs: [RemoteTab] {
         tabs.tabs.enumerated().map { index, tab in
-            RemoteTab(index: index + 1, title: tab.title, url: tab.focused?.webView.url?.absoluteString ?? "", active: index == tabs.activeIndex)
+            RemoteTab(index: index + 1, title: tab.title, url: tab.focused?.address?.absoluteString ?? "", active: index == tabs.activeIndex)
         }
     }
 

@@ -13,6 +13,8 @@ struct RemoteTests {
         #expect(try RemoteRequest(arguments: ["tabs", "--json"], folder: folder) == .tabs(json: true))
         #expect(try RemoteRequest(arguments: ["eval", "document.title"], folder: folder) == .eval("document.title"))
         #expect(try RemoteRequest(arguments: ["text"], folder: folder) == .text)
+        #expect(try RemoteRequest(arguments: ["markdown"], folder: folder) == .markdown(tab: nil))
+        #expect(try RemoteRequest(arguments: ["markdown", "3"], folder: folder) == .markdown(tab: 3))
     }
 
     @Test("lo que se abre puede llevar espacios sin comillas, como una búsqueda escrita de corrido")
@@ -32,6 +34,7 @@ struct RemoteTests {
         #expect(throws: RemoteUsage.self) { try RemoteRequest(arguments: ["abrir", "x"], folder: folder) }
         #expect(throws: RemoteUsage.self) { try RemoteRequest(arguments: ["open"], folder: folder) }
         #expect(throws: RemoteUsage.self) { try RemoteRequest(arguments: ["eval"], folder: folder) }
+        #expect(throws: RemoteUsage.self) { try RemoteRequest(arguments: ["markdown", "tres"], folder: folder) }
         #expect(throws: RemoteUsage.self) { try RemoteRequest(arguments: [], folder: folder) }
         #expect(RemoteUsage().text(.es).contains("nada eval"))
     }
@@ -89,11 +92,11 @@ struct RemoteTests {
         #expect(Config(text: "remote-control = quizá").errors.count == 1)
     }
 
-    @Test("la ayuda de la terminal lista las mismas cinco órdenes en los dos idiomas")
+    @Test("la ayuda de la terminal lista las mismas órdenes en los dos idiomas")
     func usageListsEveryCommandInBothLanguages() {
         for language in Language.allCases {
             let text = RemoteUsage().text(language)
-            for command in ["nada open", "nada tabs", "nada eval", "nada text", "nada screenshot"] {
+            for command in ["nada open", "nada tabs", "nada eval", "nada text", "nada markdown", "nada screenshot"] {
                 #expect(text.contains(command))
             }
         }

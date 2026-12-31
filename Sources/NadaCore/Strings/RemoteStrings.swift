@@ -6,6 +6,7 @@ extension Strings {
           nada tabs [--json]                 lists the tabs
           nada eval <javascript>             runs a script in the active page
           nada text                          prints the text of the active page
+          nada markdown [tab]                prints a tab, by its number, as Markdown
           nada screenshot [file.png]         saves a screenshot of the active page
         """,
         es: """
@@ -14,6 +15,7 @@ extension Strings {
           nada tabs [--json]                 lista las pestañas
           nada eval <javascript>             ejecuta un script en la página activa
           nada text                          saca el texto de la página activa
+          nada markdown [pestaña]            saca una pestaña, por su número, como Markdown
           nada screenshot [fichero.png]      guarda una captura de la página activa
         """
     )
@@ -27,6 +29,10 @@ extension Strings {
         es: "no hay ninguna ventana que no sea privada"
     )
     public static let noActivePage = Text(en: "there is no active page", es: "no hay página activa")
+    public static let tabNotLoaded = Text(
+        en: "that tab is unloaded; switch to it in Nada and try again",
+        es: "esa pestaña está descargada; ve a ella en Nada y vuelve a intentarlo"
+    )
     public static let screenshotNotPNG = Text(
         en: "the screenshot could not be converted to PNG",
         es: "la captura no se pudo convertir a PNG"
@@ -37,6 +43,10 @@ extension Strings {
             en: "Nada is not answering. Open it with \"remote-control = true\" in \(config)",
             es: "Nada no responde. Ábrelo con «remote-control = true» en \(config)"
         )
+    }
+
+    public static func noTab(_ number: Int) -> Text {
+        Text(en: "there is no tab \(number)", es: "no hay pestaña \(number)")
     }
 
     public static func cannotOpenAddress(_ address: String) -> Text {
