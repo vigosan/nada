@@ -9,6 +9,10 @@ enum Keyboard {
         window.isReleasedWhenClosed = false
         if webView.window == nil { window.contentView = webView }
         window.makeFirstResponder(webView)
+        _ = try await webView.callAsyncJavaScript("""
+            if (window.released === undefined) addEventListener("keyup", () => window.released++, true);
+            window.released = 0;
+            """, contentWorld: world)
         for key in keys {
             let escape = key == "Escape"
             for type in [NSEvent.EventType.keyDown, .keyUp] {
@@ -27,8 +31,18 @@ enum Keyboard {
                 type == .keyDown ? webView.keyDown(with: event) : webView.keyUp(with: event)
             }
         }
+        for _ in 0..<500 where try await released(in: webView) < keys.count {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(try await released(in: webView) >= keys.count, "la página no ha recibido todas las teclas")
         try await Task.sleep(for: .milliseconds(450))
         withExtendedLifetime(window) {}
+    }
+
+    private static let world = WKContentWorld.world(name: "teclado")
+
+    private static func released(in webView: WKWebView) async throws -> Int {
+        try await webView.callAsyncJavaScript("return window.released", contentWorld: world) as? Int ?? 0
     }
 
     private static let codes: [String: UInt16] = [
