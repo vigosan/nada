@@ -35,29 +35,11 @@ struct VimKeysTests {
     }
 
     private func press(_ keys: String..., in webView: WKWebView) async throws {
-        for key in keys {
-            _ = try await webView.callAsyncJavaScript(
-                """
-                (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
-                await new Promise((resolve) => setTimeout(resolve, 450));
-                """,
-                arguments: ["key": key],
-                contentWorld: .page
-            )
-        }
+        for key in keys { try await Keyboard.type([key], in: webView) }
     }
 
     private func pressTogether(_ keys: String..., in webView: WKWebView) async throws {
-        _ = try await webView.callAsyncJavaScript(
-            """
-            for (const key of keys) {
-              (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
-            }
-            await new Promise((resolve) => setTimeout(resolve, 450));
-            """,
-            arguments: ["keys": keys],
-            contentWorld: .page
-        )
+        try await Keyboard.type(keys, in: webView)
     }
 
     private func settledScroll(of webView: WKWebView, until done: (Double) -> Bool) async throws -> Double {
@@ -71,6 +53,16 @@ struct VimKeysTests {
 
     private func evaluate<Value>(_ script: String, in webView: WKWebView) async throws -> Value? {
         try await webView.callAsyncJavaScript("return \(script)", contentWorld: .page) as? Value
+    }
+
+    @Test("una página no puede pulsar las teclas por su cuenta: así abría paneles y pestañas sin que nadie tocara el teclado")
+    func pagesCannotFakeKeys() async throws {
+        let webView = try await page(links)
+        _ = try await webView.callAsyncJavaScript(
+            "document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true, cancelable: true }))",
+            contentWorld: .page
+        )
+        #expect(try await evaluate("!!document.getElementById('nada-hints')", in: webView) == false)
     }
 
     @Test("j y k bajan y suben, G va al final y gg vuelve al principio")

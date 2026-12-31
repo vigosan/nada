@@ -153,7 +153,7 @@ public enum VimKeys {
       window.addEventListener("scroll", () => hints && hideHints(), true);
 
       window.addEventListener("keydown", (event) => {
-        if (event.metaKey || event.ctrlKey || event.altKey) return;
+        if (!event.isTrusted || event.metaKey || event.ctrlKey || event.altKey) return;
         if (hints) {
           event.preventDefault();
           event.stopImmediatePropagation();

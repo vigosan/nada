@@ -124,14 +124,7 @@ struct ReaderTests {
     }
 
     func press(_ key: String, in webView: WKWebView) async throws {
-        _ = try await webView.callAsyncJavaScript(
-            """
-            document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
-            await new Promise((resolve) => setTimeout(resolve, 450));
-            """,
-            arguments: ["key": key],
-            contentWorld: .page
-        )
+        try await Keyboard.type([key], in: webView)
     }
 
     func hintCount(_ webView: WKWebView) async throws -> Int {
