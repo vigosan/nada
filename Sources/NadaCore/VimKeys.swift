@@ -92,28 +92,31 @@ public enum VimKeys {
         root.adoptedStyleSheets = [sheet];
         const names = labels(targets.length);
         document.documentElement.append(host);
-        const placed = [];
         const items = targets.map((el, index) => {
-          const rect = el.getClientRects()[0] || el.getBoundingClientRect();
           const tag = document.createElement("span");
           tag.textContent = names[index];
-          root.append(tag);
-          const top = Math.max(0, rect.top - 1);
-          const bottom = top + tag.offsetHeight;
-          let left = Math.max(0, rect.left);
-          for (let moved = true; moved; ) {
-            moved = false;
-            for (const other of placed) {
-              if (left < other.right && other.left < left + tag.offsetWidth && top < other.bottom && other.top < bottom) {
-                left = other.right + 1;
-                moved = true;
-              }
-            }
-          }
-          tag.style.left = left + "px";
-          tag.style.top = top + "px";
-          placed.push({ left, top, right: left + tag.offsetWidth, bottom });
           return { el, tag, label: names[index] };
+        });
+        root.append(...items.map((item) => item.tag));
+        const boxes = items.map(({ el, tag }) => {
+          const rect = el.getClientRects()[0] || el.getBoundingClientRect();
+          return { left: Math.max(0, rect.left), top: Math.max(0, rect.top - 1), width: tag.offsetWidth, height: tag.offsetHeight };
+        });
+        const row = Math.max(...boxes.map((box) => box.height), 1);
+        const placed = new Map();
+        boxes.forEach((box, index) => {
+          const { top, width, height } = box;
+          const line = Math.floor(top / row);
+          const near = [line - 1, line, line + 1].flatMap((key) => placed.get(key) ?? [])
+            .filter((other) => top < other.bottom && other.top < top + height)
+            .sort((a, b) => a.left - b.left);
+          let left = box.left;
+          for (const other of near) {
+            if (left < other.right && other.left < left + width) left = other.right + 1;
+          }
+          items[index].tag.style.left = left + "px";
+          items[index].tag.style.top = top + "px";
+          placed.set(line, [...(placed.get(line) ?? []), { left, top, right: left + width, bottom: top + height }]);
         });
         hints = { host, items, typed: "", mode };
         report("shown");

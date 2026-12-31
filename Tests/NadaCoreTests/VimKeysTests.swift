@@ -248,4 +248,23 @@ struct VimKeysTests {
             try await press(String(character), in: webView)
         }
     }
+
+    @Test("en una página densa las etiquetas salen enseguida y ninguna tapa a otra")
+    func denseHintsAreFastAndApart() async throws {
+        let dense = (0..<1500).map { "<a href='#\($0)' style='display:inline-block;width:12px;height:12px;overflow:hidden'>x</a>" }.joined()
+        let webView = try await page("<div style='line-height:12px;font-size:10px'>\(dense)</div>")
+        _ = try await webView.evaluateJavaScript("const find = document.querySelectorAll.bind(document); document.querySelectorAll = (what) => { window.started = performance.now(); return find(what); }; new MutationObserver(() => window.took = performance.now() - window.started).observe(document.documentElement, { childList: true }); 0")
+        try await press("f", in: webView)
+        let count: Int = try #require(await evaluate("document.querySelector('#nada-hints').shadowRoot.querySelectorAll('span').length", in: webView))
+        #expect(count > 1000)
+        let overlapping: Int = try #require(await evaluate("""
+        (() => {
+          const boxes = [...document.querySelector('#nada-hints').shadowRoot.querySelectorAll('span')].map((tag) => tag.getBoundingClientRect());
+          return boxes.filter((a, i) => boxes.some((b, j) => j < i && a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5)).length;
+        })()
+        """, in: webView))
+        #expect(overlapping == 0)
+        let took: Double = try #require(await evaluate("window.took", in: webView))
+        #expect(took < 150)
+    }
 }
