@@ -145,4 +145,40 @@ struct HistoryTests {
     func clearIsReachableFromThePalette() {
         #expect(Palette.items(query: "borrar historial", tabTitles: [], language: .es).first?.action == .clearHistory)
     }
+
+    @Test("buscar sin tildes encuentra títulos con ellas, también tras cambiar el título, importar o releer el fichero")
+    func searchStaysInStepWithTheEntries() throws {
+        let url = URL(string: "https://sitio.example/a")!
+        let found: (History, String) -> Bool = { $0.matches(for: $1).weak.map(\.url) == [url] }
+        var history = History()
+        history.record(url: url, title: "Canción vieja", at: Date(timeIntervalSince1970: 1), newVisit: true)
+        #expect(found(history, "CANCION"))
+        history.record(url: url, title: "Reunión", at: Date(timeIntervalSince1970: 2), newVisit: false)
+        #expect(found(history, "reunion") && !found(history, "cancion"))
+        #expect(found(try JSONDecoder().decode(History.self, from: JSONEncoder().encode(history)), "reunion"))
+        history.absorb([HistoryEntry(url: url, title: "Fútbol", visits: 1, lastVisit: Date(timeIntervalSince1970: 3))])
+        #expect(found(history, "futbol") && !found(history, "reunion"))
+        history.clear()
+        #expect(!found(history, "futbol"))
+    }
+
+    @Test("al llenarse olvida la página más antigua, y deja de encontrarla")
+    func forgottenPagesAreNotFound() {
+        var history = History(capacity: 2)
+        for (index, name) in ["uno", "dos", "tres"].enumerated() {
+            history.record(url: URL(string: "https://sitio.example/\(name)")!, title: name, at: Date(timeIntervalSince1970: Double(index)), newVisit: true)
+        }
+        #expect(history.matches(for: "uno").weak.isEmpty)
+        #expect(history.matches(for: "tres").weak.map(\.title) == ["tres"])
+    }
+
+    @Test("con el historial lleno, buscar no se nota al teclear")
+    func searchIsFast() {
+        let history = History(entries: (0..<5000).map {
+            HistoryEntry(url: URL(string: "https://www.sitio\($0 % 400).example/seccion/\($0)?ref=portada")!, title: "Reunión del equipo \($0)", visits: $0 % 17, lastVisit: Date(timeIntervalSince1970: Double($0)))
+        })
+        let clock = ContinuousClock()
+        let fastest = (0..<5).map { _ in clock.measure { _ = history.matches(for: "nada parecido") } }.min()!
+        #expect(fastest < .milliseconds(25))
+    }
 }
