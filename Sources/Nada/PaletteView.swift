@@ -7,6 +7,7 @@ final class PaletteView: NSVisualEffectView, NSTextFieldDelegate {
     var onClose: () -> Void = {}
     var onDismiss: () -> Void = {}
 
+    private let background = NSView()
     private let field = NSTextField()
     private let rows = NSStackView()
     private(set) var items: [PaletteItem] = []
@@ -37,6 +38,10 @@ final class PaletteView: NSVisualEffectView, NSTextFieldDelegate {
         rows.alignment = .leading
         rows.translatesAutoresizingMaskIntoConstraints = false
 
+        background.wantsLayer = true
+        background.layer?.backgroundColor = Self.tint
+        background.autoresizingMask = [.width, .height]
+        addSubview(background)
         addSubview(field)
         addSubview(rows)
         NSLayoutConstraint.activate([
@@ -54,7 +59,12 @@ final class PaletteView: NSVisualEffectView, NSTextFieldDelegate {
         fatalError("init(coder:) has not been implemented")
     }
 
+    private static var tint: CGColor {
+        Theme.bar.withAlphaComponent(0.92).cgColor
+    }
+
     func restyle() {
+        background.layer?.backgroundColor = Self.tint
         layer?.borderColor = Theme.raised.cgColor
         field.textColor = Theme.text
         field.font = Theme.mono(15)
@@ -62,7 +72,10 @@ final class PaletteView: NSVisualEffectView, NSTextFieldDelegate {
     }
 
     func open(prefill: String, placeholder: String) {
-        field.placeholderString = placeholder
+        field.placeholderAttributedString = NSAttributedString(
+            string: placeholder,
+            attributes: [.foregroundColor: Theme.dim, .font: Theme.mono(15)]
+        )
         field.stringValue = prefill
         selected = 0
         reload()

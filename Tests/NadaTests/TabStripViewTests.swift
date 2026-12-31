@@ -68,6 +68,15 @@ struct TabStripViewTests {
         #expect(label.frame.width >= label.intrinsicContentSize.width)
     }
 
+    @Test("la paleta pone su propio fondo, para que una página blanca no se coma el texto en el tema oscuro")
+    func paletteHasItsOwnBackground() throws {
+        _ = NSApplication.shared
+        let palette = PaletteView()
+        palette.restyle()
+        let background = try #require(palette.subviews.first?.layer?.backgroundColor)
+        #expect(background.alpha >= 0.9)
+    }
+
     @Test("las filas de la paleta dicen su texto y su atajo, y se pueden pulsar")
     func paletteRowsAreAccessible() throws {
         _ = NSApplication.shared
