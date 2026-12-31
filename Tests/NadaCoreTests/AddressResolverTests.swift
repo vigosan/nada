@@ -50,6 +50,29 @@ struct AddressResolverTests {
         #expect(SearchEngine.brave.next == .duckDuckGo)
     }
 
+    @Test("un nombre de tecnología o un número de versión es una búsqueda, porque ningún dominio termina así", arguments: [
+        "node.js", "Vue.js", "3.14", "v1.2.3", "index.html", "1.2.3.4.5", "300.1.1.1",
+    ])
+    func namesWithDotsAreSearches(text: String) {
+        #expect(!AddressResolver.isAddress(text))
+        #expect(AddressResolver.url(for: text)?.host() == "duckduckgo.com")
+    }
+
+    @Test("un servidor de la red local se abre por su nombre y puerto o por su dirección IPv6", arguments: [
+        ("nas:8080", "http://nas:8080"),
+        ("nas:8080/fotos", "http://nas:8080/fotos"),
+        ("[::1]:3000", "http://[::1]:3000"),
+        ("192.168.1.10", "http://192.168.1.10"),
+    ])
+    func localServersOpenByNameAndPort(text: String, address: String) {
+        #expect(AddressResolver.url(for: text)?.absoluteString == address)
+    }
+
+    @Test("dos puntos sin un puerto válido no hacen una dirección", arguments: ["std::vector", "nota:algo", "nas:99999", "array.map:x"])
+    func colonsAloneAreNotAPort(text: String) {
+        #expect(AddressResolver.url(for: text)?.host() == "duckduckgo.com")
+    }
+
     @Test("sin texto no hay a dónde ir")
     func emptyInputGoesNowhere() {
         #expect(AddressResolver.url(for: "   ") == nil)

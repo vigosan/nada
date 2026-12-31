@@ -1,4 +1,5 @@
 import Foundation
+import Network
 
 public enum SearchEngine: String, CaseIterable {
     case duckDuckGo
@@ -50,22 +51,41 @@ public enum AddressResolver {
         guard !text.isEmpty, !text.contains(where: \.isWhitespace) else { return false }
         if hasScheme(text) { return true }
         let host = host(of: text)
-        return host == "localhost" || (host.contains(".") && !host.hasPrefix(".") && !host.hasSuffix("."))
+        let rest = text.dropFirst(host.count)
+        let port = rest.first == ":" ? rest.dropFirst().prefix { !"/?#".contains($0) } : nil
+        if let port, UInt16(port) == nil { return false }
+        if host.hasPrefix("[") { return host.hasSuffix("]") && IPv6Address(String(host.dropFirst().dropLast())) != nil }
+        if host == "localhost" || isIPv4(host) { return true }
+        guard host.contains(".") else { return port != nil && !host.isEmpty }
+        return !host.hasPrefix(".") && !host.hasSuffix(".") && couldBeDomain(host)
     }
 
-    private static func hasScheme(_ text: String) -> Bool {
+    static func hasScheme(_ text: String) -> Bool {
         text.range(of: "^[a-zA-Z][a-zA-Z0-9+.-]*://", options: .regularExpression) != nil
     }
 
     private static func host(of text: String) -> Substring {
-        text.prefix { $0 != "/" && $0 != ":" }
+        if text.hasPrefix("["), let end = text.firstIndex(of: "]") { return text[...end] }
+        return text.prefix { !"/:?#".contains($0) }
     }
 
     private static func isLocal(_ host: Substring) -> Bool {
-        host == "localhost" || host.allSatisfy { $0.isNumber || $0 == "." }
+        !host.contains(".") || isIPv4(host)
     }
 
-    private static func searchURL(for text: String, engine: SearchEngine) -> URL? {
+    private static func isIPv4(_ host: Substring) -> Bool {
+        let parts = host.split(separator: ".", omittingEmptySubsequences: false)
+        return parts.count == 4 && parts.allSatisfy { UInt8($0) != nil }
+    }
+
+    private static let fileExtensions: Set<String> = ["js", "css", "html", "json", "xml", "php", "txt", "pdf"]
+
+    private static func couldBeDomain(_ host: Substring) -> Bool {
+        guard let ending = host.split(separator: ".").last?.lowercased() else { return false }
+        return !ending.allSatisfy(\.isNumber) && !fileExtensions.contains(ending)
+    }
+
+    static func searchURL(for text: String, engine: SearchEngine) -> URL? {
         var allowed = CharacterSet.alphanumerics
         allowed.insert(charactersIn: "-._~")
         guard let query = text.addingPercentEncoding(withAllowedCharacters: allowed) else { return nil }
