@@ -70,6 +70,14 @@ const en = {
           text: "Turn on remote-control in the config and the Nada executable opens pages, runs JavaScript and saves the text or a screenshot of the active tab from a script.",
         },
         {
+          title: "Any page as Markdown",
+          text: "nada markdown prints a tab with its headings, links, lists and code, ready to paste into your notes. If the page is an article, the menus and the ads stay out.",
+        },
+        {
+          title: "Your agent reads your tabs",
+          text: "Set remote-control = read and nada mcp lets Claude Code or any MCP agent list your tabs and read them, signed-in pages included. It cannot open, click or type, private windows stay out, and it is off until you turn it on.",
+        },
+        {
           title: "Set up like Ghostty",
           text: "Theme, font and every shortcut in one text file with Ghostty's syntax, and any Ghostty theme by its name.",
         },
@@ -282,6 +290,14 @@ const es: Content = {
         {
           title: "Se maneja desde la terminal",
           text: "Activa remote-control en la configuración y el propio ejecutable de Nada abre páginas, ejecuta JavaScript y guarda el texto o una captura de la pestaña activa desde un script.",
+        },
+        {
+          title: "Cualquier página en Markdown",
+          text: "nada markdown saca una pestaña con sus títulos, enlaces, listas y código, para pegarla en tus notas. Si la página es un artículo, los menús y los anuncios se quedan fuera.",
+        },
+        {
+          title: "Tu agente lee tus pestañas",
+          text: "Pon remote-control = read y nada mcp deja que Claude Code o cualquier agente con MCP liste tus pestañas y las lea, también las que tienen tu sesión iniciada. No puede abrir, pulsar ni escribir, las ventanas privadas quedan fuera y viene apagado hasta que tú lo enciendas.",
         },
         {
           title: "Se configura como Ghostty",
