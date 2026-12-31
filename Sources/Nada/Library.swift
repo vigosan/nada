@@ -19,9 +19,11 @@ final class Library {
     var unreadableSynced: [URL] {
         unreadable.filter { $0 != permissionsFile }
     }
+    private let saveDelay: TimeInterval
     private var historySave: DispatchWorkItem?
 
-    init(folder: URL = .applicationSupportDirectory.appending(path: "Nada")) {
+    init(folder: URL = .applicationSupportDirectory.appending(path: "Nada"), saveDelay: TimeInterval = 2) {
+        self.saveDelay = saveDelay
         historyFile = folder.appending(path: "history.json")
         visitsFile = folder.appending(path: "visits.json")
         bookmarksFile = folder.appending(path: "bookmarks.json")
@@ -64,7 +66,7 @@ final class Library {
     func recordVisit(url: URL, title: String, at date: Date, newVisit: Bool) {
         history.record(url: url, title: title, at: date, newVisit: newVisit)
         visits.record(url: url, title: title, at: date, newVisit: newVisit)
-        saveHistorySoon()
+        if newVisit { saveHistorySoon() }
     }
 
     func clearHistory(at date: Date) {
@@ -76,14 +78,17 @@ final class Library {
 
     func saveHistory() {
         historySave?.cancel()
+        historySave = nil
         Self.save(history, to: historyFile, unless: unreadable)
         Self.save(visits, to: visitsFile, unless: unreadable)
         onChange()
     }
 
     func saveHistorySoon() {
-        historySave?.cancel()
+        onChange()
+        guard historySave == nil else { return }
         let work = DispatchWorkItem { [weak self, historyFile, visitsFile] in
+            self?.historySave = nil
             guard let history = self?.history, let visits = self?.visits, let unreadable = self?.unreadable else { return }
             DispatchQueue.global(qos: .utility).async {
                 Self.save(history, to: historyFile, unless: unreadable)
@@ -91,8 +96,7 @@ final class Library {
             }
         }
         historySave = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
-        onChange()
+        DispatchQueue.main.asyncAfter(deadline: .now() + saveDelay, execute: work)
     }
 
     func saveZoom() {
