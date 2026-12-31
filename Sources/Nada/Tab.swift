@@ -18,6 +18,11 @@ extension WKPreferences {
     }
 }
 
+private let browserName = BrowserIdentity.name(
+    safari: NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Safari")
+        .flatMap(Bundle.init(url:))?.infoDictionary?["CFBundleShortVersionString"] as? String
+)
+
 final class Pane: NSObject {
     weak var browser: BrowserController?
     let view = NSView()
@@ -39,7 +44,7 @@ final class Pane: NSObject {
         configuration.preferences.isElementFullscreenEnabled = true
         configuration.preferences.enablePrivate("allowsPictureInPictureMediaPlayback")
         if !extensionPage { configuration.preferences.javaScriptCanOpenWindowsAutomatically = false }
-        if !extensionPage { configuration.applicationNameForUserAgent = "Version/26.0 Safari/605.1.15" }
+        if !extensionPage { configuration.applicationNameForUserAgent = browserName }
         webView = WKWebView(frame: view.bounds, configuration: configuration)
         super.init()
         webView.isInspectable = true
