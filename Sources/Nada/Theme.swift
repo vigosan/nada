@@ -70,12 +70,13 @@ enum Theme {
         return label
     }
 
-    static func row(title: String, shortcut: String, highlighted: Bool, font: NSFont, inset: CGFloat) -> NSView {
-        let row = NSView()
+    static func row(title: String, shortcut: String, highlighted: Bool, font: NSFont, inset: CGFloat) -> RowView {
+        let row = RowView(label: shortcut.isEmpty ? title : "\(title), \(shortcut)", selected: highlighted)
         row.wantsLayer = true
         row.layer?.cornerRadius = 6
         row.layer?.backgroundColor = highlighted ? raised.cgColor : nil
         let titleLabel = label(title, color: highlighted ? text : dim, font: font)
+        titleLabel.allowsExpansionToolTips = true
         let shortcutLabel = label(shortcut, color: dim, font: font)
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         shortcutLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -84,7 +85,7 @@ enum Theme {
         NSLayoutConstraint.activate([
             titleLabel.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: inset),
             titleLabel.centerYAnchor.constraint(equalTo: row.centerYAnchor),
-            titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: shortcutLabel.leadingAnchor, constant: -8),
+            titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: shortcutLabel.leadingAnchor, constant: shortcut.isEmpty ? 0 : -8),
             shortcutLabel.trailingAnchor.constraint(equalTo: row.trailingAnchor, constant: -inset),
             shortcutLabel.centerYAnchor.constraint(equalTo: row.centerYAnchor),
         ])

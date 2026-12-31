@@ -26,6 +26,10 @@ extension Strings {
     public static let downloads = Text(en: "Downloads", es: "Descargas")
     public static let noDownloads = Text(en: "No downloads", es: "No hay descargas")
 
+    public static func moreTabs(_ count: Int) -> Text {
+        count == 1 ? Text(en: "1 more tab", es: "1 pestaña más") : Text(en: "\(count) more tabs", es: "\(count) pestañas más")
+    }
+
     public static func open(_ address: String) -> Text {
         Text(en: "Open \(address)", es: "Abrir \(address)")
     }

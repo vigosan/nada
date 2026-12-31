@@ -151,6 +151,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
         }
         container.onMoveDivider = { [weak self] in self?.moveDivider($0, to: $1) }
         strip.onSelect = { [unowned self] index in run(.selectTab(index)) }
+        strip.onMore = { [unowned self] in openPalette() }
         palette.onRun = { [unowned self] action in
             if case .changeSetting(let id) = action {
                 changeSetting(id)
@@ -922,10 +923,13 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
     }
 
     private func refresh() {
-        let labels = tabs.tabs.enumerated().map { index, tab in
-            TabLabel.text(title: tab.title, address: tab.focused?.address, active: index == tabs.activeIndex, playing: tab.isPlaying, waiting: tab.isWaiting)
+        let items = tabs.tabs.enumerated().map { index, tab in
+            TabStripView.Item(
+                title: TabLabel.text(title: tab.title, address: tab.focused?.address, active: index == tabs.activeIndex, playing: tab.isPlaying, waiting: tab.isWaiting),
+                detail: tab.focused?.address?.absoluteString ?? ""
+            )
         }
-        strip.update(titles: labels, active: tabs.activeIndex)
+        strip.update(tabs: items, active: tabs.activeIndex)
         if let tab = tabs.active {
             for (id, pane) in tab.panes {
                 pane.webView.isHidden = pane.isBlank

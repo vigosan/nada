@@ -80,6 +80,14 @@ final class PaletteView: NSVisualEffectView, NSTextFieldDelegate {
     func controlTextDidChange(_ notification: Notification) {
         selected = 0
         reload()
+        announceSelection()
+    }
+
+    private func announceSelection() {
+        guard items.indices.contains(selected), let window else { return }
+        NSAccessibility.post(element: window, notification: .announcementRequested, userInfo: [
+            .announcement: items[selected].title, .priority: NSAccessibilityPriorityLevel.medium.rawValue,
+        ])
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
@@ -98,10 +106,6 @@ final class PaletteView: NSVisualEffectView, NSTextFieldDelegate {
         return true
     }
 
-    @objc private func clicked(_ recognizer: NSClickGestureRecognizer) {
-        recognizer.view.flatMap(rows.arrangedSubviews.firstIndex).map(click)
-    }
-
     func click(row: Int) {
         let index = shown.lowerBound + row
         guard shown.contains(index) else { return }
@@ -113,6 +117,7 @@ final class PaletteView: NSVisualEffectView, NSTextFieldDelegate {
         guard !items.isEmpty else { return }
         selected = (selected + step + items.count) % items.count
         render()
+        announceSelection()
     }
 
     func reload() {
@@ -133,7 +138,7 @@ final class PaletteView: NSVisualEffectView, NSTextFieldDelegate {
                 inset: 10
             )
             row.translatesAutoresizingMaskIntoConstraints = false
-            row.addGestureRecognizer(NSClickGestureRecognizer(target: self, action: #selector(clicked(_:))))
+            row.onPress = { [weak self] in self?.click(row: index - (self?.shown.lowerBound ?? 0)) }
             rows.addArrangedSubview(row)
             NSLayoutConstraint.activate([
                 row.heightAnchor.constraint(equalToConstant: 30),
