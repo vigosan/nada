@@ -31,6 +31,16 @@ public struct RGB: Equatable, Sendable {
         0.2126 * red + 0.7152 * green + 0.0722 * blue
     }
 
+    private var relativeLuminance: Double {
+        let linear = [red, green, blue].map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+    }
+
+    public func contrast(with other: RGB) -> Double {
+        let (mine, theirs) = (relativeLuminance, other.relativeLuminance)
+        return (max(mine, theirs) + 0.05) / (min(mine, theirs) + 0.05)
+    }
+
     public func mixed(with other: RGB, _ amount: Double) -> RGB {
         RGB(
             red: red + (other.red - red) * amount,
@@ -89,11 +99,20 @@ public struct ThemeColors: Equatable, Sendable {
     }
 
     public var raised: RGB {
-        background.mixed(with: foreground, 0.12)
+        Self.first((12...40).map { background.mixed(with: foreground, Double($0) / 100) }) {
+            $0.contrast(with: bar) >= 1.25
+        }
     }
 
     public var dim: RGB {
-        foreground.mixed(with: background, 0.35)
+        let raised = raised
+        return Self.first((0...35).reversed().map { foreground.mixed(with: background, Double($0) / 100) }) {
+            $0.contrast(with: raised) >= 4.5
+        }
+    }
+
+    private static func first(_ shades: [RGB], where enough: (RGB) -> Bool) -> RGB {
+        shades.first(where: enough) ?? shades[shades.count - 1]
     }
 }
 

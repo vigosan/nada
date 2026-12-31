@@ -72,4 +72,23 @@ struct ThemeTests {
         #expect(try #require(ThemeColors(ghostty: ThemeColors.builtIn["nada"] ?? "")).isDark)
         #expect(try #require(ThemeColors(ghostty: ThemeColors.builtIn["nada-light"] ?? "")).isDark == false)
     }
+
+    @Test("el texto secundario se lee también sobre la fila elegida, y la fila elegida se distingue de la barra", arguments: [
+        "background = #1b1c27\nforeground = #cdd0e6", "background = #f5f5f8\nforeground = #1b1c27",
+        "background = #282a36\nforeground = #f8f8f2", "background = #fdf6e3\nforeground = #657b83",
+        "background = #000000\nforeground = #ffffff",
+    ])
+    func selectionIsReadable(text: String) throws {
+        let theme = try #require(ThemeColors(ghostty: text))
+        let best = theme.foreground.contrast(with: theme.raised)
+        #expect(theme.dim.contrast(with: theme.raised) >= min(4.5, best))
+        #expect(theme.raised.contrast(with: theme.bar) >= 1.25)
+    }
+
+    @Test("el contraste se mide como en las normas de accesibilidad: de 1 a 21")
+    func contrastFollowsTheStandard() {
+        #expect(abs(RGB(0x000000).contrast(with: RGB(0xFFFFFF)) - 21) < 0.001)
+        #expect(RGB(0x777777).contrast(with: RGB(0x777777)) == 1)
+        #expect(abs(RGB(0x767676).contrast(with: RGB(0xFFFFFF)) - 4.54) < 0.01)
+    }
 }
