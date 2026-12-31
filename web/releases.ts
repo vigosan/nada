@@ -4,6 +4,20 @@ export type Release = { version: string; date: string; notes: Record<Lang, strin
 
 export const RELEASES: Release[] = [
   {
+    version: "0.2.1",
+    date: "2026-12-31",
+    notes: {
+      en: [
+        "Closing a tab with unsaved changes could skip the question when the page was busy, and what you had written was lost. Now Nada waits for the page to answer, and if it takes longer than a second it asks you itself.",
+        "Nada also asks when you close a whole window or quit: a single question per window, with the sites where you would lose changes.",
+      ],
+      es: [
+        "Al cerrar una pestaña con cambios sin guardar, Nada podía saltarse la pregunta si la página estaba ocupada, y se perdía lo escrito. Ahora espera a que la página conteste y, si tarda más de un segundo, pregunta ella.",
+        "Nada pregunta también al cerrar la ventana entera o al salir: una sola pregunta por ventana, con los sitios donde perderías cambios.",
+      ],
+    },
+  },
+  {
     version: "0.2.0",
     date: "2026-12-31",
     notes: {
