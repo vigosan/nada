@@ -37,6 +37,8 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
     private var appearanceObservation: NSKeyValueObservation?
     private var mediaTimer: Timer?
     private var mediaTurn = 0
+    var hasClosed = false
+    var isLeaving = false
     enum Mode: Equatable {
         case commands
         case settings(SettingsSection?)
@@ -407,6 +409,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        hasClosed = true
         mediaTimer?.invalidate()
         panesInOrder.forEach(abandonQuestions)
         modules.compactMap { $0 as? ExtensionsModule }.forEach { $0.closed(self) }
@@ -801,7 +804,7 @@ final class BrowserController: NSObject, WKUIDelegate, NSWindowDelegate {
     }
 
     func webViewDidClose(_ webView: WKWebView) {
-        guard let pane = pane(for: webView) else { return }
+        guard !isLeaving, let pane = pane(for: webView), !pane.isClosing || pane.questions.isEmpty else { return }
         pane.isClosing && pane.hasEdits ? closeOnceItAnswers(pane) : close(pane)
     }
 

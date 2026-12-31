@@ -176,4 +176,105 @@ struct ClosingTests {
         }
         #expect(try await page.evaluateJavaScript("a.value") as? String == "hola")
     }
+
+    private func closing(_ lab: Lab) -> () -> Bool {
+        var closed = false
+        lab.browser.onClose = { closed = true }
+        return { closed }
+    }
+
+    private func pressCloseButton(_ lab: Lab) {
+        if lab.browser.windowShouldClose(lab.browser.window) { lab.browser.window.close() }
+    }
+
+    @Test("una ventana sin nada que perder se cierra al instante")
+    func ordinaryWindowsCloseAtOnce() async throws {
+        let (lab, _) = try await labWithTwoTabs("hola")
+        #expect(lab.browser.windowShouldClose(lab.browser.window))
+    }
+
+    @Test("cerrar la ventana enseña la pestaña con algo sin guardar y pregunta: quedarse la conserva entera, salir la cierra")
+    func closingTheWindowAsks() async throws {
+        let (lab, page) = try await labWithSomethingWritten(guarded)
+        let closed = closing(lab)
+        lab.browser.run(.newTab)
+        let tabs = lab.browser.tabs.tabs.count
+        pressCloseButton(lab)
+        try await lab.until("pregunta") { asks(lab) }
+        #expect(texts(lab.browser.window.attachedSheet?.contentView).contains { $0.contains("sitio.example") })
+        #expect(lab.browser.focusedPane?.webView === page)
+        try press(lab, 1)
+        try await lab.until("se quita la pregunta") { lab.browser.window.attachedSheet == nil }
+        #expect(try await page.evaluateJavaScript("a.value") as? String == "hola")
+        #expect(lab.browser.tabs.tabs.count == tabs)
+        #expect(!closed())
+        pressCloseButton(lab)
+        try await lab.until("vuelve a preguntar") { asks(lab) }
+        try press(lab, 0)
+        try await lab.until("se cierra") { closed() }
+    }
+
+    @Test("varias páginas con cambios se cuentan en una sola pregunta")
+    func severalPagesAskOnce() async throws {
+        let (lab, _) = try await labWithSomethingWritten(guarded)
+        let closed = closing(lab)
+        lab.browser.run(.newTab)
+        try await lab.show(guarded, at: "https://otro.example/")
+        _ = try await lab.page.evaluateJavaScript(write)
+        pressCloseButton(lab)
+        try await lab.until("pregunta") { asks(lab) }
+        #expect(texts(lab.browser.window.attachedSheet?.contentView).contains { $0.contains("sitio.example") && $0.contains("otro.example") })
+        try press(lab, 0)
+        try await lab.until("se cierra") { closed() }
+    }
+
+    @Test("si las páginas no ponen pegas, la ventana se cierra sin preguntar")
+    func willingPagesLetTheWindowClose() async throws {
+        let (lab, _) = try await labWithSomethingWritten(willing)
+        let closed = closing(lab)
+        pressCloseButton(lab)
+        try await lab.until("se cierra") { closed() || asks(lab) }
+        #expect(closed())
+    }
+
+    @Test("una página colgada no retiene la ventana, salvo que tenga algo escrito", arguments: [true, false])
+    func hungPagesHoldTheWindowOnlyWithEdits(edited: Bool) async throws {
+        let (lab, page) = try await edited ? labWithSomethingWritten(guarded) : labWithTwoTabs(guarded)
+        if !edited { _ = try await page.evaluateJavaScript(write) }
+        let closed = closing(lab)
+        try await hang(page, for: 3000)
+        pressCloseButton(lab)
+        try await lab.until("contesta") { closed() || asks(lab) }
+        #expect(asks(lab) == edited)
+        guard edited else { return }
+        try press(lab, 1)
+        #expect(try await page.evaluateJavaScript("a.value") as? String == "hola")
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(!asks(lab))
+        #expect(!closed())
+    }
+
+    @Test("salir de Nada pregunta ventana por ventana, y quedarse en una cancela la salida")
+    func quittingAsksEveryWindow() async throws {
+        let (first, _) = try await labWithSomethingWritten(guarded)
+        let (second, _) = try await labWithSomethingWritten(guarded)
+        var leaves: Bool?
+        BrowserController.confirmLeavingPages(of: [first.browser, second.browser][...]) { leaves = $0 }
+        try await first.until("pregunta la primera") { asks(first) }
+        #expect(!asks(second))
+        try press(first, 0)
+        try await second.until("pregunta la segunda") { asks(second) }
+        #expect(leaves == nil)
+        try press(second, 1)
+        try await second.until("se decide") { leaves != nil }
+        #expect(leaves == false)
+    }
+
+    @Test("salir sin nada que perder no espera a nadie")
+    func quittingWithNothingToLoseIsImmediate() async throws {
+        let (lab, _) = try await labWithTwoTabs("hola")
+        var leaves: Bool?
+        BrowserController.confirmLeavingPages(of: [lab.browser][...]) { leaves = $0 }
+        #expect(leaves == true)
+    }
 }

@@ -179,13 +179,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        let busy = browsers.filter { $0.downloads.running > 0 }
-        guard let first = busy.first else { return .terminateNow }
-        first.confirmLeavingDownloads(count: busy.map(\.downloads.running).reduce(0, +)) { leaving in
-            if leaving { busy.forEach { $0.cancelDownloads() } }
-            sender.reply(toApplicationShouldTerminate: leaving)
+        let leaves = BrowserController.decision(later: { sender.reply(toApplicationShouldTerminate: $0) }) { decide in
+            BrowserController.confirmLeaving(browsers, completion: decide)
         }
-        return .terminateLater
+        return leaves.map { $0 ? .terminateNow : .terminateCancel } ?? .terminateLater
     }
 
     func applicationWillTerminate(_ notification: Notification) {

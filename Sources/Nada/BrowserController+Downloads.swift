@@ -38,16 +38,6 @@ extension BrowserController: WKDownloadDelegate {
         ) { _ in }
     }
 
-    func windowShouldClose(_ sender: NSWindow) -> Bool {
-        guard downloads.running > 0 else { return true }
-        confirmLeavingDownloads(count: downloads.running) { [weak self] leaving in
-            guard leaving else { return }
-            self?.cancelDownloads()
-            self?.window.close()
-        }
-        return false
-    }
-
     func cancelDownloads() {
         activeDownloads.values.map(\.id).forEach(cancelDownload)
     }

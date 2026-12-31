@@ -40,6 +40,87 @@ extension BrowserController {
         }
     }
 
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        let leaves = Self.decision(later: { [weak self] in if $0 { self?.window.close() } }) { decide in
+            Self.confirmLeaving([self], completion: decide)
+        }
+        return leaves == true
+    }
+
+    static func decision(later: @escaping (Bool) -> Void, _ ask: (@escaping (Bool) -> Void) -> Void) -> Bool? {
+        var isLate = false
+        var decision: Bool?
+        ask { isLate ? later($0) : (decision = $0) }
+        isLate = true
+        return decision
+    }
+
+    static func confirmLeaving(_ browsers: [BrowserController], completion: @escaping (Bool) -> Void) {
+        let open = browsers.filter { !$0.hasClosed }
+        confirmLeavingPages(of: open[...]) { leaves in
+            let busy = open.filter { $0.downloads.running > 0 }
+            guard leaves, let first = busy.first else { return completion(leaves) }
+            first.confirmLeavingDownloads(count: busy.map(\.downloads.running).reduce(0, +)) { leaves in
+                if leaves { busy.forEach { $0.cancelDownloads() } }
+                completion(leaves)
+            }
+        }
+    }
+
+    static func confirmLeavingPages(of browsers: ArraySlice<BrowserController>, completion: @escaping (Bool) -> Void) {
+        guard let first = browsers.first else { return completion(true) }
+        first.confirmLeavingPages { leaves in
+            leaves ? confirmLeavingPages(of: browsers.dropFirst(), completion: completion) : completion(false)
+        }
+    }
+
+    private func confirmLeavingPages(_ completion: @escaping (Bool) -> Void) {
+        guard !isLeaving else { return completion(false) }
+        let watchful = panesInOrder.filter { $0.pending == nil && !canCloseNow($0.webView) }
+        guard !watchful.isEmpty else { return completion(true) }
+        isLeaving = true
+        var unanswered = watchful.count
+        var objecting: [Pane] = []
+        for pane in watchful {
+            askAboutLeaving(pane) { [weak self] objects in
+                if objects { objecting.append(pane) }
+                unanswered -= 1
+                guard unanswered == 0, let self else { return }
+                confirmLosingChanges(in: watchful.filter { pane in objecting.contains { $0 === pane } }) { leaves in
+                    self.isLeaving = false
+                    completion(leaves)
+                }
+            }
+        }
+    }
+
+    private func askAboutLeaving(_ pane: Pane, _ completion: @escaping (Bool) -> Void) {
+        pane.isSilent = true
+        pane.answerAboutLeaving = { [weak pane] objects in
+            pane?.answerAboutLeaving = nil
+            completion(objects)
+        }
+        pane.webView.evaluateJavaScript("0") { [weak pane] _, _ in
+            pane?.isSilent = false
+            pane?.answerAboutLeaving?(false)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.patience) { [weak pane] in
+            guard let pane else { return }
+            pane.answerAboutLeaving?(pane.hasEdits || !pane.questions.isEmpty)
+        }
+    }
+
+    private func confirmLosingChanges(in panes: [Pane], _ completion: @escaping (Bool) -> Void) {
+        guard let first = panes.first else { return completion(true) }
+        activate(first)
+        window.makeKeyAndOrderFront(nil)
+        ask(
+            Strings.unsavedChanges[appLanguage],
+            detail: Strings.changesWouldBeLost(in: panes.map { $0.address?.host() ?? $0.title })[appLanguage],
+            buttons: [Strings.leave[appLanguage], Strings.stay[appLanguage]]
+        ) { completion($0 == .alertFirstButtonReturn) }
+    }
+
     private func canCloseNow(_ webView: WKWebView) -> Bool {
         let selector = Selector(("_tryClose"))
         guard webView.responds(to: selector), let method = webView.method(for: selector) else { return true }
@@ -50,6 +131,10 @@ extension BrowserController {
     @objc(_webView:runBeforeUnloadConfirmPanelWithMessage:initiatedByFrame:completionHandler:)
     func confirmLeaving(_ webView: WKWebView, message: String, frame: WKFrameInfo, completionHandler: @escaping @MainActor @Sendable (Bool) -> Void) {
         if let pane = pane(for: webView) {
+            if let answer = pane.answerAboutLeaving {
+                completionHandler(false)
+                return answer(true)
+            }
             if pane.isAskedToLeave {
                 pane.replyToPage = completionHandler
                 return

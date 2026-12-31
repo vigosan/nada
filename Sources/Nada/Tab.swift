@@ -38,6 +38,7 @@ final class Pane: NSObject {
     var isClosing = false
     var isAskedToLeave = false
     var isSilent = false
+    var answerAboutLeaving: ((Bool) -> Void)?
     var replyToPage: (@MainActor @Sendable (Bool) -> Void)?
     var lastSeen = ProcessInfo.processInfo.systemUptime
     var isGuide = false

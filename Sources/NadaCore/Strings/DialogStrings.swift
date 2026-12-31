@@ -85,6 +85,16 @@ extension Strings {
     public static let leave = Text(en: "Leave", es: "Salir")
     public static let stay = Text(en: "Stay", es: "Quedarse")
 
+    public static func changesWouldBeLost(in sites: [String]) -> Text {
+        let names = sites.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        let shown = names.prefix(3).joined(separator: ", ")
+        let hidden = names.count - 3
+        return Text(
+            en: "Unsaved changes would be lost in \(shown)\(hidden > 0 ? " and \(hidden) more" : "").",
+            es: "Se perderían los cambios sin guardar en \(shown)\(hidden > 0 ? " y \(hidden) más" : "")."
+        )
+    }
+
     public static func silentPageDetail(_ site: String) -> Text {
         Text(
             en: "\(site) isn't responding, and what you typed there could be lost.",
