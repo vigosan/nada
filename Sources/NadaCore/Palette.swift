@@ -140,10 +140,19 @@ public enum Palette {
         let strong = visited.strong.filter(unmarked).map(item)
         let weak = visited.weak.filter(unmarked).map(item)
         let starred = marked.map { starredItem(for: $0, language) }
+        let search = PaletteItem(
+            title: Strings.search(text)[language],
+            shortcut: "↵",
+            action: .open(AddressResolver.searchURL(for: text, engine: searchEngine) ?? url)
+        )
         if AddressResolver.isAddress(text) {
-            return strong + [PaletteItem(title: Strings.open(text)[language], shortcut: "↵", action: .open(url))] + starred + matches + weak + risky
+            let opening = PaletteItem(title: Strings.open(text)[language], shortcut: "↵", action: .open(url))
+            let completions = visited.strong.filter { unmarked($0) && $0.completes(url) }.map(item)
+            let inside = strong.filter { !completions.contains($0) }
+            let searching = AddressResolver.hasScheme(text) ? [] : [search]
+            return completions + [opening] + searching + inside + starred + matches + weak + risky
         }
-        return strong + starred + matches + weak + [PaletteItem(title: Strings.search(text)[language], shortcut: "↵", action: .open(url))] + risky
+        return strong + starred + matches + weak + [search] + risky
     }
 
     public static func window(selected: Int, count: Int, size: Int) -> Range<Int> {

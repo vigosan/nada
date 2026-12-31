@@ -5,6 +5,21 @@ public struct HistoryEntry: Codable, Equatable {
     public var title: String
     public var visits: Int
     public var lastVisit: Date
+
+    var site: String {
+        let host = url.host()?.lowercased() ?? ""
+        return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+    }
+
+    var isSiteRoot: Bool {
+        ["", "/"].contains(url.path()) && url.query() == nil
+    }
+
+    func completes(_ typed: URL) -> Bool {
+        let host = typed.host()?.lowercased() ?? ""
+        let rest = site.dropFirst(host.count)
+        return rest.isEmpty ? isSiteRoot : rest.first != "."
+    }
 }
 
 public struct History: Codable {
@@ -64,24 +79,15 @@ public struct History: Codable {
         let ranked = entries
             .filter { !SearchEngine.isResultsPage($0.url) }
             .sorted { ($0.visits, $0.lastVisit) > ($1.visits, $1.lastVisit) }
-        let matchingHost = ranked.filter { Self.host(of: $0).hasPrefix(text) }
+        let matchingHost = ranked.filter { $0.site.hasPrefix(text) }
         var proposed: Set<String> = []
-        let strong = (matchingHost.filter(Self.isSiteRoot) + matchingHost.filter { !Self.isSiteRoot($0) })
-            .filter { proposed.insert(Self.host(of: $0)).inserted }
+        let strong = (matchingHost.filter(\.isSiteRoot) + matchingHost.filter { !$0.isSiteRoot })
+            .filter { proposed.insert($0.site).inserted }
         let weak = ranked.filter { entry in
-            !Self.host(of: entry).hasPrefix(text) && [entry.url.absoluteString, entry.title].contains {
+            !entry.site.hasPrefix(text) && [entry.url.absoluteString, entry.title].contains {
                 $0.range(of: text, options: [.caseInsensitive, .diacriticInsensitive]) != nil
             }
         }
         return (Array(strong.prefix(3)), Array(weak.prefix(5)))
-    }
-
-    private static func isSiteRoot(_ entry: HistoryEntry) -> Bool {
-        ["", "/"].contains(entry.url.path()) && entry.url.query() == nil
-    }
-
-    private static func host(of entry: HistoryEntry) -> String {
-        let host = entry.url.host()?.lowercased() ?? ""
-        return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
     }
 }

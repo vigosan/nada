@@ -88,6 +88,50 @@ struct PaletteTests {
         #expect(items.contains { $0.action == .selectTab(0) })
     }
 
+    private func visited(_ addresses: String...) -> History {
+        var history = History()
+        addresses.forEach { history.record(url: URL(string: $0)!, title: $0, at: Date(), newVisit: true) }
+        return history
+    }
+
+    @Test("un dominio escrito entero abre ese dominio, no la última página que se leyó dentro de él")
+    func wholeDomainBeatsAPageInsideIt() {
+        let issue = "https://github.com/vigosan/nada/issues/1"
+        let items = Palette.items(query: "github.com", tabTitles: [], history: visited(issue), language: .es).map(\.action)
+        #expect(items.first == .open(URL(string: "https://github.com")!))
+        #expect(items.contains(.open(URL(string: issue)!)))
+        let suffixed = Palette.items(query: "example.com", tabTitles: [], history: visited("https://example.com.au/"), language: .es)
+        #expect(suffixed.first?.action == .open(URL(string: "https://example.com")!))
+    }
+
+    @Test("un dominio a medio escribir sigue completándose con el sitio visitado")
+    func partialDomainIsCompleted() {
+        let site = "https://news.ycombinator.com/"
+        let items = Palette.items(query: "news.ycomb", tabTitles: [], history: visited(site), language: .es)
+        #expect(items.first?.action == .open(URL(string: site)!))
+    }
+
+    @Test("la portada ya visitada va primero con su título, porque es el mismo sitio que se ha escrito")
+    func visitedFrontPageStaysFirst() {
+        let items = Palette.items(query: "github.com", tabTitles: [], history: visited("https://www.github.com/"), language: .es)
+        #expect(items.first?.action == .open(URL(string: "https://www.github.com/")!))
+    }
+
+    @Test("lo que parece un dominio también se puede buscar, justo debajo, porque muchos nombres llevan punto")
+    func addressesCanAlsoBeSearched() {
+        let items = Palette.items(query: "asp.net", tabTitles: ["asp.net"], language: .es).map(\.action)
+        #expect(items.prefix(2) == [
+            .open(URL(string: "https://asp.net")!),
+            .open(URL(string: "https://duckduckgo.com/?q=asp.net")!),
+        ])
+    }
+
+    @Test("una dirección con esquema no se ofrece como búsqueda: nadie busca eso")
+    func fullAddressesAreNotSearched() {
+        let items = Palette.items(query: "https://example.com", tabTitles: [], language: .es)
+        #expect(items.map(\.action) == [.open(URL(string: "https://example.com")!)])
+    }
+
     @Test("un texto que coincide con una orden la ejecuta antes que buscarlo en la web")
     func commandBeatsSearch() {
         let items = Palette.items(query: "recar", tabTitles: [], language: .es)
